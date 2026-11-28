@@ -13,6 +13,11 @@ export type FieldCategory =
   | 'requires_sponsorship'
   | 'years_experience'
   | 'highest_education'
+  | 'university_name'
+  | 'graduation_year'
+  | 'job_id'
+  | 'membership_group'
+  | 'ai_smart_answer'
   | 'notice_period'
   | 'salary_expectation'
   | 'resume_file'
@@ -42,6 +47,8 @@ export interface ClassifiedField {
   provenance: ProvenanceBadge;
   requiresUserInput: boolean;
   approved: boolean;
+  answeredByAi?: boolean;
+  pillLabel?: string;
 }
 
 export type SidebarStep = 'tailor' | 'review' | 'fill' | 'submit';

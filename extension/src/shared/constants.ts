@@ -33,7 +33,7 @@ export const FIELD_CLASSIFICATION_RULES: Record<string, { regex: RegExp; confide
     confidence: 0.95
   },
   full_name: {
-    regex: /(^name|full[_\-\s]?name|candidate[_\-\s]?name)/i,
+    regex: /(?:^|\b)(?:full[_\-\s]?name|candidate[_\-\s]?name|your[_\-\s]?name|applicant[_\-\s]?name)(?:\b|$)|^name\*?$/i,
     confidence: 0.90
   },
   email: {
@@ -80,8 +80,24 @@ export const FIELD_CLASSIFICATION_RULES: Record<string, { regex: RegExp; confide
     regex: /(years[_\-\s]?(?:of[_\-\s]?(?:work[_\-\s]?)?)?experience|total[_\-\s]?experience|experience[_\-\s]?years)/i,
     confidence: 0.90
   },
+  university_name: {
+    regex: /(college[_\-\s]?(?:or[_\-\s]?)?university[_\-\s]?name|college[_\-\s]?name|university[_\-\s]?name|institution[_\-\s]?name|\bcollege\b|\buniversity\b|\binstitute\b|\balma[_\-\s]?mater)/i,
+    confidence: 0.95
+  },
+  graduation_year: {
+    regex: /(graduation[_\-\s]?year|year[_\-\s]?of[_\-\s]?graduation|passing[_\-\s]?year|year[_\-\s]?of[_\-\s]?passing|passout[_\-\s]?year|completion[_\-\s]?year|\bgrad[_\-\s]?year\b)/i,
+    confidence: 0.95
+  },
+  job_id: {
+    regex: /(job[_\-\s]?id|req[_\-\s]?(?:id|no|number)?|requisition[_\-\s]?(?:id|no|number)?|job[_\-\s]?code|reference[_\-\s]?(?:id|no|number))/i,
+    confidence: 0.95
+  },
+  membership_group: {
+    regex: /(membership[_\-\s]?(?:group)?|referral[_\-\s]?group|group[_\-\s]?name|community[_\-\s]?name)/i,
+    confidence: 0.90
+  },
   highest_education: {
-    regex: /(education|degree|highest[_\-\s]?degree|university|school)/i,
+    regex: /(highest[_\-\s]?(?:level[_\-\s]?of[_\-\s]?)?education|highest[_\-\s]?degree|degree[_\-\s]?level|education[_\-\s]?level|\bdegree\b)/i,
     confidence: 0.88
   },
   notice_period: {
