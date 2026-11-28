@@ -16,7 +16,8 @@ import {
   FileCheck2, 
   CheckCircle2, 
   AlertCircle,
-  Layers
+  Layers,
+  Trash2
 } from 'lucide-react';
 
 interface PreviewSection {
@@ -80,6 +81,9 @@ export const DashboardPage: React.FC = () => {
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
   const [primaryResume, setPrimaryResume] = useState<PrimaryResumeData | null>(null);
+  const [totalResumesCount, setTotalResumesCount] = useState<number>(1);
+  const [allResumes, setAllResumes] = useState<any[]>([]);
+  const [showResumesList, setShowResumesList] = useState<boolean>(false);
   const [tailoredCopies, setTailoredCopies] = useState<TailoredCopyItem[]>([]);
   const [tailoredTotalCount, setTailoredTotalCount] = useState<number>(0);
   const [tailoredAppliedCount, setTailoredAppliedCount] = useState<number>(0);
@@ -125,6 +129,12 @@ export const DashboardPage: React.FC = () => {
         const data = await res.json();
         if (data.primary_resume) {
           setPrimaryResume(data.primary_resume);
+        }
+        if (data.total_resumes_count !== undefined) {
+          setTotalResumesCount(data.total_resumes_count);
+        }
+        if (data.all_resumes) {
+          setAllResumes(data.all_resumes);
         }
         if (data.tailored_summary) {
           setTailoredCopies(data.tailored_summary.items || []);
@@ -213,6 +223,32 @@ export const DashboardPage: React.FC = () => {
 
   const handleRetailor = (copy: TailoredCopyItem) => {
     navigate(`/tailor?company=${encodeURIComponent(copy.company_name)}&role=${encodeURIComponent(copy.job_title)}`);
+  };
+
+  const handleSetPrimary = async (resumeId: string) => {
+    try {
+      const csrfToken = getCsrfToken();
+      await fetch(`/api/v3/resumes/${resumeId}/set-primary`, {
+        method: 'PUT',
+        headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : {},
+        credentials: 'include'
+      });
+      fetchDashboardData();
+    } catch (_) {}
+  };
+
+  const handleDeleteResume = async (resumeId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!window.confirm('Are you sure you want to delete this resume?')) return;
+    try {
+      const csrfToken = getCsrfToken();
+      await fetch(`/api/v3/resumes/${resumeId}`, {
+        method: 'DELETE',
+        headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : {},
+        credentials: 'include'
+      });
+      fetchDashboardData();
+    } catch (_) {}
   };
 
   const displayedCopies = showAllCopies ? tailoredCopies : tailoredCopies.slice(0, 5);

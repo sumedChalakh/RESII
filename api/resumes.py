@@ -274,16 +274,16 @@ async def upload_resume(
         # Keep uploaded docx page budget strictly aligned with document structure
         page_count = max(1, layout.get("page_count", 1))
 
-    now_iso = "2026-11-16T14:30:00Z"
+    now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
     new_id = f"rez_{uuid.uuid4().hex[:8]}"
 
-    # Automatically set as primary if user has no existing primary resume
+    # Automatically set newly uploaded resume as primary, resetting any prior primary
     with SessionLocal() as db:
-        existing_primary = db.query(ResumeModel).filter(
-            ResumeModel.user_id == user.id,
-            ResumeModel.is_primary == True
-        ).first()
-        is_primary = (existing_primary is None)
+        db.query(ResumeModel).filter(
+            ResumeModel.user_id == user.id
+        ).update({ResumeModel.is_primary: False})
+        db.commit()
+    is_primary = True
 
     resume_record = {
         "id": new_id,
@@ -339,7 +339,7 @@ def get_dashboard_overview(user: Optional[UserSession] = Depends(get_current_use
         pri = db.query(ResumeModel).filter(
             ResumeModel.user_id == target_user_id,
             ResumeModel.is_primary == True
-        ).first()
+        ).order_by(ResumeModel.updated_at.desc()).first()
 
         if not pri:
             pri = db.query(ResumeModel).filter(
@@ -352,6 +352,25 @@ def get_dashboard_overview(user: Optional[UserSession] = Depends(get_current_use
             ).order_by(ResumeModel.updated_at.desc()).first()
             if not pri:
                 pri = db.query(ResumeModel).order_by(ResumeModel.updated_at.desc()).first()
+
+        # All resumes belonging to this candidate
+        user_resumes = db.query(ResumeModel).filter(
+            ResumeModel.user_id == target_user_id
+        ).order_by(ResumeModel.updated_at.desc()).all()
+        total_resumes_count = len(user_resumes)
+        all_resumes_data = [
+            {
+                "id": r.id,
+                "title": r.title,
+                "format": r.original_format or "pdf",
+                "is_primary": bool(r.is_primary),
+                "ats_score": r.ats_score or 75,
+                "updated_at": r.updated_at,
+                "created_at": r.created_at,
+                "page_count": r.original_page_count or 1
+            }
+            for r in user_resumes
+        ]
 
         primary_data = None
         if pri:
@@ -541,6 +560,8 @@ def get_dashboard_overview(user: Optional[UserSession] = Depends(get_current_use
 
         return {
             "primary_resume": primary_data,
+            "total_resumes_count": total_resumes_count,
+            "all_resumes": all_resumes_data,
             "tailored_summary": {
                 "total_count": total_tailored_count,
                 "applied_count": applied_tailored_count,
@@ -549,6 +570,39 @@ def get_dashboard_overview(user: Optional[UserSession] = Depends(get_current_use
             "this_week": this_week,
             "top_matches": top_matches
         }
+
+
+@router.put("/{resume_id}/set-primary")
+def set_primary_resume(resume_id: str, user: Optional[UserSession] = Depends(get_current_user_optional)):
+    with SessionLocal() as db:
+        target_user_id = user.id if user else "usr_486f8383c717"
+        target = db.query(ResumeModel).filter(ResumeModel.id == resume_id).first()
+        if not target:
+            raise HTTPException(status_code=404, detail="Resume not found")
+        db.query(ResumeModel).filter(ResumeModel.user_id == target.user_id).update({ResumeModel.is_primary: False})
+        target.is_primary = True
+        target.updated_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        db.commit()
+        return {"success": True, "primary_id": target.id, "title": target.title}
+
+
+@router.delete("/{resume_id}")
+def delete_resume_endpoint(resume_id: str, user: Optional[UserSession] = Depends(get_current_user_optional)):
+    with SessionLocal() as db:
+        target_user_id = user.id if user else "usr_486f8383c717"
+        target = db.query(ResumeModel).filter(ResumeModel.id == resume_id).first()
+        if not target:
+            raise HTTPException(status_code=404, detail="Resume not found")
+        was_primary = target.is_primary
+        u_id = target.user_id
+        db.delete(target)
+        db.commit()
+        if was_primary:
+            next_pri = db.query(ResumeModel).filter(ResumeModel.user_id == u_id).order_by(ResumeModel.updated_at.desc()).first()
+            if next_pri:
+                next_pri.is_primary = True
+                db.commit()
+        return {"success": True, "deleted_id": resume_id}
 
 
 class BulletRewriteRequest(BaseModel):

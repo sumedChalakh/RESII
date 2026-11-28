@@ -290,6 +290,8 @@ def parse_text_into_document_tree(raw_text: str, filename: str = "Resume.pdf") -
                 "lines": remaining_lines
             })
     else:
+        first_marker_idx = section_markers[0]["line_idx"]
+
         def is_contact_line(t: str) -> bool:
             clean = t.strip()
             if "@" in clean or "linkedin.com" in clean.lower() or "github.com" in clean.lower():
