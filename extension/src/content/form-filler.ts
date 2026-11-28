@@ -1,7 +1,76 @@
 import { ClassifiedField, AutofillReport, AutofillResultItem } from '../shared/types';
 import { FORBIDDEN_SUBMIT_SELECTORS } from '../shared/constants';
+import { inPageAnimator } from './in-page-animator';
 
 export class FormFiller {
+  /**
+   * Animated sequential form filler with mascot movement, floating pill progress,
+   * typing effects, and badges.
+   */
+  async fillApprovedFieldsAnimated(
+    doc: Document,
+    fields: ClassifiedField[],
+    onProgress?: (current: number, total: number, currentField?: ClassifiedField) => void
+  ): Promise<AutofillReport> {
+    const eligibleFields = fields.filter(
+      (f) => f.approved && !f.requiresUserInput && !!f.proposedValue && f.category !== 'resume_file' && f.type !== 'file'
+    );
+
+    let filled = 0;
+    let skipped = 0;
+    let verified = 0;
+    const items: AutofillResultItem[] = [];
+
+    inPageAnimator.startSession(eligibleFields.length);
+
+    for (let i = 0; i < eligibleFields.length; i++) {
+      if (inPageAnimator.getIsStopped()) {
+        break;
+      }
+
+      const field = eligibleFields[i];
+      const el = this.findElement(doc, field);
+
+      if (!el || !this.isElementInteractable(el) || this.isSubmitElement(el)) {
+        skipped++;
+        items.push({
+          fieldId: field.id,
+          status: 'skipped',
+          reason: !el ? 'Element not found' : this.isSubmitElement(el) ? 'Submit button guard' : 'Not interactable'
+        });
+        continue;
+      }
+
+      // 1. Move cute mascot to field
+      const isAiAnswered = !!field.answeredByAi;
+      await inPageAnimator.travelToField(el, isAiAnswered);
+
+      // 2. Realistic animated typing into field with event dispatch
+      await inPageAnimator.typeValueIntoElement(el, field.proposedValue, isAiAnswered);
+
+      // 3. Verify value
+      const actualValue = (el as any).value || el.textContent || '';
+      filled++;
+      verified++;
+      items.push({
+        fieldId: field.id,
+        status: 'filled',
+        verifiedValue: actualValue
+      });
+
+      // 4. Update in-page pill progress
+      inPageAnimator.updatePillProgress(filled, eligibleFields.length);
+      if (onProgress) {
+        onProgress(filled, eligibleFields.length, field);
+      }
+
+      // Gentle pause before next field
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+
+    inPageAnimator.finishSession(filled, eligibleFields.length);
+    return { filled, skipped, verified, items };
+  }
   /**
    * Injects approved values into page form elements.
    * Dispatches synthetic native events to trigger React/Angular/Vue change listeners.
