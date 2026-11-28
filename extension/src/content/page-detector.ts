@@ -8,6 +8,7 @@ import { LeverAdapter } from './adapters/lever-adapter';
 import { WorkdayAdapter } from './adapters/workday-adapter';
 import { LinkedInAdapter } from './adapters/linkedin-adapter';
 import { CornerstoneAdapter } from './adapters/cornerstone-adapter';
+import { SmartRecruitersAdapter } from './adapters/smartrecruiters-adapter';
 import { GenericFormAdapter } from './adapters/generic-adapter';
 import { JobContext } from '../shared/types';
 
@@ -15,6 +16,7 @@ export class PageDetector {
   private adapters: FormAdapter[] = [
     new GoogleFormsAdapter(),
     new MicrosoftFormsAdapter(),
+    new SmartRecruitersAdapter(),
     new GoogleAdapter(),
     new MicrosoftAdapter(),
     new GreenhouseAdapter(),
