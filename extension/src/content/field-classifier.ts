@@ -45,15 +45,30 @@ export class FieldClassifier {
 
   private shouldIgnoreElement(el: HTMLElement): boolean {
     // 1. Submit or reset buttons
-    if (el instanceof HTMLInputElement && ['submit', 'reset', 'button', 'image'].includes(el.type)) {
+    if (el instanceof HTMLInputElement && ['submit', 'reset', 'button', 'image', 'hidden'].includes(el.type.toLowerCase())) {
       return true;
     }
-    // 2. Hidden inputs (unless specific file upload or token)
-    if (el.style.display === 'none' || el.style.visibility === 'hidden') {
-      if (el.getAttribute('type') === 'file') return false;
+    if (el.getAttribute('type')?.toLowerCase() === 'hidden') {
       return true;
     }
-    // 3. Elements matching forbidden submit selectors
+
+    // 2. Ignore internal token and CSRF fields (Google Forms / Microsoft Forms / SPA tokens)
+    const nameOrId = `${el.getAttribute('name') || ''} ${el.getAttribute('id') || ''}`.toLowerCase();
+    if (/(token|fbzx|flds|pagehistory|partialresponse|draftresponse|submissionhistory|entry_token)/i.test(nameOrId)) {
+      return true;
+    }
+
+    // 3. Hidden inputs (unless specific file upload)
+    if (el.getAttribute('type') !== 'file') {
+      if (el.style.display === 'none' || el.style.visibility === 'hidden') {
+        return true;
+      }
+      if (el.offsetParent === null && el.tagName !== 'SELECT' && el.style.position !== 'absolute') {
+        return true;
+      }
+    }
+
+    // 4. Elements matching forbidden submit selectors
     for (const sel of FORBIDDEN_SUBMIT_SELECTORS) {
       if (el.matches(sel)) return true;
     }
@@ -62,11 +77,12 @@ export class FieldClassifier {
 
   private extractLabel(el: HTMLElement): string {
     // 1. Check Google Forms question heading
-    const googleFormItem = el.closest('[role="listitem"], .Qr7Oae, .freebirdFormviewerViewNumberedItemContainer');
+    const googleFormItem = el.closest('[role="listitem"], .Qr7Oae, .geS5n, .freebirdFormviewerViewNumberedItemContainer');
     if (googleFormItem) {
-      const headingEl = googleFormItem.querySelector('.M7eMe, [role="heading"], div[dir="auto"].freebirdFormviewerComponentsQuestionBaseTitle, .hoLwm');
+      const headingEl = googleFormItem.querySelector('[role="heading"], .M7eMe, div[dir="auto"].freebirdFormviewerComponentsQuestionBaseTitle, .HoNvd, .ahS7Le, .hoLwm');
       if (headingEl && headingEl.textContent) {
-        return headingEl.textContent.trim().replace(/\s+/g, ' ');
+        const raw = headingEl.textContent.trim().replace(/\s+/g, ' ');
+        return raw.replace(/[\*\:]+$/, '').trim();
       }
     }
 
@@ -75,13 +91,16 @@ export class FieldClassifier {
     if (msFormItem) {
       const headingEl = msFormItem.querySelector('[data-automation-id="questionTitle"], .office-form-question-title');
       if (headingEl && headingEl.textContent) {
-        return headingEl.textContent.trim().replace(/\s+/g, ' ');
+        const raw = headingEl.textContent.trim().replace(/\s+/g, ' ');
+        return raw.replace(/[\*\:]+$/, '').trim();
       }
     }
 
     // 3. Check aria-label
     const ariaLabel = el.getAttribute('aria-label');
-    if (ariaLabel) return ariaLabel.trim();
+    if (ariaLabel && !ariaLabel.toLowerCase().includes('your answer')) {
+      return ariaLabel.replace(/[\*\:]+$/, '').trim();
+    }
 
     // 4. Check label element with "for" matching id
     if (el.id) {
@@ -133,7 +152,21 @@ export class FieldClassifier {
       }
     }
 
-    // 2. File input -> resume or cover letter
+    // 2. Specific intent overrides before broad regexes
+    if (/(group|membership|referral[_\-\s]?group|community)/i.test(combinedText)) {
+      return 'membership_group';
+    }
+    if (/(college|university|institution|\bschool\b)/i.test(combinedText) && !/(highest[_\-\s]?degree|degree[_\-\s]?level|education[_\-\s]?level)/i.test(combinedText)) {
+      return 'university_name';
+    }
+    if (/(graduat|passing|passout|completion)[_\-\s]*(year|date)/i.test(combinedText) || /(year)[_\-\s]*(of)?[_\-\s]*(graduat|passing|passout)/i.test(combinedText)) {
+      return 'graduation_year';
+    }
+    if (/(job|req|requisition)[_\-\s]?(id|number|no|code)/i.test(combinedText)) {
+      return 'job_id';
+    }
+
+    // 3. File input -> resume or cover letter
     if (el.getAttribute('type') === 'file') {
       if (combinedText.includes('cover') || combinedText.includes('letter')) {
         return 'cover_letter';
