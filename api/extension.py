@@ -481,6 +481,40 @@ def get_candidate_profile(user: UserSession = Depends(get_current_user_required)
             if not profile_data.get("title") and header.get("title"):
                 profile_data["title"] = header["title"]
 
+            # Hydrate authentic education facts (University, Graduation Year, Degree)
+            for sec in primary_resume.document.get("sections", []):
+                sec_title = sec.get("title", "").lower()
+                if "edu" in sec_title:
+                    for blk in sec.get("blocks", []):
+                        role = blk.get("role", "")
+                        comp = blk.get("company", "")
+                        period = blk.get("period", "")
+                        if comp and not raw_facts.get("university"):
+                            raw_facts["university"] = comp
+                            raw_facts["college"] = comp
+                            raw_facts["university_name"] = comp
+                        if role and not raw_facts.get("degree"):
+                            raw_facts["degree"] = role
+                        if period:
+                            # Extract 4-digit year like 2026
+                            import re
+                            m = re.search(r'\b(20\d\d)\b', period)
+                            if m and not raw_facts.get("graduation_year"):
+                                raw_facts["graduation_year"] = m.group(1)
+                                raw_facts["year_of_graduation"] = m.group(1)
+
+            # Hydrate URLs from links
+            links = header.get("links", [])
+            for lk in links:
+                lk_str = str(lk).strip()
+                if "linkedin" in lk_str.lower() and not raw_facts.get("linkedin_url"):
+                    raw_facts["linkedin_url"] = lk_str if lk_str.startswith("http") else f"https://{lk_str}"
+                elif "github" in lk_str.lower() and not raw_facts.get("github_url"):
+                    raw_facts["github_url"] = lk_str if lk_str.startswith("http") else f"https://{lk_str}"
+                elif not raw_facts.get("portfolio_url") and not profile_data.get("website"):
+                    raw_facts["portfolio_url"] = lk_str if lk_str.startswith("http") else f"https://{lk_str}"
+                    profile_data["website"] = raw_facts["portfolio_url"]
+
         resume_list = []
         for r in resumes:
             resume_list.append({
