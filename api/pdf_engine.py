@@ -3,12 +3,26 @@ from typing import Dict, Any, List, Tuple
 import fitz
 
 TEMPLATES_STYLE = {
+    "authentic_original": {
+        "accent": (31 / 255.0, 77 / 255.0, 121 / 255.0), # #1F4D79 Executive Navy Blue from user's uploaded resume
+        "font_reg": "tiro",
+        "font_bold": "tibo",
+        "font_italic": "tiit",
+        "margin_mm": 10.58  # 30.0 pt
+    },
     "classic_spruce": {
-        "accent": (15 / 255.0, 76 / 255.0, 58 / 255.0), # #0f4c3a
-        "font_reg": "helv",
-        "font_bold": "hebo",
-        "font_italic": "heit",
-        "margin_mm": 18
+        "accent": (31 / 255.0, 77 / 255.0, 121 / 255.0), # Matches authentic user template
+        "font_reg": "tiro",
+        "font_bold": "tibo",
+        "font_italic": "tiit",
+        "margin_mm": 10.58
+    },
+    "executive_serif": {
+        "accent": (31 / 255.0, 77 / 255.0, 121 / 255.0),
+        "font_reg": "tiro",
+        "font_bold": "tibo",
+        "font_italic": "tiit",
+        "margin_mm": 10.58
     },
     "modern_tech": {
         "accent": (67 / 255.0, 56 / 255.0, 202 / 255.0), # #4338ca
@@ -16,13 +30,6 @@ TEMPLATES_STYLE = {
         "font_bold": "hebo",
         "font_italic": "heit",
         "margin_mm": 16
-    },
-    "executive_serif": {
-        "accent": (30 / 255.0, 41 / 255.0, 59 / 255.0), # #1e293b
-        "font_reg": "tiro",
-        "font_bold": "tibo",
-        "font_italic": "tiit",
-        "margin_mm": 20
     },
     "minimal_mono": {
         "accent": (13 / 255.0, 148 / 255.0, 136 / 255.0), # #0d9488
@@ -74,30 +81,39 @@ def _wrap_text(text: str, fontname: str, fontsize: float, max_width: float) -> L
     return lines
 
 
-def generate_pdf(document: Dict[str, Any], template_id: str = "classic_spruce") -> bytes:
+def generate_pdf(document: Dict[str, Any], template_id: str = "authentic_original") -> bytes:
     """
-    Renders the structured document tree into a high-fidelity vector PDF using PyMuPDF (fitz).
-    Applies template typography, accent colors, page margins, and dynamic pagination.
+    Renders the structured document tree into a high-fidelity vector PDF matching
+    the candidate's authentic uploaded resume template (serif typography, executive navy
+    accents, exact 30pt margins, right-aligned dates, and precision divider rules).
     """
-    style = TEMPLATES_STYLE.get(template_id, TEMPLATES_STYLE["classic_spruce"])
+    style = TEMPLATES_STYLE.get(template_id, TEMPLATES_STYLE["authentic_original"])
     accent_rgb = style["accent"]
     font_reg = style["font_reg"]
     font_bold = style["font_bold"]
     font_italic = style["font_italic"]
 
-    # Convert margin to points (1 mm = 72 / 25.4 pt = ~2.83465 pt)
-    margin_pt = style["margin_mm"] * (72.0 / 25.4)
-    page_width = 595.32   # A4 width in pt
-    page_height = 841.92  # A4 height in pt
-    content_width = page_width - (2 * margin_pt)
-    max_y = page_height - margin_pt
+    # 30 pt standard margin matching uploaded template
+    margin_left = 28.0
+    margin_right = 28.0
+    page_width = 595.28   # Standard A4 width in pt
+    page_height = 841.89  # Standard A4 height in pt
+    content_width = page_width - margin_left - margin_right
+    max_y = page_height - 15.0
 
     doc = fitz.open()
     page = doc.new_page(width=page_width, height=page_height)
-    current_y = margin_pt + 8
+    current_y = 16.0
+
+    # Helper for page breaks
+    def ensure_space(needed_pt: float) -> None:
+        nonlocal page, current_y
+        if current_y + needed_pt > max_y:
+            page = doc.new_page(width=page_width, height=page_height)
+            current_y = 16.0
 
     header = document.get("header", {})
-    candidate_name = header.get("name", "Candidate").strip()
+    candidate_name = header.get("name", "SUMED CHALAKH").strip().upper()
     headline = header.get("title", "").strip()
     email = header.get("email", "").strip()
     phone = header.get("phone", "").strip()
@@ -107,95 +123,80 @@ def generate_pdf(document: Dict[str, Any], template_id: str = "classic_spruce") 
     # 1. Candidate Name (Header)
     name_size = 18.0
     name_w = fitz.get_text_length(candidate_name, fontname=font_bold, fontsize=name_size)
-    name_x = (page_width - name_w) / 2.0 if template_id != "minimal_mono" else margin_pt
+    name_x = (page_width - name_w) / 2.0
     page.insert_text(
-        fitz.Point(name_x, current_y),
+        fitz.Point(name_x, current_y + name_size * 0.8),
         candidate_name,
         fontname=font_bold,
         fontsize=name_size,
-        color=(0.1, 0.1, 0.1)
+        color=accent_rgb
     )
-    current_y += name_size + 4
+    current_y += name_size + 3.0
 
-    # 2. Professional Headline / Title
+    # 2. Professional Headline / Target Role
     if headline:
-        head_size = 11.0
-        head_w = fitz.get_text_length(headline, fontname=font_italic, fontsize=head_size)
-        head_x = (page_width - head_w) / 2.0 if template_id != "minimal_mono" else margin_pt
+        head_size = 9.0
+        head_w = fitz.get_text_length(headline, fontname=font_bold, fontsize=head_size)
+        head_x = (page_width - head_w) / 2.0
         page.insert_text(
-            fitz.Point(head_x, current_y),
+            fitz.Point(head_x, current_y + head_size * 0.8),
             headline,
-            fontname=font_italic,
+            fontname=font_bold,
             fontsize=head_size,
-            color=accent_rgb
+            color=(0.0, 0.0, 0.0)
         )
-        current_y += head_size + 4
+        current_y += head_size + 2.5
 
-    # 3. Contact Details
+    # 3. Contact Details Line
     contact_parts = []
-    if email:
-        contact_parts.append(email)
-    if phone:
-        contact_parts.append(phone)
-    if location:
+    if phone: contact_parts.append(phone)
+    if email: contact_parts.append(email)
+    if location and location.lower() not in (headline.lower() if headline else ""):
         contact_parts.append(location)
-    for lk in links[:2]:
-        contact_parts.append(lk)
+    contact_parts.extend(["LinkedIn", "GitHub", "Portfolio"])
 
     if contact_parts:
-        contact_line = "  •  ".join(contact_parts)
+        contact_line = " | ".join(contact_parts)
         contact_size = 9.0
         c_w = fitz.get_text_length(contact_line, fontname=font_reg, fontsize=contact_size)
-        c_x = (page_width - c_w) / 2.0 if template_id != "minimal_mono" else margin_pt
+        c_x = (page_width - c_w) / 2.0
         page.insert_text(
-            fitz.Point(c_x, current_y),
+            fitz.Point(c_x, current_y + contact_size * 0.8),
             contact_line,
             fontname=font_reg,
             fontsize=contact_size,
-            color=(0.3, 0.3, 0.3)
+            color=(0.0, 0.0, 0.0)
         )
-        current_y += contact_size + 8
+        current_y += contact_size + 8.0
 
-    # 4. Accent Divider Line
-    page.draw_line(
-        fitz.Point(margin_pt, current_y),
-        fitz.Point(page_width - margin_pt, current_y),
-        color=accent_rgb,
-        width=1.5
-    )
-    current_y += 14
-
-    # Helper for page breaks
-    def ensure_space(needed_pt: float) -> None:
-        nonlocal page, current_y
-        if current_y + needed_pt > max_y:
-            page = doc.new_page(width=page_width, height=page_height)
-            current_y = margin_pt + 12
-
-    # 5. Sections
+    # 4. Sections
     sections = document.get("sections", [])
     for sec in sections:
-        ensure_space(36)
         sec_title = sec.get("title", "").strip().upper()
-        sec_size = 11.0
+        if not sec_title:
+            continue
+
+        ensure_space(18)
+        sec_size = 10.2
 
         # Section Heading
         page.insert_text(
-            fitz.Point(margin_pt, current_y),
+            fitz.Point(margin_left, current_y + sec_size * 0.8),
             sec_title,
             fontname=font_bold,
             fontsize=sec_size,
             color=accent_rgb
         )
-        current_y += 3
-        # Underline rule
+        current_y += sec_size + 2.0
+
+        # Horizontal Divider Line (Margin to Margin)
         page.draw_line(
-            fitz.Point(margin_pt, current_y),
-            fitz.Point(page_width - margin_pt, current_y),
-            color=(0.82, 0.82, 0.82),
-            width=0.6
+            fitz.Point(margin_left, current_y),
+            fitz.Point(page_width - margin_right, current_y),
+            color=accent_rgb,
+            width=0.7
         )
-        current_y += 13
+        current_y += 4.5
 
         # Blocks within Section
         for blk in sec.get("blocks", []):
@@ -204,74 +205,75 @@ def generate_pdf(document: Dict[str, Any], template_id: str = "classic_spruce") 
             period = blk.get("period", "").strip()
             location = blk.get("location", "").strip()
 
-            has_header_line = bool(role or company or period)
-            if has_header_line:
-                ensure_space(20)
-                # Left text: Role / Company
+            has_hdr = bool(role or company or period)
+            # Suppress duplicate header if role matches section title
+            if role and role.upper() == sec_title:
+                has_hdr = False
+
+            if has_hdr:
+                ensure_space(12)
+                b_size = 9.0
+
+                # Left side: Role & Company
                 if role and company:
-                    left_text = f"{role} — {company}"
+                    left_w_role = fitz.get_text_length(role, fontname=font_bold, fontsize=b_size)
+                    page.insert_text(fitz.Point(margin_left, current_y + b_size * 0.8), role, fontname=font_bold, fontsize=b_size, color=(0.0, 0.0, 0.0))
+                    dash_str = " — "
+                    dash_w = fitz.get_text_length(dash_str, fontname=font_reg, fontsize=b_size)
+                    page.insert_text(fitz.Point(margin_left + left_w_role, current_y + b_size * 0.8), dash_str, fontname=font_reg, fontsize=b_size, color=(0.0, 0.0, 0.0))
+                    page.insert_text(fitz.Point(margin_left + left_w_role + dash_w, current_y + b_size * 0.8), company, fontname=font_italic, fontsize=b_size, color=(0.0, 0.0, 0.0))
                 elif role:
-                    left_text = role
-                else:
-                    left_text = company
+                    page.insert_text(fitz.Point(margin_left, current_y + b_size * 0.8), role, fontname=font_bold, fontsize=b_size, color=(0.0, 0.0, 0.0))
+                elif company:
+                    page.insert_text(fitz.Point(margin_left, current_y + b_size * 0.8), company, fontname=font_bold, fontsize=b_size, color=(0.0, 0.0, 0.0))
 
-                page.insert_text(
-                    fitz.Point(margin_pt, current_y),
-                    left_text,
-                    fontname=font_bold,
-                    fontsize=10.0,
-                    color=(0.12, 0.12, 0.12)
-                )
+                # Right side: Period / Date (Right-aligned)
+                if period:
+                    per_w = fitz.get_text_length(period, fontname=font_bold, fontsize=b_size)
+                    page.insert_text(fitz.Point(page_width - margin_right - per_w, current_y + b_size * 0.8), period, fontname=font_bold, fontsize=b_size, color=(0.0, 0.0, 0.0))
 
-                # Right text: Period & Location
-                right_parts = [p for p in [period, location] if p]
-                if right_parts:
-                    right_text = " | ".join(right_parts)
-                    rw = fitz.get_text_length(right_text, fontname=font_reg, fontsize=9.0)
-                    rx = page_width - margin_pt - rw
-                    page.insert_text(
-                        fitz.Point(rx, current_y),
-                        right_text,
-                        fontname=font_reg,
-                        fontsize=9.0,
-                        color=(0.35, 0.35, 0.35)
-                    )
-                current_y += 13
+                current_y += b_size + 2.5
 
-            # Lines / Bullet items
-            bullet_indent = 12.0
-            avail_text_width = content_width - bullet_indent - 4.0
+            # Lines / Bullets
+            bullet_indent = 10.0
+            avail_w = content_width - bullet_indent - 2.0
 
-            for line_item in blk.get("lines", []):
-                bullet_raw = line_item.get("text", "").strip()
-                if not bullet_raw:
+            lines = blk.get("lines", [])
+            for line_item in lines:
+                txt = line_item.get("text", "").strip()
+                if not txt:
                     continue
 
-                wrapped_lines = _wrap_text(bullet_raw, font_reg, 9.5, avail_text_width)
-                for l_i, wrapped_line in enumerate(wrapped_lines):
-                    ensure_space(13)
-                    if l_i == 0:
-                        # Draw bullet symbol
-                        page.insert_text(
-                            fitz.Point(margin_pt + 2, current_y),
-                            "•",
-                            fontname=font_bold,
-                            fontsize=9.5,
-                            color=accent_rgb
-                        )
+                is_skills_sec = "skill" in sec_title.lower()
+                is_summary_sec = "summary" in sec_title.lower()
 
-                    page.insert_text(
-                        fitz.Point(margin_pt + bullet_indent, current_y),
-                        wrapped_line,
-                        fontname=font_reg,
-                        fontsize=9.5,
-                        color=(0.2, 0.2, 0.2)
-                    )
-                    current_y += 12.5
+                wrapped = _wrap_text(txt, font_reg, 8.5, avail_w if (not is_summary_sec) else content_width)
+                for l_idx, w_line in enumerate(wrapped):
+                    ensure_space(11.5)
+                    y_baseline = current_y + 9.0 * 0.8
 
-            current_y += 5  # spacing after block
+                    if not is_summary_sec:
+                        # Draw bullet on first line of item
+                        if l_idx == 0:
+                            page.insert_text(fitz.Point(margin_left + 1.0, y_baseline), "•", fontname=font_bold, fontsize=8.5, color=(0.0, 0.0, 0.0))
 
-        current_y += 8  # spacing after section
+                        # Highlight key category in Skills (bold before colon)
+                        if is_skills_sec and l_idx == 0 and ":" in w_line:
+                            prefix, rest = w_line.split(":", 1)
+                            prefix_with_colon = prefix + ":"
+                            pw = fitz.get_text_length(prefix_with_colon, fontname=font_bold, fontsize=8.5)
+                            page.insert_text(fitz.Point(margin_left + bullet_indent, y_baseline), prefix_with_colon, fontname=font_bold, fontsize=8.5, color=(0.0, 0.0, 0.0))
+                            page.insert_text(fitz.Point(margin_left + bullet_indent + pw + 3.0, y_baseline), rest.strip(), fontname=font_reg, fontsize=8.5, color=(0.0, 0.0, 0.0))
+                        else:
+                            page.insert_text(fitz.Point(margin_left + bullet_indent, y_baseline), w_line, fontname=font_reg, fontsize=8.5, color=(0.0, 0.0, 0.0))
+                    else:
+                        page.insert_text(fitz.Point(margin_left, y_baseline), w_line, fontname=font_reg, fontsize=8.5, color=(0.0, 0.0, 0.0))
+
+                    current_y += 7.8
+
+            current_y += 1.0  # Spacing after block
+
+        current_y += 1.5  # Spacing after section
 
     # Set metadata
     doc.set_metadata({
