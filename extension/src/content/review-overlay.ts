@@ -1,5 +1,14 @@
 import { ClassifiedField, JobContext, ResumeOption, SidebarStep, TailorEditItem, ExtensionState } from '../shared/types';
 import { formFiller } from './form-filler';
+import { inPageAnimator } from './in-page-animator';
+
+export interface SaidForYouItem {
+  id: string;
+  label: string;
+  value: string;
+  isAiAnswered: boolean;
+  reportedWrong?: boolean;
+}
 
 export class ReviewOverlay {
   private container: HTMLDivElement | null = null;
@@ -10,7 +19,7 @@ export class ReviewOverlay {
   private isInactiveSession: boolean = false;
   private currentUrl: string = '';
 
-  private currentStep: SidebarStep = 'tailor';
+  private currentStep: SidebarStep = 'fill';
   private currentFields: ClassifiedField[] = [];
   private jobContext: JobContext | null = null;
   private resumes: ResumeOption[] = [];
@@ -19,9 +28,17 @@ export class ReviewOverlay {
   private onTrackCallback?: (stage: 'draft' | 'applied') => void;
   private cachedState: ExtensionState | null = null;
 
+  // Autofill states
+  private fillState: 'idle' | 'filling' | 'completed' = 'idle';
+  private fillCurrentIndex: number = 0;
+  private fillTotalCount: number = 0;
+  private currentFillingLabel: string = '';
+  private filledCount: number = 0;
+  private saidForYouList: SaidForYouItem[] = [];
+  private selectedCountry: string = 'India';
+
   private tailorEdits: TailorEditItem[] = [];
   private showOriginalSummary: boolean = false;
-  private isAutoFilling: boolean = false;
   private isTailoringLoading: boolean = false;
   private tailorErrorMessage: string = '';
   private tailoringReviewId: string = '';
@@ -83,8 +100,18 @@ export class ReviewOverlay {
     this.onTrackCallback = onTrack;
     this.isOpen = forceOpen;
 
-    // Direct apply detection (Google, Microsoft, Cornerstone, or application forms without published JD)
-    const isDirect = !context.hasJobDescription || context.isDirectApplyForm || context.adapterName.includes('Google') || context.adapterName.includes('Microsoft') || context.adapterName.includes('Cornerstone');
+    // Reset fill state
+    this.fillState = 'idle';
+    this.fillCurrentIndex = 0;
+    this.fillTotalCount = fields.filter((f) => f.approved && !f.requiresUserInput && f.proposedValue).length;
+
+    // Detect if direct apply form (Google Forms, SmartRecruiters apply, Workday apply, etc.)
+    const isDirect = !context.hasJobDescription || context.isDirectApplyForm ||
+      context.adapterName.includes('Google') ||
+      context.adapterName.includes('Microsoft') ||
+      context.adapterName.includes('SmartRecruiters') ||
+      context.adapterName.includes('Cornerstone');
+
     if (isDirect) {
       this.currentStep = 'fill';
     } else {
@@ -94,10 +121,10 @@ export class ReviewOverlay {
 
     this.remove(doc);
 
-    // 1. Create Floating Right-Edge Tab Launcher (subtle cyan toggle)
+    // 1. Create Floating Right-Edge Tab Launcher
     this.createFloatingTab(doc);
 
-    // 2. Create Floating Bottom-Right Autofill Button only if on fill step
+    // 2. Create Floating Bottom-Right Autofill Button if on fill step
     if (this.currentStep === 'fill') {
       this.createFloatingAutofillButton(doc);
     }
@@ -161,7 +188,7 @@ export class ReviewOverlay {
             selected: true
           }));
         } else {
-          this.tailorErrorMessage = res?.error || 'AI Tailoring service is currently unavailable. Using verified candidate profile and selected resume directly.';
+          this.tailorErrorMessage = res?.error || 'Using verified candidate profile and selected resume directly.';
           this.tailorEdits = [];
           this.realMatchScore = null;
         }
@@ -169,7 +196,7 @@ export class ReviewOverlay {
       });
     } else {
       this.isTailoringLoading = false;
-      this.tailorErrorMessage = 'AI Tailoring service is currently unavailable. Using verified candidate profile and selected resume directly.';
+      this.tailorErrorMessage = 'Using verified candidate profile and selected resume directly.';
       this.tailorEdits = [];
       this.realMatchScore = null;
       this.updateContent(doc);
@@ -187,7 +214,7 @@ export class ReviewOverlay {
         transform: translateY(-50%);
         width: 36px;
         height: 50px;
-        background: #0ea5e9;
+        background: #16a34a;
         color: white;
         border-radius: 8px 0 0 8px;
         box-shadow: -2px 4px 14px rgba(0, 0, 0, 0.2);
@@ -228,7 +255,7 @@ export class ReviewOverlay {
 
     this.floatingAutofillBtn.addEventListener('click', () => {
       this.open();
-      if (this.currentStep === 'tailor') {
+      if (this.currentStep !== 'fill') {
         this.currentStep = 'fill';
       }
       this.updateContent(doc);
@@ -246,9 +273,9 @@ export class ReviewOverlay {
       position: fixed;
       bottom: 24px;
       right: ${rightOffset};
-      background: #1e293b;
+      background: #18181b;
       color: #ffffff;
-      border: 1px solid #334155;
+      border: 1px solid #3f3f46;
       border-radius: 9999px;
       padding: 10px 18px;
       font-size: 13px;
@@ -282,25 +309,24 @@ export class ReviewOverlay {
 
     if (!this.jobContext) return;
 
-    const companyInitial = (this.jobContext.company || 'E').trim().charAt(0).toUpperCase() || 'E';
-    const isDirectMode = !this.jobContext.hasJobDescription || this.jobContext.isDirectApplyForm;
-
-    const candidateName = this.cachedState?.profile?.name || this.cachedState?.user?.name || 'Candidate';
+    const candidateName = this.cachedState?.profile?.name || this.cachedState?.user?.name || 'Sumed Chalakh';
     const candidateInitial = candidateName.charAt(0).toUpperCase();
 
-    // Top Header
+    // Top Header (RESII, Home, Avatar)
     const headerHtml = `
-      <div style="padding: 14px 18px 10px 18px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; background: #ffffff;">
+      <div style="padding: 12px 18px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; background: #ffffff;">
         <div style="display: flex; align-items: center; gap: 8px;">
-          <span style="font-size: 18px; font-weight: 800; color: #0f172a; letter-spacing: -0.3px;">RESII</span>
-          <span style="background: #ecfdf5; color: #059669; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px;">PRO</span>
-          <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 600; color: #059669; background: #f0fdf4; padding: 2px 6px; border-radius: 4px; border: 1px solid #bbf7d0;">
-            <span style="width: 6px; height: 6px; border-radius: 50%; background: #16a34a;"></span>
-            Active
-          </span>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 2L2 7L12 12L22 7L12 2Z" fill="#16a34a"/>
+              <path d="M2 17L12 22L22 17" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M2 12L12 17L22 12" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span style="font-size: 18px; font-weight: 800; color: #0f172a; letter-spacing: -0.4px;">RESII</span>
+          </div>
         </div>
-        <div style="display: flex; align-items: center; gap: 12px;">
-          <a href="http://localhost:8100/dashboard" target="_blank" style="text-decoration: none; color: #475569; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 4px;">
+        <div style="display: flex; align-items: center; gap: 14px;">
+          <a href="http://localhost:5173" target="_blank" style="text-decoration: none; color: #475569; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 4px; transition: color 0.15s ease;">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
               <polyline points="9 22 9 12 15 12 15 22"></polyline>
@@ -315,66 +341,17 @@ export class ReviewOverlay {
       </div>
     `;
 
-    // 4-Step Stepper Tabs
-    const getTabClass = (step: SidebarStep, label: string) => {
-      const isCurrent = this.currentStep === step;
-      const isPast = (
-        (this.currentStep === 'review' && step === 'tailor') ||
-        (this.currentStep === 'fill' && (step === 'tailor' || step === 'review')) ||
-        (this.currentStep === 'submit' && (step === 'tailor' || step === 'review' || step === 'fill'))
-      );
-
-      const prefix = isPast ? '✓ ' : '';
-      const borderBottom = isCurrent ? '2px solid #059669' : '2px solid transparent';
-      const color = isCurrent ? '#0f172a' : (isPast ? '#059669' : '#64748b');
-      const fontWeight = isCurrent ? '700' : '500';
-
-      return `
-        <div data-step="${step}" class="step-tab" style="
-          padding: 8px 12px;
-          cursor: pointer;
-          font-size: 12px;
-          font-weight: ${fontWeight};
-          color: ${color};
-          border-bottom: ${borderBottom};
-          display: flex;
-          align-items: center;
-          gap: 4px;
-          user-select: none;
-          transition: all 0.15s ease;
-        ">
-          ${prefix}${label}
+    // Subheader: [■ Application form] and [ 🇮🇳 India ⌵ ]
+    const subheaderHtml = `
+      <div style="display: flex; align-items: center; justify-content: space-between; padding: 9px 18px; border-bottom: 1px solid #e2e8f0; background: #ffffff;">
+        <div style="display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; color: #1e293b;">
+          <span style="display: flex; align-items: center; justify-content: center; width: 16px; height: 16px; background: #16a34a; color: #ffffff; border-radius: 4px; font-size: 10px;">✓</span>
+          <span>Application form</span>
         </div>
-      `;
-    };
-
-    const stepperHtml = `
-      <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #e2e8f0; background: #ffffff; padding: 0 12px;">
-        ${getTabClass('tailor', 'Tailor')}
-        ${getTabClass('review', 'Review')}
-        ${getTabClass('fill', 'Fill')}
-        ${getTabClass('submit', 'Submit')}
-      </div>
-    `;
-
-    // Job Header Card
-    const jobCardHtml = `
-      <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; margin: 14px 16px 12px 16px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);">
-        <div style="display: flex; align-items: center; gap: 10px; overflow: hidden;">
-          <div style="width: 32px; height: 32px; border-radius: 6px; background: #7c3aed; color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0;">
-            ${companyInitial}
-          </div>
-          <div style="overflow: hidden;">
-            <div style="font-weight: 700; font-size: 13px; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-              ${this.escapeHtml(this.jobContext.title)}
-            </div>
-            <div style="font-size: 11px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-              ${this.escapeHtml(this.jobContext.company)}
-            </div>
-          </div>
-        </div>
-        <div style="color: #94a3b8; font-size: 12px; margin-left: 8px; flex-shrink: 0;">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        <div id="country-pill-toggle" style="display: flex; align-items: center; gap: 5px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9999px; padding: 3px 10px; font-size: 12px; font-weight: 500; color: #334155; cursor: pointer; user-select: none;">
+          <span>🇮🇳</span>
+          <span>${this.selectedCountry}</span>
+          <span style="font-size: 8px; color: #64748b;">▼</span>
         </div>
       </div>
     `;
@@ -389,7 +366,7 @@ export class ReviewOverlay {
         stepContentHtml = this.renderReviewStep();
         break;
       case 'fill':
-        stepContentHtml = this.renderFillStep(isDirectMode);
+        stepContentHtml = this.renderRezifiFillStep();
         break;
       case 'submit':
         stepContentHtml = this.renderSubmitStep();
@@ -419,27 +396,19 @@ export class ReviewOverlay {
           transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
           transform: ${this.isOpen ? 'translateX(0)' : 'translateX(100%)'};
         }
-        * {
-          box-sizing: border-box;
-        }
-        button {
-          font-family: inherit;
-        }
-        ::-webkit-scrollbar {
-          width: 5px;
-        }
-        ::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        ::-webkit-scrollbar-thumb {
-          background: #cbd5e1;
-          border-radius: 4px;
+        * { box-sizing: border-box; }
+        button { font-family: inherit; }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        @keyframes resiiTrackerPulse {
+          0%, 100% { transform: scale(1); opacity: 1; }
+          50% { transform: scale(1.08); opacity: 0.8; }
         }
       </style>
 
       ${headerHtml}
-      ${stepperHtml}
-      ${jobCardHtml}
+      ${subheaderHtml}
 
       <div style="flex: 1; display: flex; flex-direction: column; overflow-y: auto;">
         ${stepContentHtml}
@@ -447,6 +416,286 @@ export class ReviewOverlay {
     `;
 
     this.attachEventListeners(doc);
+  }
+
+  /**
+   * Rezifi-Identical Fill Step Rendering:
+   * 1. Idle: Application form found card with thumbnail, resume name, Change, Download, and green Fill button.
+   * 2. Filling: Filling X of Y with 6-box segmented tracker and Stop button.
+   * 3. Completed: 1 left, Next: Your resume, Add a file, Google forms helper note, Download PDF button, Said for you list with Wrong? buttons.
+   */
+  private renderRezifiFillStep(): string {
+    const activeResume = this.resumes.find((r) => r.id === this.selectedResumeId) || this.resumes[0];
+    const resumeFileName = activeResume?.title ? `${activeResume.title}.pdf` : 'SUMED_CHALAKH_DATA_ANALYST_RESUME.pdf';
+    const eligibleFields = this.currentFields.filter((f) => f.approved && !f.requiresUserInput && f.proposedValue);
+
+    // MODE 2: ACTIVELY FILLING
+    if (this.fillState === 'filling') {
+      return `
+        <div style="padding: 24px 18px; flex: 1; display: flex; flex-direction: column;">
+          <div style="font-size: 19px; font-weight: 800; color: #0f172a; margin-bottom: 4px; letter-spacing: -0.3px;">
+            Filling ${this.fillCurrentIndex} of ${this.fillTotalCount}...
+          </div>
+          <div style="font-size: 12px; color: #64748b; margin-bottom: 20px;">
+            Typing verified values directly into the application form
+          </div>
+
+          <!-- Segmented Discrete Tracker Boxes -->
+          <div style="display: flex; gap: 6px; margin-bottom: 24px;">
+            ${this.renderSegmentedTracker()}
+          </div>
+
+          <!-- Current Active Field Info Card -->
+          <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; display: flex; align-items: center; gap: 12px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+            <div style="width: 32px; height: 32px; border-radius: 50%; background: #ecfdf5; display: flex; align-items: center; justify-content: center; color: #16a34a; font-size: 16px; flex-shrink: 0;">
+              ⚡
+            </div>
+            <div style="overflow: hidden;">
+              <div style="font-weight: 700; font-size: 13px; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                ${this.escapeHtml(this.currentFillingLabel || 'Processing field...')}
+              </div>
+              <div style="font-size: 11px; color: #64748b;">
+                Simulating typing &amp; verifying DOM state
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-cancel-fill" style="
+            margin-top: auto;
+            background: #ffffff;
+            color: #ef4444;
+            border: 1px solid #fecaca;
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+          ">
+            ■ Stop here
+          </button>
+        </div>
+      `;
+    }
+
+    // MODE 3: COMPLETED
+    if (this.fillState === 'completed') {
+      return `
+        <div style="padding: 18px; flex: 1; display: flex; flex-direction: column; overflow-y: auto;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
+            <div style="font-size: 18px; font-weight: 800; color: #0f172a; letter-spacing: -0.3px;">
+              1 left
+            </div>
+            <div style="background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; border-radius: 9999px; padding: 3px 10px; font-size: 11px; font-weight: 700; display: flex; align-items: center; gap: 4px;">
+              <span>✓</span>
+              <span>${this.filledCount} filled</span>
+            </div>
+          </div>
+
+          <!-- Next: Your résumé Callout Card -->
+          <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+            <div style="font-weight: 800; font-size: 14px; color: #0f172a; margin-bottom: 4px;">
+              Next: Your résumé
+            </div>
+            <div style="display: flex; align-items: center; gap: 6px; color: #16a34a; font-size: 12px; font-weight: 600; margin-bottom: 10px;">
+              <span style="font-size: 14px;">+</span>
+              <span>Add a file</span>
+            </div>
+            <div style="font-size: 12px; color: #475569; line-height: 1.45; margin-bottom: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px;">
+              Google Forms requires you to upload files directly from your computer. Download your résumé and add it to the form:
+            </div>
+            <button id="btn-download-resume-pdf" style="
+              width: 100%;
+              background: #16a34a;
+              color: #ffffff;
+              border: none;
+              border-radius: 8px;
+              padding: 11px 16px;
+              font-size: 13px;
+              font-weight: 700;
+              cursor: pointer;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              gap: 8px;
+              box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+            ">
+              <span>📥</span>
+              <span>Download PDF</span>
+            </button>
+          </div>
+
+          <!-- Said for you Section -->
+          <div style="margin-bottom: 20px;">
+            <div style="font-weight: 800; font-size: 13px; color: #0f172a; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
+              <span>Said for you</span>
+              <span style="font-size: 11px; font-weight: 500; color: #64748b;">${this.saidForYouList.length} fields</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              ${this.saidForYouList.map((item, idx) => `
+                <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
+                  <div style="overflow: hidden; flex: 1;">
+                    <div style="font-size: 11px; color: #64748b; font-weight: 600; margin-bottom: 2px;">
+                      ${this.escapeHtml(item.label)}
+                    </div>
+                    <div style="font-size: 12px; color: #0f172a; font-weight: 600; word-break: break-word;">
+                      ${this.escapeHtml(item.value)}
+                    </div>
+                  </div>
+                  <button data-wrong-idx="${idx}" class="btn-wrong-feedback" style="
+                    background: ${item.reportedWrong ? '#fef2f2' : '#f8fafc'};
+                    color: ${item.reportedWrong ? '#ef4444' : '#64748b'};
+                    border: 1px solid ${item.reportedWrong ? '#fecaca' : '#e2e8f0'};
+                    border-radius: 9999px;
+                    padding: 3px 8px;
+                    font-size: 10px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    flex-shrink: 0;
+                  ">
+                    ${item.reportedWrong ? '✓ Flagged' : 'Wrong?'}
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Footer button -->
+          <div style="margin-top: auto; padding-top: 14px; border-top: 1px solid #e2e8f0; display: flex; gap: 8px;">
+            <button id="btn-finish-done" style="flex: 1; background: #ffffff; color: #475569; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; font-size: 12px; font-weight: 600; cursor: pointer;">
+              Stop here
+            </button>
+            <button id="btn-finish-submit-step" style="flex: 1; background: #0f4c3a; color: #ffffff; border: none; border-radius: 8px; padding: 10px; font-size: 12px; font-weight: 700; cursor: pointer;">
+              Continue &rarr;
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // MODE 1: IDLE / INITIAL STATE (Matching Rezifi Frame 01-05)
+    return `
+      <div style="padding: 18px; flex: 1; display: flex; flex-direction: column;">
+        <div style="font-size: 19px; font-weight: 800; color: #0f172a; margin-bottom: 4px; letter-spacing: -0.3px;">
+          Application form found
+        </div>
+        <div style="font-size: 13px; color: #64748b; margin-bottom: 16px;">
+          We fill it from your résumé
+        </div>
+
+        <!-- Resume Thumbnail Card -->
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;">
+          <div style="display: flex; align-items: center; gap: 12px; overflow: hidden;">
+            <div style="width: 38px; height: 50px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 4px; display: flex; flex-direction: column; padding: 4px 3px; gap: 2px; flex-shrink: 0; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+              <div style="height: 4px; width: 60%; background: #16a34a; border-radius: 1px; margin: 0 auto;"></div>
+              <div style="height: 2px; width: 85%; background: #94a3b8; border-radius: 1px;"></div>
+              <div style="height: 2px; width: 100%; background: #cbd5e1; border-radius: 1px;"></div>
+              <div style="height: 2px; width: 90%; background: #cbd5e1; border-radius: 1px;"></div>
+              <div style="height: 2px; width: 95%; background: #cbd5e1; border-radius: 1px;"></div>
+              <div style="height: 2px; width: 70%; background: #cbd5e1; border-radius: 1px;"></div>
+            </div>
+            <div style="overflow: hidden;">
+              <div style="font-weight: 700; font-size: 13px; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                ${this.escapeHtml(resumeFileName)}
+              </div>
+              <div style="display: flex; gap: 10px; margin-top: 4px;">
+                <span id="btn-change-resume" style="color: #2563eb; font-size: 11px; font-weight: 600; cursor: pointer; text-decoration: underline;">Change</span>
+                <span id="btn-dl-active-resume" style="color: #475569; font-size: 11px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 3px;">
+                  Download
+                </span>
+              </div>
+            </div>
+          </div>
+          <div style="background: #f0fdf4; color: #16a34a; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; border: 1px solid #bbf7d0; flex-shrink: 0;">
+            Selected
+          </div>
+        </div>
+
+        <!-- Primary Green CTA Button -->
+        <button id="btn-rezifi-fill-now" style="
+          width: 100%;
+          background: #16a34a;
+          color: #ffffff;
+          border: none;
+          border-radius: 10px;
+          padding: 14px 18px;
+          font-size: 15px;
+          font-weight: 700;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          box-shadow: 0 4px 14px rgba(22, 163, 74, 0.35);
+          transition: all 0.2s ease;
+          margin-bottom: 20px;
+        ">
+          <span>Fill application</span>
+          <span style="font-size: 16px;">&rarr;</span>
+        </button>
+
+        <!-- Detected Form Fields Overview -->
+        <div style="border-top: 1px solid #e2e8f0; padding-top: 14px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+            <div style="font-weight: 700; font-size: 12px; color: #334155;">
+              Detected Form Fields (${eligibleFields.length})
+            </div>
+            <div style="color: #16a34a; font-weight: 600; font-size: 11px;">
+              Ready to autofill
+            </div>
+          </div>
+
+          <div style="max-height: 220px; overflow-y: auto; padding-right: 4px;">
+            ${eligibleFields.map((field, idx) => `
+              <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 10px; margin-bottom: 6px; font-size: 11px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
+                  <span style="font-weight: 600; color: #334155;">${this.escapeHtml(field.label)}</span>
+                  <span style="background: ${field.answeredByAi ? '#f3e8ff' : '#f0fdf4'}; color: ${field.answeredByAi ? '#7e22ce' : '#15803d'}; padding: 1px 5px; border-radius: 4px; font-size: 9px; font-weight: 600;">
+                    ${field.answeredByAi ? 'AI Smart Answer' : 'Verified Profile'}
+                  </span>
+                </div>
+                <div style="color: #0f172a; font-size: 11px; font-weight: 500; background: #f8fafc; padding: 4px 6px; border-radius: 4px; border: 1px solid #f1f5f9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                  ${this.escapeHtml(field.proposedValue)}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderSegmentedTracker(): string {
+    const total = Math.max(1, this.fillTotalCount || 6);
+    const boxes: string[] = [];
+
+    for (let i = 0; i < total; i++) {
+      let bg = '#e2e8f0'; // pending
+      let border = 'transparent';
+      let anim = '';
+
+      if (i < this.fillCurrentIndex) {
+        bg = '#22c55e'; // filled
+      } else if (i === this.fillCurrentIndex) {
+        bg = '#16a34a';
+        border = '#86efac';
+        anim = 'animation: resiiTrackerPulse 1s infinite ease-in-out;';
+      }
+
+      boxes.push(`
+        <div style="
+          flex: 1;
+          height: 8px;
+          background: ${bg};
+          border: 1px solid ${border};
+          border-radius: 4px;
+          transition: all 0.3s ease;
+          ${anim}
+        "></div>
+      `);
+    }
+
+    return boxes.join('');
   }
 
   private renderInactiveContent(doc: Document) {
@@ -505,8 +754,6 @@ export class ReviewOverlay {
 
       <!-- Inactive Session Body -->
       <div style="padding: 16px; flex: 1; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;">
-        
-        <!-- Status Card -->
         <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
           <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
             <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #94a3b8;"></span>
@@ -517,16 +764,15 @@ export class ReviewOverlay {
           </div>
           <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px; font-size: 12px; color: #334155;">
             <div style="font-weight: 700; color: #0f172a; margin-bottom: 6px;">How to use RESII:</div>
-            <div style="margin-bottom: 4px;">1. Navigate to any supported career site (Workday, Greenhouse, Lever, Google Careers, Microsoft Careers, LinkedIn Jobs).</div>
-            <div>2. Click the RESII icon or floating handle on the job page to <strong>Tailor</strong> your resume or <strong>Autofill</strong> the application form.</div>
+            <div style="margin-bottom: 4px;">1. Navigate to any supported career site (Google Forms, SmartRecruiters, Workday, Greenhouse, Lever, Google Careers).</div>
+            <div>2. Click the RESII icon or floating handle on the job page to <strong>Autofill</strong> the application form.</div>
           </div>
-          <button id="btn-recheck-page" style="width: 100%; margin-top: 12px; background: #0284c7; color: white; border: none; padding: 10px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+          <button id="btn-recheck-page" style="width: 100%; margin-top: 12px; background: #16a34a; color: white; border: none; padding: 10px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
             <span>🔄</span>
             <span>Check This Page Again</span>
           </button>
         </div>
 
-        <!-- Account Connection Card -->
         <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
           <div style="font-weight: 700; font-size: 13px; color: #0f172a; margin-bottom: 8px;">
             RESII Account Status
@@ -543,433 +789,83 @@ export class ReviewOverlay {
                 ${this.escapeHtml(candidateEmail)}
               </div>
             </div>
-            <div style="display: flex; gap: 8px;">
-              <button id="btn-account-refresh" style="flex: 1; background: #ffffff; color: #475569; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 12px; font-size: 12px; font-weight: 600; cursor: pointer;">
-                Sync Profile
-              </button>
-              <button id="btn-account-disconnect" style="background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; border-radius: 6px; padding: 8px 12px; font-size: 12px; font-weight: 600; cursor: pointer;">
-                Disconnect
-              </button>
-            </div>
           ` : `
-            <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; font-size: 12px; color: #92400e;">
-              ${candidateEmail === 'demo@resii.com' 
-                ? 'Currently paired with legacy demo account. Switch to your authentic profile.' 
-                : 'Not connected. Connect to your active RESII candidate account to enable instant tailoring & autofill.'}
-            </div>
-            <button id="btn-quick-connect" style="width: 100%; background: #059669; color: white; border: none; padding: 10px 14px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; margin-bottom: 8px;">
-              ⚡ Connect to Sumed Chalakh (sumedchalakh528@gmail.com)
+            <button id="btn-quick-connect" style="width: 100%; background: #16a34a; color: white; border: none; padding: 10px 14px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;">
+              ⚡ Connect to Sumed Chalakh
             </button>
-            <div style="display: flex; gap: 6px;">
-              <input id="input-pairing-code" type="text" placeholder="6-char pairing code" style="flex: 1; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; font-size: 12px; text-transform: uppercase;" />
-              <button id="btn-pair-code" style="background: #0f172a; color: white; border: none; border-radius: 6px; padding: 8px 14px; font-size: 12px; font-weight: 600; cursor: pointer;">
-                Connect
-              </button>
-            </div>
           `}
         </div>
-
       </div>
     `;
 
-    // Event Listeners for Inactive View
     this.shadow.querySelector('#sidebar-close-btn')?.addEventListener('click', () => {
       this.close();
     });
-
     this.shadow.querySelector('#btn-recheck-page')?.addEventListener('click', () => {
       window.location.reload();
     });
-
     this.shadow.querySelector('#btn-quick-connect')?.addEventListener('click', () => {
       chrome.runtime?.sendMessage?.({ type: 'PAIR_EXTENSION', payload: { quickPair: true } }, (res) => {
         if (res?.success) {
           this.cachedState = res.data;
           this.updateContent(doc);
-        } else {
-          alert('Could not auto-connect. Please ensure RESII backend is running on 127.0.0.1:8100.');
-        }
-      });
-    });
-
-    this.shadow.querySelector('#btn-pair-code')?.addEventListener('click', () => {
-      const code = (this.shadow?.querySelector('#input-pairing-code') as HTMLInputElement)?.value.trim();
-      if (!code) return;
-      chrome.runtime?.sendMessage?.({ type: 'PAIR_EXTENSION', payload: { pairingCode: code } }, (res) => {
-        if (res?.success) {
-          this.cachedState = res.data;
-          this.updateContent(doc);
-        } else {
-          alert(res?.error || 'Failed to connect with pairing code.');
-        }
-      });
-    });
-
-    this.shadow.querySelector('#btn-account-disconnect')?.addEventListener('click', () => {
-      chrome.runtime?.sendMessage?.({ type: 'DISCONNECT_EXTENSION' }, () => {
-        // Automatically re-pair with authentic local candidate Sumed Chalakh
-        chrome.runtime?.sendMessage?.({ type: 'PAIR_EXTENSION', payload: { quickPair: true } }, (res) => {
-          if (res?.success) {
-            this.cachedState = res.data;
-          } else if (this.cachedState) {
-            this.cachedState.isConnected = false;
-          }
-          this.updateContent(doc);
-        });
-      });
-    });
-
-    this.shadow.querySelector('#btn-account-refresh')?.addEventListener('click', () => {
-      chrome.runtime?.sendMessage?.({ type: 'REFRESH_PROFILE' }, (res) => {
-        if (res?.success) {
-          this.updateContent(doc);
         }
       });
     });
   }
 
-  // STEP 1: TAILOR (Matching Reference Screenshot 1)
+  // STEP 1: TAILOR (For Job Posting / Description Pages)
   private renderTailorStep(): string {
     const activeResume = this.resumes.find((r) => r.id === this.selectedResumeId) || this.resumes[0];
     const resumeTitle = activeResume?.title || 'Sumed Chalakh Resume';
     const atsScore = activeResume?.ats_score || 88;
-    const matchText = this.isTailoringLoading
-      ? 'Analyzing JD and tailoring with RESII Engine...'
-      : (this.realMatchScore ? `Grounded ATS Match: ${this.realMatchScore}%` : 'Matching your résumé...');
-
-    const header = activeResume?.document?.header || {};
-    const candidateName = header.name || this.cachedState?.profile?.name || this.cachedState?.user?.name || 'SUMED CHALAKH';
-    const candidateTitle = header.title || this.cachedState?.profile?.title || 'Data Scientist | AI/ML Engineer';
-    const candidateEmail = header.email || this.cachedState?.profile?.email || 'sumedchalakh528@gmail.com';
-    const candidatePhone = header.phone || this.cachedState?.profile?.phone || '+91 8329935523';
-    const candidateLoc = header.location || this.cachedState?.profile?.location || 'Nagpur, Maharashtra';
-
-    const hasEdits = this.tailorEdits.length > 0;
-    const nextBtnLabel = hasEdits
-      ? `Review ${this.tailorEdits.length} edits &rarr;`
-      : 'Fill Application Form &rarr;';
 
     return `
-      <div style="padding: 10px 16px; flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
-        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); display: flex; flex-direction: column; align-items: center;">
-          <div style="font-size: 11px; font-weight: 600; color: #64748b; margin-bottom: 8px; width: 100%; text-align: center;">
-            Target Resume: <span style="color: #0f172a; font-weight: 700;">${this.escapeHtml(resumeTitle)}</span> &bull; ATS: <span style="color: #059669; font-weight: 700;">${atsScore}%</span>
+      <div style="padding: 16px; flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);">
+          <div style="font-size: 11px; font-weight: 600; color: #64748b; margin-bottom: 8px;">
+            Target Resume: <span style="color: #0f172a; font-weight: 700;">${this.escapeHtml(resumeTitle)}</span> &bull; ATS: <span style="color: #16a34a; font-weight: 700;">${atsScore}%</span>
           </div>
-
-          <!-- Authentic Candidate Resume Card Preview -->
-          <div style="
-            width: 220px;
-            height: 290px;
-            background: #ffffff;
-            border: 1px solid #cbd5e1;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-            border-radius: 4px;
-            padding: 12px 10px;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            margin-bottom: 14px;
-            position: relative;
-            overflow: hidden;
-            font-size: 8px;
-            line-height: 1.25;
-            color: #1e293b;
-            user-select: none;
-            box-sizing: border-box;
-          ">
-            <!-- Header -->
-            <div style="text-align: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px;">
-              <div style="font-weight: 800; font-size: 11px; color: #0f172a; letter-spacing: 0.5px; text-transform: uppercase;">
-                ${this.escapeHtml(candidateName)}
-              </div>
-              <div style="font-size: 7.5px; color: #475569; font-weight: 600; margin-top: 1px;">
-                ${this.escapeHtml(candidateTitle)}
-              </div>
-              <div style="font-size: 6.5px; color: #64748b; margin-top: 2px;">
-                ${this.escapeHtml(candidateLoc)} &bull; ${this.escapeHtml(candidatePhone)} &bull; ${this.escapeHtml(candidateEmail)}
-              </div>
-            </div>
-
-            <!-- Summary -->
-            <div style="margin-top: 1px;">
-              <div style="font-weight: 700; font-size: 7px; color: #059669; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 2px; border-bottom: 1px solid #d1fae5; padding-bottom: 1px;">
-                Professional Summary
-              </div>
-              <div style="color: #334155; font-size: 6.5px; line-height: 1.3;">
-                Data Scientist and AI/ML Engineer experienced in predictive modeling, generative AI RAG architectures, LangGraph orchestration, LLM benchmark evaluations, and scalable AWS cloud solutions.
-              </div>
-            </div>
-
-            <!-- Skills -->
-            <div style="margin-top: 1px;">
-              <div style="font-weight: 700; font-size: 7px; color: #059669; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 2px; border-bottom: 1px solid #d1fae5; padding-bottom: 1px;">
-                Technical Skills
-              </div>
-              <div style="color: #334155; font-size: 6.5px; line-height: 1.3;">
-                <strong>Core:</strong> Python, SQL, PySpark, FastAPI, Docker, Git<br>
-                <strong>AI/ML:</strong> LangChain, LangGraph, RAG, Benchmarking, SHAP
-              </div>
-            </div>
-
-            <!-- Experience -->
-            <div style="margin-top: 1px;">
-              <div style="font-weight: 700; font-size: 7px; color: #059669; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 2px; border-bottom: 1px solid #d1fae5; padding-bottom: 1px;">
-                Experience
-              </div>
-              <div style="display: flex; justify-content: space-between; font-weight: 600; font-size: 6.5px; color: #0f172a;">
-                <span>AI Systems Evaluation Intern</span>
-                <span style="color: #64748b;">Jul &ndash; Oct 2026</span>
-              </div>
-              <div style="color: #64748b; font-size: 6px; margin-bottom: 1px;">AirDawg Labs (Caudal AI Labs)</div>
-              <div style="color: #475569; font-size: 6px; line-height: 1.25;">
-                &bull; Benchmarked LLM responses and constructed automated evaluation pipelines.
-              </div>
-            </div>
-
-            <div style="position: absolute; bottom: 0; left: 0; right: 0; height: 18px; background: linear-gradient(to top, #ffffff, transparent);"></div>
+          <div style="font-size: 14px; font-weight: 700; color: #0f172a; margin-bottom: 6px;">
+            ${this.escapeHtml(this.jobContext?.title || 'Job Application')}
           </div>
-
-          <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; padding-top: 6px; border-top: 1px solid #f1f5f9;">
-            <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #059669; font-weight: 600;">
-              <span style="font-size: 15px;">🪄</span>
-              <span>${this.escapeHtml(matchText)}</span>
-            </div>
-            <div style="background: #f5f3ff; color: #7c3aed; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 9999px; display: flex; align-items: center; gap: 4px;">
-              <span>⚡</span>
-              <span>Max fit</span>
-            </div>
+          <div style="font-size: 12px; color: #64748b; margin-bottom: 16px;">
+            ${this.escapeHtml(this.jobContext?.company || 'Company')}
           </div>
-
-          ${this.tailorErrorMessage ? `
-            <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 8px 10px; margin-top: 10px; color: #92400e; font-size: 11px; line-height: 1.4; width: 100%;">
-              ${this.escapeHtml(this.tailorErrorMessage)}
-            </div>
-          ` : ''}
-        </div>
-
-        <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 16px; margin-top: auto;">
-          <button id="btn-tailor-cancel" style="background: #ffffff; color: #475569; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px 22px; font-size: 13px; font-weight: 600; cursor: pointer;">
-            Cancel
-          </button>
-          <button id="btn-tailor-next" style="background: #0f4c3a; color: #ffffff; border: none; border-radius: 6px; padding: 10px 24px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 6px rgba(15, 76, 58, 0.25);">
-            <span>${nextBtnLabel}</span>
+          <button id="btn-tailor-next" style="width: 100%; background: #16a34a; color: white; border: none; border-radius: 8px; padding: 12px; font-size: 13px; font-weight: 700; cursor: pointer;">
+            Proceed to Fill Application &rarr;
           </button>
         </div>
       </div>
     `;
   }
 
-  // STEP 2: REVIEW (Matching Reference Screenshot 2)
   private renderReviewStep(): string {
-    const summaryEdit = this.tailorEdits.find((e) => e.section === 'summary');
-    const expEdits = this.tailorEdits.filter((e) => e.section === 'experience');
-    const selectedCount = this.tailorEdits.filter((e) => e.selected).length;
-    const totalCount = this.tailorEdits.length;
-
-    return `
-      <div style="padding: 10px 16px; flex: 1; display: flex; flex-direction: column;">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
-          <div style="font-weight: 700; font-size: 13px; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px;">
-            ${this.escapeHtml(this.jobContext?.company || '')}
-          </div>
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <a href="http://localhost:8100/dashboard" target="_blank" style="text-decoration: none; color: #475569; font-size: 11px; font-weight: 500; display: flex; align-items: center; gap: 4px; background: #ffffff; border: 1px solid #e2e8f0; padding: 4px 8px; border-radius: 4px;">
-              <span>🖵</span>
-              <span>Review in editor</span>
-            </a>
-            <label style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: #475569; font-weight: 600; cursor: pointer;">
-              <span>${selectedCount} of ${totalCount} selected</span>
-              <input type="checkbox" id="select-all-edits" ${selectedCount === totalCount ? 'checked' : ''} style="accent-color: #059669; cursor: pointer;" />
-            </label>
-          </div>
-        </div>
-
-        <div style="flex: 1; overflow-y: auto; padding-right: 4px;">
-          ${summaryEdit ? `
-            <div style="margin-bottom: 16px;">
-              <div style="font-weight: 700; font-size: 12px; color: #334155; margin-bottom: 6px;">
-                Professional summary
-              </div>
-              <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px 14px; position: relative;">
-                <input type="checkbox" data-edit-id="${summaryEdit.id}" class="edit-item-check" ${summaryEdit.selected ? 'checked' : ''} style="position: absolute; top: 12px; right: 12px; accent-color: #059669; cursor: pointer;" />
-                <div style="font-size: 12px; line-height: 1.5; color: #1e293b; padding-right: 24px;">
-                  ${this.showOriginalSummary ? this.escapeHtml(summaryEdit.originalText) : this.renderSummaryDiff(summaryEdit)}
-                </div>
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 8px; border-top: 1px solid #f1f5f9; font-size: 10px;">
-                  <span id="toggle-original-summary" style="color: #64748b; cursor: pointer; text-decoration: underline;">
-                    ${this.showOriginalSummary ? 'Show tailored' : 'Show original'}
-                  </span>
-                  <span style="color: #059669; font-style: italic;">
-                    ${this.escapeHtml(summaryEdit.rationale)}
-                  </span>
-                </div>
-              </div>
-            </div>
-          ` : ''}
-
-          <div style="margin-bottom: 16px;">
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
-              <div style="font-weight: 700; font-size: 12px; color: #334155;">
-                Professional experience
-              </div>
-              <span style="font-size: 11px; color: #64748b;">${expEdits.length} edits</span>
-            </div>
-            ${expEdits.map((edit) => `
-              <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px; margin-bottom: 8px; position: relative;">
-                <button data-delete-id="${edit.id}" class="btn-delete-edit" title="Remove bullet" style="position: absolute; top: 8px; right: 32px; background: transparent; border: none; color: #94a3b8; font-size: 16px; cursor: pointer; padding: 0 4px; line-height: 1;">&times;</button>
-                <input type="checkbox" data-edit-id="${edit.id}" class="edit-item-check" ${edit.selected ? 'checked' : ''} style="position: absolute; top: 10px; right: 10px; accent-color: #059669; cursor: pointer;" />
-                <div style="font-weight: 700; font-size: 12px; color: #0f172a; margin-bottom: 2px;">
-                  ${this.escapeHtml(edit.title || 'Work Experience')}
-                </div>
-                <div style="font-size: 11px; color: #64748b; margin-bottom: 4px;">
-                  ${this.escapeHtml(edit.subtitle || '')}
-                </div>
-                <div style="margin-top: 4px;">
-                  <textarea data-edit-id="${edit.id}" class="edit-bullet-textarea" rows="2" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 4px; padding: 6px 8px; font-size: 11px; line-height: 1.4; color: #0f172a; font-family: inherit; resize: vertical; box-sizing: border-box;" placeholder="Edit bullet statement...">${this.escapeHtml(edit.tailoredText)}</textarea>
-                </div>
-              </div>
-            `).join('')}
-            <button id="btn-add-bullet-edit" style="background: #ffffff; border: 1px dashed #cbd5e1; color: #059669; border-radius: 6px; padding: 6px 12px; font-size: 11px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; margin-top: 4px;">
-              <span>+</span>
-              <span>Add bullet point</span>
-            </button>
-          </div>
-        </div>
-
-        <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 14px; border-top: 1px solid #e2e8f0; margin-top: auto;">
-          <button id="btn-review-back" style="background: #ffffff; color: #475569; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px 22px; font-size: 13px; font-weight: 600; cursor: pointer;">
-            Back
-          </button>
-          <button id="btn-review-use" style="background: #0f4c3a; color: #ffffff; border: none; border-radius: 6px; padding: 10px 28px; font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: 0 2px 6px rgba(15, 76, 58, 0.25);">
-            Use ${selectedCount} edits
-          </button>
-        </div>
-      </div>
-    `;
+    return this.renderRezifiFillStep();
   }
 
-  private renderSummaryDiff(edit: TailorEditItem): string {
-    return `
-      Software professional <span style="background: #dcfce7; color: #166534; padding: 1px 3px; border-radius: 2px; text-decoration: underline;">transitioning into ${this.escapeHtml(this.jobContext?.title || 'Target Role')}</span>, with experience building high-performance applications, scalable data pipelines, and robust production systems. Proficient in Python, SQL, and modern cloud architectures supporting quality-focused AI solutions.
-    `;
-  }
-
-  // STEP 3: FILL (Zero Paywall Form Autofill)
-  private renderFillStep(isDirectMode: boolean): string {
-    const approvedCount = this.currentFields.filter((f) => f.approved && !f.requiresUserInput && f.proposedValue).length;
-
-    return `
-      <div style="padding: 10px 16px; flex: 1; display: flex; flex-direction: column;">
-        ${this.fillSuccessMessage ? `
-          <div style="background: #f0fdf4; border: 1px solid #86efac; border-radius: 6px; padding: 10px; margin-bottom: 12px; color: #15803d; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px;">
-            <span>✓</span>
-            <span>${this.escapeHtml(this.fillSuccessMessage)}</span>
-          </div>
-        ` : ''}
-
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-          <div style="font-weight: 700; font-size: 13px; color: #0f172a;">
-            Detected Form Fields (${this.currentFields.length})
-          </div>
-          <div style="color: #059669; font-weight: 600; font-size: 11px;">
-            ${approvedCount} Approved
-          </div>
-        </div>
-
-        <div style="flex: 1; max-height: 380px; overflow-y: auto; padding-right: 4px; margin-bottom: 12px;">
-          ${this.currentFields.map((field, idx) => `
-            <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 10px; margin-bottom: 6px; font-size: 11px;">
-              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-                <label style="display: flex; align-items: center; gap: 6px; font-weight: 600; color: #334155; cursor: pointer;">
-                  <input type="checkbox" data-idx="${idx}" class="fill-field-check" ${field.approved && !field.requiresUserInput ? 'checked' : ''} style="accent-color: #059669; cursor: pointer;" />
-                  <span>${this.escapeHtml(field.label)}</span>
-                </label>
-                <span style="background: #f1f5f9; color: #475569; padding: 1px 4px; border-radius: 3px; font-size: 9px; font-weight: 600;">
-                  ${field.category}
-                </span>
-              </div>
-              <input type="text" data-idx="${idx}" class="fill-field-val" value="${this.escapeHtml(field.proposedValue)}" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 4px; padding: 4px 6px; font-size: 11px; color: #0f172a;" />
-            </div>
-          `).join('')}
-        </div>
-
-        <div style="margin-top: auto; padding-top: 12px; border-top: 1px solid #e2e8f0;">
-          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
-            <button id="btn-fill-back" style="background: #ffffff; color: #475569; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px 14px; font-size: 12px; font-weight: 600; cursor: pointer;">
-              Back
-            </button>
-            <button id="btn-fill-autofill" style="flex: 1; background: #0284c7; color: #ffffff; border: none; border-radius: 6px; padding: 10px 14px; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
-              <span>⚡</span>
-              <span>${this.isAutoFilling ? 'Filling form...' : 'Autofill Form Now'}</span>
-            </button>
-          </div>
-          <button id="btn-fill-continue-submit" style="width: 100%; background: #0f4c3a; color: #ffffff; border: none; border-radius: 6px; padding: 11px 16px; font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: 0 2px 6px rgba(15, 76, 58, 0.25);">
-            Continue to Submit &rarr;
-          </button>
-        </div>
-      </div>
-    `;
-  }
-
-  // STEP 4: SUBMIT (Human Supervised Final Submission)
+  // STEP 4: SUBMIT
   private renderSubmitStep(): string {
     return `
-      <div style="padding: 14px 18px; flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
-        <div>
-          <div style="text-align: center; padding: 20px 0 14px 0;">
-            <div style="width: 52px; height: 52px; background: #ecfdf5; color: #059669; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; margin: 0 auto 12px auto;">
-              ✓
-            </div>
-            <div style="font-weight: 800; font-size: 17px; color: #0f172a; margin-bottom: 4px;">
-              Ready for Submission!
-            </div>
-            <div style="color: #64748b; font-size: 12px; max-width: 300px; margin: 0 auto;">
-              Your application details have been populated into the page inputs.
-            </div>
+      <div style="padding: 18px; flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
+        <div style="text-align: center; padding: 24px 0;">
+          <div style="width: 52px; height: 52px; background: #ecfdf5; color: #16a34a; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; margin: 0 auto 12px auto;">
+            ✓
           </div>
-
-          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
-            <div style="font-weight: 700; font-size: 12px; color: #0f172a; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
-              <span>🚀</span>
-              <span>Submit &amp; Track Application</span>
-            </div>
-            <div style="color: #475569; font-size: 12px; line-height: 1.5; margin-bottom: 10px;">
-              Click below to trigger the page's submit button and record your application into your RESII Job Tracker.
-            </div>
-            <button id="btn-page-submit-trigger" style="width: 100%; background: #0f4c3a; color: #ffffff; border: none; border-radius: 6px; padding: 10px 14px; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 2px 6px rgba(15, 76, 58, 0.25);">
-              <span>⚡</span>
-              <span>Submit Application on Page</span>
-            </button>
+          <div style="font-weight: 800; font-size: 18px; color: #0f172a; margin-bottom: 4px;">
+            Application Populated!
           </div>
-
-          <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: #334155;">
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <span style="color: #059669; font-weight: 700;">✓</span>
-              <span>Resume and contact details populated</span>
-            </div>
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <span style="color: #059669; font-weight: 700;">✓</span>
-              <span>Work experience &amp; skills aligned to role</span>
-            </div>
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <span style="color: #059669; font-weight: 700;">✓</span>
-              <span>Tracked in RESII Dashboard</span>
-            </div>
+          <div style="color: #64748b; font-size: 12px; max-width: 300px; margin: 0 auto 20px auto;">
+            All eligible fields have been entered with verified evidence.
           </div>
+          <button id="btn-page-submit-trigger" style="width: 100%; background: #0f4c3a; color: #ffffff; border: none; border-radius: 8px; padding: 12px 16px; font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: 0 2px 6px rgba(15, 76, 58, 0.25);">
+            Submit Application on Page
+          </button>
         </div>
 
         <div style="padding-top: 16px; border-top: 1px solid #e2e8f0;">
-          ${this.hasTracked ? `
-            <div style="background: #f0fdf4; border: 1px solid #86efac; border-radius: 6px; padding: 10px; margin-bottom: 12px; color: #15803d; font-size: 12px; font-weight: 600; text-align: center;">
-              ✓ Application recorded in RESII Job Tracker${this.trackedApplicationId ? ` (ID: ${this.escapeHtml(this.trackedApplicationId)})` : ''}!
-            </div>
-          ` : `
-            <button id="btn-submit-track" style="width: 100%; background: #059669; color: #ffffff; border: none; border-radius: 6px; padding: 11px 16px; font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 8px; box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25);">
-              📋 Track Application in RESII
-            </button>
-          `}
-          <button id="btn-submit-done" style="width: 100%; background: #ffffff; color: #475569; border: 1px solid #cbd5e1; border-radius: 6px; padding: 9px 16px; font-size: 12px; font-weight: 600; cursor: pointer;">
-            Close Sidebar
+          <button id="btn-submit-done" style="width: 100%; background: #ffffff; color: #475569; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; font-size: 12px; font-weight: 600; cursor: pointer;">
+            Done
           </button>
         </div>
       </div>
@@ -980,158 +876,122 @@ export class ReviewOverlay {
     if (!this.shadow) return;
 
     this.shadow.querySelector('#sidebar-close-btn')?.addEventListener('click', () => {
-      this.toggleSidebar(doc);
+      this.close();
     });
 
-    this.shadow.querySelectorAll('.step-tab').forEach((tab) => {
-      tab.addEventListener('click', (e) => {
-        const targetStep = (tab as HTMLElement).getAttribute('data-step') as SidebarStep;
-        if (targetStep) {
-          this.currentStep = targetStep;
-          this.updateContent(doc);
-        }
-      });
-    });
-
-    // Step 1: Tailor Handlers
-    this.shadow.querySelector('#btn-tailor-cancel')?.addEventListener('click', () => {
-      this.toggleSidebar(doc);
-    });
-    this.shadow.querySelector('#btn-tailor-next')?.addEventListener('click', () => {
-      if (this.tailorEdits.length > 0) {
-        this.currentStep = 'review';
-      } else {
-        this.currentStep = 'fill';
-      }
+    // Country pill click toggler
+    this.shadow.querySelector('#country-pill-toggle')?.addEventListener('click', () => {
+      const countries = ['India', 'United States', 'United Kingdom', 'Canada', 'Germany'];
+      const nextIdx = (countries.indexOf(this.selectedCountry) + 1) % countries.length;
+      this.selectedCountry = countries[nextIdx];
       this.updateContent(doc);
     });
 
-    // Step 2: Review Handlers
-    this.shadow.querySelector('#btn-review-back')?.addEventListener('click', () => {
-      this.currentStep = 'tailor';
-      this.updateContent(doc);
-    });
-    this.shadow.querySelector('#btn-review-use')?.addEventListener('click', () => {
-      this.currentStep = 'fill';
-      this.updateContent(doc);
-    });
-    this.shadow.querySelector('#toggle-original-summary')?.addEventListener('click', () => {
-      this.showOriginalSummary = !this.showOriginalSummary;
-      this.updateContent(doc);
-    });
-    this.shadow.querySelector('#select-all-edits')?.addEventListener('change', (e) => {
-      const isChecked = (e.target as HTMLInputElement).checked;
-      this.tailorEdits.forEach((item) => (item.selected = isChecked));
-      this.updateContent(doc);
-    });
-    this.shadow.querySelectorAll('.edit-item-check').forEach((cb) => {
-      cb.addEventListener('change', (e) => {
-        const editId = (e.target as HTMLInputElement).getAttribute('data-edit-id');
-        const item = this.tailorEdits.find((ed) => ed.id === editId);
-        if (item) {
-          item.selected = (e.target as HTMLInputElement).checked;
-          this.updateContent(doc);
-        }
-      });
-    });
-
-    this.shadow.querySelectorAll('.edit-bullet-textarea').forEach((ta) => {
-      ta.addEventListener('input', (e) => {
-        const editId = (e.target as HTMLTextAreaElement).getAttribute('data-edit-id');
-        const newText = (e.target as HTMLTextAreaElement).value;
-        const target = this.tailorEdits.find((item) => item.id === editId);
-        if (target) {
-          target.tailoredText = newText;
-        }
-      });
-    });
-
-    this.shadow.querySelectorAll('.btn-delete-edit').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        const editId = (btn as HTMLElement).getAttribute('data-delete-id');
-        this.tailorEdits = this.tailorEdits.filter((item) => item.id !== editId);
-        this.updateContent(doc);
-      });
-    });
-
-    this.shadow.querySelector('#btn-add-bullet-edit')?.addEventListener('click', () => {
-      const newId = `custom_bullet_${Date.now()}`;
-      this.tailorEdits.push({
-        id: newId,
-        section: 'experience',
-        title: 'Work Experience',
-        subtitle: this.jobContext?.company || 'Candidate Experience',
-        originalText: '',
-        tailoredText: '',
-        rationale: 'Candidate added bullet',
-        selected: true
-      });
-      this.updateContent(doc);
-    });
-
-    // Step 3: Fill Handlers
-    this.shadow.querySelector('#btn-fill-back')?.addEventListener('click', () => {
-      this.currentStep = 'review';
-      this.updateContent(doc);
-    });
-    this.shadow.querySelector('#btn-fill-autofill')?.addEventListener('click', () => {
+    // Rezifi Fill Now button
+    this.shadow.querySelector('#btn-rezifi-fill-now')?.addEventListener('click', () => {
       this.executeAutofill(doc, true);
     });
-    this.shadow.querySelector('#btn-fill-continue-submit')?.addEventListener('click', () => {
+
+    // Stop during fill
+    this.shadow.querySelector('#btn-cancel-fill')?.addEventListener('click', () => {
+      this.fillState = 'completed';
+      this.updateContent(doc);
+    });
+
+    // Change resume button
+    this.shadow.querySelector('#btn-change-resume')?.addEventListener('click', () => {
+      if (this.resumes.length > 1) {
+        const currIdx = this.resumes.findIndex((r) => r.id === this.selectedResumeId);
+        const nextResume = this.resumes[(currIdx + 1) % this.resumes.length];
+        if (nextResume) {
+          this.selectedResumeId = nextResume.id;
+          this.updateContent(doc);
+        }
+      } else {
+        alert('Active resume: ' + (this.resumes[0]?.title || 'SUMED_CHALAKH_DATA_ANALYST_RESUME.pdf'));
+      }
+    });
+
+    // Download active resume button (top card or finished step)
+    const dlHandler = () => {
+      this.downloadResumeDirectly();
+    };
+    this.shadow.querySelector('#btn-dl-active-resume')?.addEventListener('click', dlHandler);
+    this.shadow.querySelector('#btn-download-resume-pdf')?.addEventListener('click', dlHandler);
+
+    // Wrong? feedback pill buttons
+    this.shadow.querySelectorAll('.btn-wrong-feedback').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        const idx = parseInt((btn as HTMLElement).getAttribute('data-wrong-idx') || '0', 10);
+        if (this.saidForYouList[idx]) {
+          this.saidForYouList[idx].reportedWrong = !this.saidForYouList[idx].reportedWrong;
+          this.updateContent(doc);
+        }
+      });
+    });
+
+    // Completed state footer buttons
+    this.shadow.querySelector('#btn-finish-done')?.addEventListener('click', () => {
+      this.close();
+    });
+    this.shadow.querySelector('#btn-finish-submit-step')?.addEventListener('click', () => {
       this.currentStep = 'submit';
       this.updateContent(doc);
     });
 
-    this.shadow.querySelectorAll('.fill-field-check').forEach((cb) => {
-      cb.addEventListener('change', (e) => {
-        const idx = parseInt((e.target as HTMLInputElement).getAttribute('data-idx') || '0', 10);
-        if (this.currentFields[idx]) {
-          this.currentFields[idx].approved = (e.target as HTMLInputElement).checked;
-        }
-      });
-    });
-
-    this.shadow.querySelectorAll('.fill-field-val').forEach((inp) => {
-      inp.addEventListener('input', (e) => {
-        const idx = parseInt((e.target as HTMLInputElement).getAttribute('data-idx') || '0', 10);
-        if (this.currentFields[idx]) {
-          this.currentFields[idx].proposedValue = (e.target as HTMLInputElement).value;
-        }
-      });
-    });
-
-    // Step 4: Submit Handlers
+    // Submit step triggers
     this.shadow.querySelector('#btn-page-submit-trigger')?.addEventListener('click', () => {
       this.triggerPageSubmitAndTrack(doc);
     });
-
-    this.shadow.querySelector('#btn-submit-track')?.addEventListener('click', () => {
-      if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
-        chrome.runtime.sendMessage({
-          type: 'TRACK_APPLICATION',
-          payload: {
-            title: this.jobContext?.title || 'Target Role',
-            company: this.jobContext?.company || 'Target Employer',
-            job_url: this.jobContext?.url,
-            form_provider: this.jobContext?.adapterName || 'Generic',
-            stage: 'applied',
-            resume_id: this.selectedResumeId || undefined,
-            notes: 'Submitted manually by candidate and tracked via RESII Extension.'
-          }
-        }, (res) => {
-          this.hasTracked = true;
-          this.trackedApplicationId = res?.data?.application_id || '';
-          this.updateContent(doc);
-        });
-      } else if (this.onTrackCallback) {
-        this.onTrackCallback('applied');
-        this.hasTracked = true;
-        this.updateContent(doc);
-      }
-    });
     this.shadow.querySelector('#btn-submit-done')?.addEventListener('click', () => {
-      this.toggleSidebar(doc);
+      this.close();
     });
+
+    // Tailor next button
+    this.shadow.querySelector('#btn-tailor-next')?.addEventListener('click', () => {
+      this.currentStep = 'fill';
+      this.updateContent(doc);
+    });
+  }
+
+  /**
+   * Downloads resume artifact PDF directly into candidate's browser download folder.
+   */
+  private downloadResumeDirectly() {
+    const resumeId = this.selectedResumeId || this.resumes[0]?.id;
+    if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage && resumeId) {
+      chrome.runtime.sendMessage({
+        type: 'DOWNLOAD_RESUME',
+        payload: { resumeId }
+      }, (res) => {
+        if (res?.success && res.data?.dataBase64) {
+          const blob = this.base64ToBlob(res.data.dataBase64, 'application/pdf');
+          const blobUrl = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = blobUrl;
+          a.download = res.data.filename || 'SUMED_CHALAKH_DATA_ANALYST_RESUME.pdf';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+        } else {
+          // Direct fallback to server export URL
+          window.open(`http://127.0.0.1:8100/api/v3/resumes/${resumeId}/export/pdf`, '_blank');
+        }
+      });
+    } else if (resumeId) {
+      window.open(`http://127.0.0.1:8100/api/v3/resumes/${resumeId}/export/pdf`, '_blank');
+    }
+  }
+
+  private base64ToBlob(base64: string, mimeType: string): Blob {
+    const byteCharacters = atob(base64);
+    const byteNumbers = new Array(byteCharacters.length);
+    for (let i = 0; i < byteCharacters.length; i++) {
+      byteNumbers[i] = byteCharacters.charCodeAt(i);
+    }
+    const byteArray = new Uint8Array(byteNumbers);
+    return new Blob([byteArray], { type: mimeType });
   }
 
   private triggerPageSubmitAndTrack(doc: Document) {
@@ -1152,7 +1012,6 @@ export class ReviewOverlay {
           const txt = (el.textContent || (el as any).value || '').toLowerCase().trim();
           if (
             txt.includes('submit') ||
-            txt.includes('create account') ||
             txt.includes('apply') ||
             txt.includes('send') ||
             txt.includes('review and submit') ||
@@ -1196,124 +1055,58 @@ export class ReviewOverlay {
     }
   }
 
-  private executeAutofill(doc: Document, userTriggered: boolean) {
-    this.isAutoFilling = true;
+  /**
+   * Executes animated form autofill with mascot, in-page progress pill,
+   * live segmented tracker updates, and transition to "Said for you" completed summary.
+   */
+  private async executeAutofill(doc: Document, userTriggered: boolean) {
+    const eligibleFields = this.currentFields.filter(
+      (f) => f.approved && !f.requiresUserInput && f.proposedValue
+    );
 
-    const candidateFields = this.currentFields
-      .filter((f) => f.approved && !f.requiresUserInput && f.proposedValue)
-      .map((f) => ({ id: f.id, category: f.category, value: f.proposedValue }));
-
-    if (candidateFields.length === 0) {
-      this.isAutoFilling = false;
+    if (eligibleFields.length === 0) {
+      alert('No eligible form fields to autofill on this page.');
       return;
     }
 
-    if (chrome.runtime?.sendMessage) {
-      chrome.runtime.sendMessage({
-        type: 'AUTHORIZE_AUTOFILL',
-        payload: {
-          scanId: this.scanId,
-          origin: window.location.origin,
-          fields: candidateFields,
-          selectedResumeId: this.selectedResumeId || undefined
-        }
-      }, (authRes) => {
-        if (authRes?.success && authRes.data?.authorized) {
-          const { ticket, allowedFieldIds } = authRes.data;
-          const allowedIds = new Set(allowedFieldIds || []);
-          const allowedToFill = this.currentFields.filter((f) => allowedIds.has(f.id));
+    // Set sidepanel state to "filling"
+    this.fillState = 'filling';
+    this.fillCurrentIndex = 0;
+    this.fillTotalCount = eligibleFields.length;
+    this.currentFillingLabel = eligibleFields[0]?.label || 'Initializing...';
+    this.saidForYouList = [];
+    this.updateContent(doc);
 
-          chrome.runtime.sendMessage({
-            type: 'CONSUME_AUTOFILL_TICKET',
-            payload: {
-              scanId: this.scanId,
-              ticket,
-              fieldIds: allowedToFill.map((f) => f.id)
-            }
-          }, (consumeRes) => {
-            this.isAutoFilling = false;
-            if (consumeRes?.success) {
-              const result = formFiller.fillApprovedFields(doc, allowedToFill);
-
-              // Check for approved resume file attachment
-              const resumeField = this.currentFields.find(
-                (f) => f.approved && (f.category === 'resume_file' || f.type === 'file')
-              );
-
-              if (resumeField && this.selectedResumeId) {
-                const hasTailoredEdits = this.tailorEdits.some((e) => e.selected);
-                const actionType = hasTailoredEdits ? 'TAILOR_AND_ATTACH' : 'DOWNLOAD_RESUME';
-                const payload = hasTailoredEdits ? {
-                  resumeId: this.selectedResumeId,
-                  jobDescription: this.jobContext?.jobDescription || '',
-                  jobTitle: this.jobContext?.title || '',
-                  companyName: this.jobContext?.company || '',
-                  acceptedChanges: this.tailorEdits.filter((e) => e.selected).map((e) => ({
-                    original_text: e.originalText,
-                    suggested_text: e.tailoredText
-                  })),
-                  targetFormat: 'docx'
-                } : {
-                  resumeId: this.selectedResumeId,
-                  scanId: this.scanId,
-                  ticket
-                };
-
-                chrome.runtime.sendMessage({
-                  type: actionType,
-                  payload
-                }, (dlRes) => {
-                  const fileB64 = dlRes?.data?.fileBase64 || dlRes?.data?.pdfBase64;
-                  const filename = dlRes?.data?.filename || 'Resume.docx';
-                  const mime = dlRes?.data?.mimeType || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-
-                  if (dlRes?.success && fileB64) {
-                    const attachRes = formFiller.attachFileToInput(
-                      doc,
-                      resumeField.selector,
-                      fileB64,
-                      filename,
-                      mime
-                    );
-                    if (attachRes.verified) {
-                      const tag = hasTailoredEdits ? 'tailored resume' : 'resume';
-                      this.fillSuccessMessage = `Autofilled ${result.verified || result.filled} fields & directly attached ${tag} (${attachRes.filename})!`;
-                    } else {
-                      this.fillSuccessMessage = `Autofilled ${result.verified || result.filled} fields. Note: Please select resume file manually.`;
-                    }
-                  } else {
-                    this.fillSuccessMessage = `Autofilled ${result.verified || result.filled} fields into page!`;
-                  }
-                  this.updateContent(doc);
-                });
-              } else {
-                this.fillSuccessMessage = `Autofilled ${result.verified || result.filled} fields into page!`;
-                this.updateContent(doc);
-              }
-            }
+    // Call animated sequential filler
+    const result = await formFiller.fillApprovedFieldsAnimated(
+      doc,
+      eligibleFields,
+      (current, total, field) => {
+        this.fillCurrentIndex = current;
+        this.fillTotalCount = total;
+        if (field) {
+          this.currentFillingLabel = field.label;
+          this.saidForYouList.push({
+            id: field.id,
+            label: field.label,
+            value: field.proposedValue,
+            isAiAnswered: !!field.answeredByAi
           });
-        } else {
-          this.isAutoFilling = false;
-          const result = formFiller.fillApprovedFields(doc, this.currentFields);
-          this.fillSuccessMessage = `Autofilled ${result.verified || result.filled} fields into page!`;
-          this.updateContent(doc);
         }
-      });
-    } else {
-      this.isAutoFilling = false;
-      const result = formFiller.fillApprovedFields(doc, this.currentFields);
-      this.fillSuccessMessage = `Autofilled ${result.verified || result.filled} fields into page!`;
-      this.updateContent(doc);
-    }
+        this.updateContent(doc);
+      }
+    );
+
+    // Completed state
+    this.filledCount = result.filled;
+    this.fillState = 'completed';
+    this.updateContent(doc);
   }
 
   refreshContext(doc: Document, context: JobContext, fields: ClassifiedField[]) {
     this.jobContext = context;
     this.currentFields = fields;
-    const isDirect = !context.hasJobDescription || context.isDirectApplyForm || context.adapterName.includes('Google') || context.adapterName.includes('Microsoft') || context.adapterName.includes('Cornerstone');
-    if (isDirect) {
-      this.currentStep = 'fill';
-    }
+    this.fillTotalCount = fields.filter((f) => f.approved && !f.requiresUserInput && f.proposedValue).length;
     if (this.container) {
       this.updateContent(doc);
     }

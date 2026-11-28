@@ -56,11 +56,14 @@ for (const size of [16, 48, 128]) {
   }
 }
 
+const projectRoot = path.resolve(rootDir, '..');
+const webDir = path.resolve(projectRoot, 'web');
+
 // 4. Bundle TypeScript modules via esbuild for seamless MV3 ES module resolution
 console.log('[RESII Extension Build] Compiling and bundling TypeScript modules with esbuild...');
-const esbuildCmd = 'npx --prefix web esbuild';
-execSync(`${esbuildCmd} extension/src/background/service-worker.ts --bundle --format=esm --outfile=extension/dist/background/service-worker.js`, { stdio: 'inherit' });
-execSync(`${esbuildCmd} extension/src/content/index.ts --bundle --outfile=extension/dist/content/index.js`, { stdio: 'inherit' });
-execSync(`${esbuildCmd} extension/src/popup/popup.ts --bundle --outfile=extension/dist/popup/popup.js`, { stdio: 'inherit' });
+const esbuildCmd = `npx --prefix "${webDir}" esbuild`;
+execSync(`${esbuildCmd} "${path.join(rootDir, 'src/background/service-worker.ts')}" --bundle --format=esm --outfile="${path.join(distDir, 'background/service-worker.js')}"`, { stdio: 'inherit', cwd: projectRoot });
+execSync(`${esbuildCmd} "${path.join(rootDir, 'src/content/index.ts')}" --bundle --outfile="${path.join(distDir, 'content/index.js')}"`, { stdio: 'inherit', cwd: projectRoot });
+execSync(`${esbuildCmd} "${path.join(rootDir, 'src/popup/popup.ts')}" --bundle --outfile="${path.join(distDir, 'popup/popup.js')}"`, { stdio: 'inherit', cwd: projectRoot });
 
 console.log('[RESII Extension Build] Bundle ready in extension/dist/');
