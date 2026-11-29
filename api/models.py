@@ -68,6 +68,10 @@ class SessionModel(Base):
     last_active: Mapped[float] = mapped_column(Float, nullable=False, default=time.time)
     revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
+    __table_args__ = (
+        Index("ix_sessions_revoked_last_active", "revoked", "last_active"),
+    )
+
     user = relationship("UserModel", back_populates="sessions")
 
     @property
@@ -82,6 +86,15 @@ class SessionModel(Base):
                 "password_hash": self.user.password_hash
             }
         return {}
+
+
+class JobSyncLockModel(Base):
+    __tablename__ = "job_sync_locks"
+
+    name: Mapped[str] = mapped_column(String(64), primary_key=True)
+    owner_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    acquired_at: Mapped[float] = mapped_column(Float, nullable=False, default=time.time)
+    expires_at: Mapped[float] = mapped_column(Float, nullable=False, index=True)
 
 
 class ResumeModel(Base):
@@ -131,6 +144,79 @@ class ResumeModel(Base):
     @template.setter
     def template(self, value):
         self.active_template = value
+
+    def __getitem__(self, key: str) -> Any:
+        if key in ("title", "name"):
+            return self.title
+        elif key in ("active_template", "template"):
+            return self.active_template or "classic_spruce"
+        elif key in ("document", "document_tree"):
+            return self.document
+        elif key == "id":
+            return self.id
+        elif key == "user_id":
+            return self.user_id
+        elif key == "version":
+            return self.version
+        elif key == "is_primary":
+            return self.is_primary
+        elif key == "ats_score":
+            return self.ats_score
+        elif key == "template_meta":
+            return self.template_meta
+        elif key == "updated_at":
+            return self.updated_at
+        elif key == "created_at":
+            return self.created_at
+        elif key == "target_role":
+            return self.target_role
+        elif key == "target_company":
+            return self.target_company
+        elif key == "original_format":
+            return self.original_format or "docx"
+        elif key == "original_file_hash":
+            return self.original_file_hash
+        elif key == "original_page_count":
+            return self.original_page_count or 1
+        elif hasattr(self, key):
+            return getattr(self, key)
+        raise KeyError(key)
+
+    def __setitem__(self, key: str, value: Any) -> None:
+        if key in ("title", "name"):
+            self.title = value
+        elif key in ("active_template", "template"):
+            self.active_template = value
+        elif key in ("document", "document_tree"):
+            self.document = value
+        elif hasattr(self, key):
+            setattr(self, key, value)
+        else:
+            raise KeyError(key)
+
+    def get(self, key: str, default: Any = None) -> Any:
+        try:
+            return self[key]
+        except KeyError:
+            return default
+
+    def __contains__(self, key: str) -> bool:
+        try:
+            self[key]
+            return True
+        except KeyError:
+            return False
+
+    def keys(self):
+        return [
+            "id", "user_id", "title", "version", "is_primary", "ats_score",
+            "active_template", "template_meta", "document", "updated_at",
+            "created_at", "target_role", "target_company", "original_format",
+            "original_file_hash", "original_page_count"
+        ]
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {k: self[k] for k in self.keys()}
 
 
 class ManagedFileModel(Base):

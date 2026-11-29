@@ -86,7 +86,7 @@ async def csrf_protect_middleware(request: Request, call_next):
             is_exempt = any(path == ep or path.startswith("/public/") or path.startswith("/api/v3/extension/") for ep in exempt_paths)
             if not is_exempt:
                 session_id = unsign_session_id(session_cookie, settings.SECRET_KEY)
-                if session_id and session_id in active_sessions:
+                if session_id:
                     csrf_header = request.headers.get("x-csrf-token")
                     expected_token = generate_csrf_token(session_id, settings.SECRET_KEY)
                     if not csrf_header or not hmac.compare_digest(csrf_header, expected_token):

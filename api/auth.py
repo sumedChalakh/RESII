@@ -9,7 +9,8 @@ from api.schemas import UserSession, LoginRequest, RegisterRequest, AuthResponse
 from api.database import active_sessions, users_db, DEMO_USER
 from api.db import SessionLocal
 from sqlalchemy.exc import IntegrityError
-from api.models import UserModel, UserProfileModel, UserPreferenceModel, ExtensionTokenModel
+from sqlalchemy.orm import Session
+from api.models import UserModel, UserProfileModel, UserPreferenceModel, ExtensionTokenModel, SessionModel
 from api.security import (
     verify_password,
     hash_password,
@@ -412,3 +413,16 @@ def logout(response: Response, request: Request):
     response.delete_cookie(key=settings.COOKIE_NAME, path="/")
     response.delete_cookie(key="resii_csrf", path="/")
     return {"status": "success", "message": "Logged out"}
+
+
+def purge_expired_sessions(db: Session, max_age_seconds: int = 7 * 86400) -> int:
+    """
+    Purges revoked sessions and sessions inactive past max_age_seconds from the database.
+    Safe to call periodically from a background scheduler.
+    """
+    cutoff = time.time() - max_age_seconds
+    deleted = db.query(SessionModel).filter(
+        (SessionModel.revoked == True) | (SessionModel.last_active < cutoff)
+    ).delete(synchronize_session=False)
+    db.commit()
+    return deleted

@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from api.config import settings
 from api.auth import get_current_user_required
 from api.schemas import UserSession
+import api.repositories.resumes as resumes_repo
 from api.resumes import RESUMES_DB
 from api.ownership import get_owned_resume_or_404
 from api.db import SessionLocal
@@ -527,9 +528,8 @@ def apply_tailoring(req: ApplyTailoringRequest, user: UserSession = Depends(get_
         "document": new_doc
     }
     
-    RESUMES_DB[new_resume_id] = new_resume
-    
     with SessionLocal() as db:
+        resumes_repo.create_resume(db, new_resume)
         rev = db.query(TailorReviewModel).filter(TailorReviewModel.id == req.review_id).first()
         if rev:
             rev.status = "applied"

@@ -59,6 +59,9 @@ class Settings(BaseModel):
     GOOGLE_CLIENT_ID: Optional[str] = os.getenv("GOOGLE_CLIENT_ID", None)
     GOOGLE_CLIENT_SECRET: Optional[str] = os.getenv("GOOGLE_CLIENT_SECRET", None)
     GOOGLE_REDIRECT_URI: str = os.getenv("GOOGLE_REDIRECT_URI", "http://localhost:8100/api/v3/auth/google/callback")
+    REDIS_URL: Optional[str] = os.getenv("REDIS_URL", None)
+    RATE_LIMIT_BACKEND: str = os.getenv("RATE_LIMIT_BACKEND", "memory")
+    RATE_LIMIT_FAIL_CLOSED: bool = os.getenv("RATE_LIMIT_FAIL_CLOSED", "true").lower() == "true"
 
     @model_validator(mode="after")
     def resolve_defaults(self):

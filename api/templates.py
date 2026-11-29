@@ -108,6 +108,7 @@ def switch_template(
         "font_family": tpl["font_family"],
         "margin_mm": tpl["page_budget_margin_mm"]
     }
+    db.commit()
 
     return {
         "status": "success",

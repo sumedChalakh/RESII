@@ -19,7 +19,8 @@ from api.security import validate_file_content
 from api.config import settings
 from api.pdf_engine import generate_pdf
 from api.docx_engine import generate_docx
-from api.db import SessionLocal
+from api.db import SessionLocal, get_db
+import api.repositories.resumes as resumes_repo
 from api.models import ResumeModel, ManagedFileModel, TailoredResumeModel, JobListingModel, JobApplicationModel
 from api.season import _compute_activity_based_season
 from api.storage import storage_manager
@@ -202,31 +203,39 @@ RESUMES_DB = resumes_db
 PRIMARY_RESUME_ID = "primary"
 
 @router.get("", response_model=List[Dict[str, Any]])
-def list_resumes(user: UserSession = Depends(get_current_user_required)):
+def list_resumes(
+    user: UserSession = Depends(get_current_user_required),
+    db: Any = Depends(get_db)
+):
     """List resumes owned exclusively by the authenticated user."""
     results = []
-    for r in resumes_db.values():
-        if r.get("user_id") == user.id:
-            doc = r["document"]
-            layout = calculate_layout_budget(doc)
-            results.append({
-                "id": r["id"],
-                "title": r["title"],
-                "version": r["version"],
-                "is_primary": r["is_primary"],
-                "updated_at": r["updated_at"],
-                "ats_score": compute_ats_score(doc),
-                "page_count": r.get("original_page_count") or layout["page_count"],
-                "original_format": r.get("original_format", "docx"),
-                "original_file_hash": r.get("original_file_hash")
-            })
+    user_resumes = resumes_repo.list_resumes_by_user(db, user.id)
+    for r in user_resumes:
+        doc = r.document
+        layout = calculate_layout_budget(doc)
+        results.append({
+            "id": r.id,
+            "title": r.title,
+            "version": r.version,
+            "is_primary": r.is_primary,
+            "updated_at": r.updated_at,
+            "ats_score": compute_ats_score(doc),
+            "page_count": r.original_page_count or layout["page_count"],
+            "original_format": r.original_format or "docx",
+            "original_file_hash": r.original_file_hash
+        })
     return results
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-def create_resume(payload: Dict[str, Any] = None, user: UserSession = Depends(get_current_user_required)):
+def create_resume(
+    payload: Dict[str, Any] = None,
+    user: UserSession = Depends(get_current_user_required),
+    db: Any = Depends(get_db)
+):
     new_id = f"rez_{uuid.uuid4().hex[:8]}"
     title = (payload or {}).get("title", "Untitled Resume")
     new_doc = parse_text_into_document_tree("New Resume")
+    now_str = datetime.datetime.now(datetime.timezone.utc).isoformat()
     
     resume_record = {
         "id": new_id,
@@ -234,11 +243,20 @@ def create_resume(payload: Dict[str, Any] = None, user: UserSession = Depends(ge
         "title": title,
         "version": 1,
         "is_primary": False,
-        "updated_at": "2026-11-16T14:30:00Z",
+        "updated_at": now_str,
+        "created_at": now_str,
         "document": new_doc
     }
-    resumes_db[new_id] = resume_record
-    return resume_record
+    r = resumes_repo.create_resume(db, resume_record)
+    return {
+        "id": r.id,
+        "user_id": r.user_id,
+        "title": r.title,
+        "version": r.version,
+        "is_primary": r.is_primary,
+        "updated_at": r.updated_at,
+        "document": r.document
+    }
 
 @router.post("/upload")
 async def upload_resume(
@@ -312,10 +330,9 @@ async def upload_resume(
         "original_page_count": page_count,
         "document": document_tree
     }
-    resumes_db[new_id] = resume_record
-
-    # Save original raw upload to managed storage
+    # Save resume record and original raw upload to database & managed storage
     with SessionLocal() as db:
+        resumes_repo.create_resume(db, resume_record)
         storage_manager.save_file(
             db=db,
             user_id=user.id,
@@ -708,7 +725,8 @@ def update_resume_document(
     response: Response,
     x_resume_version: Optional[str] = Header(None),
     resume_record: Any = Depends(require_owned_resume),
-    user: UserSession = Depends(get_current_user_required)
+    user: UserSession = Depends(get_current_user_required),
+    db: Any = Depends(get_db)
 ):
     """
     Saves document tree with Optimistic Concurrency Control.
@@ -739,8 +757,7 @@ def update_resume_document(
     analysis = compute_ats_detailed_analysis(new_doc)
     ats_score = analysis["ats_score"]
 
-    with SessionLocal() as db:
-        real_jobs_count = db.query(JobListingModel).filter(JobListingModel.is_active == True).count()
+    real_jobs_count = db.query(JobListingModel).filter(JobListingModel.is_active == True).count()
 
     resume_record["version"] = new_version
     resume_record["document"] = new_doc
@@ -748,6 +765,7 @@ def update_resume_document(
     resume_record["updated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
     if "title" in payload:
         resume_record["title"] = payload["title"]
+    db.commit()
 
     # Regenerate PDF on disk so that /raw and PDF exports immediately reflect applied rewrites
     try:

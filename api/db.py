@@ -10,6 +10,8 @@ from api.models import (
     Base,
     UserModel,
     OAuthAccountModel,
+    SessionModel,
+    JobSyncLockModel,
     ResumeModel,
     JobApplicationModel,
     SavedSearchModel,

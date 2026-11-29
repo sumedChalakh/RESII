@@ -1,14 +1,36 @@
 import time
 import ipaddress
+import logging
+from abc import ABC, abstractmethod
 from typing import Dict, List, Tuple, Set, Optional
 from fastapi import Request, HTTPException
 from api.config import settings
 
-class InMemoryRateLimiter:
+logger = logging.getLogger(__name__)
+
+
+class RateLimiterBackend(ABC):
+    """Abstract base class for rate limiter backends."""
+
+    @abstractmethod
+    def is_allowed(self, key: str, limit: int, window_seconds: int) -> Tuple[bool, int]:
+        """
+        Returns (is_allowed, retry_after_seconds).
+        """
+        pass
+
+    @abstractmethod
+    def reset(self) -> None:
+        """Reset internal rate limiter state (useful for tests)."""
+        pass
+
+
+class InMemoryRateLimiter(RateLimiterBackend):
     """
     In-memory sliding window rate limiter keyed by client identifier.
-    Thread-safe for typical async FastAPI runtimes and periodically purges stale keys.
+    Thread-safe for single-worker runtimes; periodically purges stale keys.
     """
+
     def __init__(self, purge_interval_seconds: int = 300):
         self.requests: Dict[str, List[float]] = {}
         self.last_purge = time.time()
@@ -45,12 +67,95 @@ class InMemoryRateLimiter:
             self.requests[key] = valid_timestamps
             return False, retry_after
 
-    def reset(self):
-        """Reset all rate limiter state (useful for tests)."""
+    def reset(self) -> None:
+        """Reset all in-memory rate limiter state."""
         self.requests.clear()
 
+
+class RedisRateLimiter(RateLimiterBackend):
+    """
+    Distributed Redis-backed sliding window rate limiter.
+    Uses an atomic Lua script to enforce strict rate limits across multiple processes/workers.
+    Supports configurable fail-closed vs fail-open behavior on network errors.
+    """
+
+    LUA_SLIDING_WINDOW = """
+    local key = KEYS[1]
+    local now = tonumber(ARGV[1])
+    local window = tonumber(ARGV[2])
+    local limit = tonumber(ARGV[3])
+    local clearBefore = now - window
+
+    redis.call('ZREMRANGEBYSCORE', key, 0, clearBefore)
+    local currentRequests = redis.call('ZCARD', key)
+    if currentRequests < limit then
+        redis.call('ZADD', key, now, now)
+        redis.call('EXPIRE', key, math.ceil(window))
+        return {1, 0}
+    else
+        local oldest = redis.call('ZRANGE', key, 0, 0, 'WITHSCORES')
+        local retryAfter = 1
+        if #oldest > 0 then
+            retryAfter = math.max(1, math.ceil(tonumber(oldest[2]) + window - now))
+        end
+        return {0, retryAfter}
+    end
+    """
+
+    def __init__(self, redis_url: str, fail_closed: bool = True):
+        self.redis_url = redis_url
+        self.fail_closed = fail_closed
+        self._redis = None
+        self._script = None
+
+    def _get_client(self):
+        if self._redis is None:
+            import redis
+            self._redis = redis.from_url(self.redis_url, decode_responses=True)
+            self._script = self._redis.register_script(self.LUA_SLIDING_WINDOW)
+        return self._redis
+
+    def is_allowed(self, key: str, limit: int, window_seconds: int) -> Tuple[bool, int]:
+        try:
+            client = self._get_client()
+            now = time.time()
+            res = self._script(keys=[f"rl:{key}"], args=[now, window_seconds, limit])
+            allowed = bool(res[0])
+            retry_after = int(res[1])
+            return allowed, retry_after
+        except Exception as e:
+            logger.warning("Redis rate limiter error: %s", e)
+            if self.fail_closed:
+                return False, 60
+            return True, 0
+
+    def reset(self) -> None:
+        try:
+            client = self._get_client()
+            keys = client.keys("rl:*")
+            if keys:
+                client.delete(*keys)
+        except Exception as e:
+            logger.warning("Redis reset error: %s", e)
+
+
+def create_rate_limiter() -> RateLimiterBackend:
+    """Instantiate configured rate limiter backend."""
+    if settings.RATE_LIMIT_BACKEND == "redis" and settings.REDIS_URL:
+        try:
+            return RedisRateLimiter(
+                redis_url=settings.REDIS_URL,
+                fail_closed=settings.RATE_LIMIT_FAIL_CLOSED
+            )
+        except Exception as e:
+            logger.warning("Failed to initialize RedisRateLimiter, falling back to InMemory: %s", e)
+            return InMemoryRateLimiter()
+    return InMemoryRateLimiter()
+
+
 # Global rate limiter instance
-limiter = InMemoryRateLimiter()
+limiter: RateLimiterBackend = create_rate_limiter()
+
 
 def normalize_ip(raw_ip: str) -> Optional[str]:
     """
@@ -80,6 +185,7 @@ def normalize_ip(raw_ip: str) -> Optional[str]:
         if lower in ("localhost", "testclient"):
             return lower
         return None
+
 
 def resolve_client_ip(request: Request, trusted_proxies: Optional[Set[str]] = None) -> str:
     """
@@ -124,6 +230,7 @@ def resolve_client_ip(request: Request, trusted_proxies: Optional[Set[str]] = No
             return norm_hop
 
     return peer_norm
+
 
 def check_rate_limit(
     request: Request,

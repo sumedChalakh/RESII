@@ -1,10 +1,15 @@
+import os
+import time
+import uuid
 import asyncio
 import logging
 import threading
 from typing import Optional
+from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from api.db import SessionLocal
 from api.jobs_engine.service import job_discovery_service
-from api.models import JobListingModel
+from api.models import JobListingModel, JobSyncLockModel
 from api.config import settings
 
 logger = logging.getLogger("resii.jobs_scheduler")
@@ -12,6 +17,71 @@ logger = logging.getLogger("resii.jobs_scheduler")
 _scheduler_task: Optional[asyncio.Task] = None
 _shutdown_event: Optional[asyncio.Event] = None
 _sync_lock = threading.Lock()
+
+
+def acquire_job_sync_lease(db: Session, lock_name: str, owner_id: str, lease_duration: float = 600.0) -> bool:
+    """
+    Atomically acquire a distributed lease for background job synchronization.
+    Works across multiple processes/workers using conditional database transactions.
+    """
+    now = time.time()
+    # 1. Attempt to claim an existing expired lease or existing lease for the same owner
+    updated = db.query(JobSyncLockModel).filter(
+        JobSyncLockModel.name == lock_name,
+        (JobSyncLockModel.expires_at < now) | (JobSyncLockModel.owner_id == owner_id)
+    ).update({
+        "owner_id": owner_id,
+        "acquired_at": now,
+        "expires_at": now + lease_duration
+    }, synchronize_session=False)
+
+    if updated:
+        db.commit()
+        return True
+
+    # 2. If row does not exist, insert it atomically
+    try:
+        lock = JobSyncLockModel(
+            name=lock_name,
+            owner_id=owner_id,
+            acquired_at=now,
+            expires_at=now + lease_duration
+        )
+        db.add(lock)
+        db.commit()
+        return True
+    except IntegrityError:
+        db.rollback()
+        return False
+
+
+def renew_job_sync_lease(db: Session, lock_name: str, owner_id: str, extension: float = 600.0) -> bool:
+    """
+    Renew an existing lease held by owner_id.
+    """
+    now = time.time()
+    updated = db.query(JobSyncLockModel).filter(
+        JobSyncLockModel.name == lock_name,
+        JobSyncLockModel.owner_id == owner_id,
+        JobSyncLockModel.expires_at >= now
+    ).update({
+        "expires_at": now + extension
+    }, synchronize_session=False)
+    db.commit()
+    return bool(updated)
+
+
+def release_job_sync_lease(db: Session, lock_name: str, owner_id: str) -> bool:
+    """
+    Release lease held by owner_id.
+    """
+    deleted = db.query(JobSyncLockModel).filter(
+        JobSyncLockModel.name == lock_name,
+        JobSyncLockModel.owner_id == owner_id
+    ).delete(synchronize_session=False)
+    db.commit()
+    return bool(deleted)
+
 
 def _run_sync_cycle():
     """
@@ -59,20 +129,28 @@ async def _sync_worker():
     Periodic background worker for ATS and aggregator sync.
     Offloads synchronous HTTP and database synchronization to a background thread
     via asyncio.to_thread, keeping the main asyncio event loop completely responsive.
+    Uses distributed database lease to prevent multi-worker concurrency.
     """
     global _shutdown_event
+    owner_id = f"proc_{os.getpid()}_{uuid.uuid4().hex[:8]}"
+
     while _shutdown_event and not _shutdown_event.is_set():
-        # Prevent overlapping synchronization cycles
-        if _sync_lock.acquire(blocking=False):
+        # Acquire distributed database lease
+        lease_acquired = False
+        with SessionLocal() as db:
+            lease_acquired = acquire_job_sync_lease(db, "job_discovery_sync", owner_id, lease_duration=600.0)
+
+        if lease_acquired:
             try:
                 # Offload blocking HTTP I/O and DB sync to a worker thread
                 await asyncio.to_thread(_run_sync_cycle)
             except Exception as e:
                 logger.error(f"[JobsScheduler] Error during background sync execution: {e}")
             finally:
-                _sync_lock.release()
+                with SessionLocal() as db_rel:
+                    release_job_sync_lease(db_rel, "job_discovery_sync", owner_id)
         else:
-            logger.info("[JobsScheduler] Sync cycle already in progress; skipping duplicate trigger.")
+            logger.info("[JobsScheduler] Sync cycle already in progress across workers; skipping duplicate trigger.")
 
         interval_secs = max(60, settings.JOB_SYNC_INTERVAL_HOURS * 3600)
         try:
@@ -90,7 +168,6 @@ async def _sync_worker():
 
 def start_scheduler_task():
     """Initializes and schedules the asynchronous background worker on FastAPI startup."""
-    import os
     import sys
     if "pytest" in sys.modules or os.getenv("PYTEST_CURRENT_TEST") or settings.ENVIRONMENT == "test":
         logger.info("[JobsScheduler] Skipping background sync during test execution.")
