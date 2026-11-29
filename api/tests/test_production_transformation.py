@@ -142,6 +142,19 @@ def test_google_docs_status_unconfigured():
         if "GOOGLE_CLIENT_ID" in os.environ:
             del os.environ["GOOGLE_CLIENT_ID"]
         headers = _create_test_auth_headers("usr_trans_05", "cand5@resii.dev")
+        with SessionLocal() as db:
+            if not db.query(ResumeModel).filter(ResumeModel.user_id == "usr_trans_05").first():
+                db.add(ResumeModel(
+                    id="rez_trans_05",
+                    user_id="usr_trans_05",
+                    title="Software Engineer",
+                    is_primary=True,
+                    ats_score=85,
+                    document={"sections": []},
+                    created_at="2026-11-28T00:00:00Z",
+                    updated_at="2026-11-28T00:00:00Z"
+                ))
+                db.commit()
         r = client.get("/api/v3/resumes/primary/google-docs", headers=headers)
         assert r.status_code == 200
         data = r.json()

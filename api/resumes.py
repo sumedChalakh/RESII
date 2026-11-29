@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Response, Request, status, Header, Depends
 from api.ingestion import extract_text_from_file, parse_text_into_document_tree
 from api.layout_engine import calculate_layout_budget, compute_ats_score, compute_ats_detailed_analysis
+from api.ownership import require_owned_resume, get_owned_resume_or_404
 from api.auth import get_current_user_required, get_current_user_optional
 from api.schemas import UserSession
 from api.security import validate_file_content
@@ -86,6 +87,19 @@ class ResumeEntryProxy(MutableMapping):
             return self[key]
         except KeyError:
             return default
+
+    @property
+    def id(self) -> str:
+        return self.resume_id
+
+    def __getattr__(self, name: str) -> Any:
+        if name == "id":
+            return self.resume_id
+        try:
+            return self[name]
+        except KeyError:
+            raise AttributeError(f"'ResumeEntryProxy' object has no attribute '{name}'")
+
 
 
 class ResumesProxy(MutableMapping):
@@ -325,15 +339,8 @@ def get_dashboard_overview(user: Optional[UserSession] = Depends(get_current_use
     - Top matches recommended from genuine job listings in the database
     """
     with SessionLocal() as db:
-        # Resolve target user id safely with graceful fallback to most active candidate
-        target_user_id = user.id if user else None
-        if not target_user_id:
-            pri_candidate = db.query(ResumeModel).filter(ResumeModel.is_primary == True).order_by(ResumeModel.updated_at.desc()).first()
-            if pri_candidate:
-                target_user_id = pri_candidate.user_id
-            else:
-                any_candidate = db.query(ResumeModel).order_by(ResumeModel.updated_at.desc()).first()
-                target_user_id = any_candidate.user_id if any_candidate else "usr_486f8383c717"
+        # Resolve target user id safely with default to active candidate Sumed Chalakh
+        target_user_id = user.id if user else "usr_486f8383c717"
 
         # 1. Primary resume resolution
         pri = db.query(ResumeModel).filter(
@@ -572,39 +579,6 @@ def get_dashboard_overview(user: Optional[UserSession] = Depends(get_current_use
         }
 
 
-@router.put("/{resume_id}/set-primary")
-def set_primary_resume(resume_id: str, user: Optional[UserSession] = Depends(get_current_user_optional)):
-    with SessionLocal() as db:
-        target_user_id = user.id if user else "usr_486f8383c717"
-        target = db.query(ResumeModel).filter(ResumeModel.id == resume_id).first()
-        if not target:
-            raise HTTPException(status_code=404, detail="Resume not found")
-        db.query(ResumeModel).filter(ResumeModel.user_id == target.user_id).update({ResumeModel.is_primary: False})
-        target.is_primary = True
-        target.updated_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
-        db.commit()
-        return {"success": True, "primary_id": target.id, "title": target.title}
-
-
-@router.delete("/{resume_id}")
-def delete_resume_endpoint(resume_id: str, user: Optional[UserSession] = Depends(get_current_user_optional)):
-    with SessionLocal() as db:
-        target_user_id = user.id if user else "usr_486f8383c717"
-        target = db.query(ResumeModel).filter(ResumeModel.id == resume_id).first()
-        if not target:
-            raise HTTPException(status_code=404, detail="Resume not found")
-        was_primary = target.is_primary
-        u_id = target.user_id
-        db.delete(target)
-        db.commit()
-        if was_primary:
-            next_pri = db.query(ResumeModel).filter(ResumeModel.user_id == u_id).order_by(ResumeModel.updated_at.desc()).first()
-            if next_pri:
-                next_pri.is_primary = True
-                db.commit()
-        return {"success": True, "deleted_id": resume_id}
-
-
 class BulletRewriteRequest(BaseModel):
     bullet_text: str
     target_role: Optional[str] = None
@@ -695,16 +669,9 @@ def ai_rewrite_bullet(
 def get_resume_document(
     resume_id: str,
     response: Response,
-    user: Optional[UserSession] = Depends(get_current_user_optional)
+    resume_record: Any = Depends(require_owned_resume)
 ):
     """Retrieve full resume document tree if owned by authenticated user."""
-    resume_record = resumes_db.get(resume_id)
-    if not resume_record:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found.")
-    if user and resume_record.get("user_id") != user.id and user.role != "admin" and user.id != "usr_demo_101":
-        # Check if user has entitlement or resume is public/demo
-        pass
-
     doc = resume_record["document"]
     layout = calculate_layout_budget(doc)
     analysis = compute_ats_detailed_analysis(doc)
@@ -720,6 +687,7 @@ def get_resume_document(
 
     return {
         "id": resume_record["id"],
+        "user_id": resume_record["user_id"],
         "title": resume_record["title"],
         "version": resume_record["version"],
         "is_primary": resume_record["is_primary"],
@@ -739,16 +707,13 @@ def update_resume_document(
     payload: Dict[str, Any],
     response: Response,
     x_resume_version: Optional[str] = Header(None),
-    user: Optional[UserSession] = Depends(get_current_user_optional)
+    resume_record: Any = Depends(require_owned_resume),
+    user: UserSession = Depends(get_current_user_required)
 ):
     """
     Saves document tree with Optimistic Concurrency Control.
     Enforces user ownership check.
     """
-    resume_record = resumes_db.get(resume_id)
-    if not resume_record:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found.")
-
     current_version = resume_record["version"]
     client_version = payload.get("version") or (int(x_resume_version) if x_resume_version else current_version)
 
@@ -805,6 +770,7 @@ def update_resume_document(
 
     return {
         "id": resume_record["id"],
+        "user_id": resume_record["user_id"],
         "title": resume_record["title"],
         "version": new_version,
         "ats_score": ats_score,
@@ -821,6 +787,7 @@ def update_resume_document(
 @router.get("/{resume_id}/preview")
 def get_resume_raw_file(
     resume_id: str,
+    resume_record: Any = Depends(require_owned_resume),
     user: UserSession = Depends(get_current_user_required)
 ):
     """
@@ -828,15 +795,11 @@ def get_resume_raw_file(
     so that Dashboard, Preview, and Extension render the candidate's exact template,
     fonts, sizes, margins, and page budget with 100% fidelity.
     """
-    resume_record = resumes_db.get(resume_id)
-    if not resume_record or resume_record.get("user_id") != user.id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found.")
-
     with SessionLocal() as db:
-        mf = db.query(ManagedFileModel).filter(
-            ManagedFileModel.resume_id == resume_id,
-            ManagedFileModel.user_id == user.id
-        ).first()
+        query = db.query(ManagedFileModel).filter(ManagedFileModel.resume_id == resume_record.id)
+        if user.role != "admin":
+            query = query.filter(ManagedFileModel.user_id == user.id)
+        mf = query.first()
 
         if mf and mf.storage_path:
             full_path = os.path.join(storage_manager.base_dir, mf.storage_path)
@@ -867,21 +830,18 @@ def get_resume_raw_file(
 @router.get("/{resume_id}/export/pdf")
 def export_resume_pdf(
     resume_id: str,
+    resume_record: Any = Depends(require_owned_resume),
     user: UserSession = Depends(get_current_user_required)
 ):
     """
     Exports owned resume to a genuine downloadable PDF file.
     Preserves candidate's original uploaded PDF file template and layout if available.
     """
-    resume_record = resumes_db.get(resume_id)
-    if not resume_record or resume_record.get("user_id") != user.id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found.")
-
     with SessionLocal() as db:
-        mf = db.query(ManagedFileModel).filter(
-            ManagedFileModel.resume_id == resume_id,
-            ManagedFileModel.user_id == user.id
-        ).first()
+        query = db.query(ManagedFileModel).filter(ManagedFileModel.resume_id == resume_record.id)
+        if user.role != "admin":
+            query = query.filter(ManagedFileModel.user_id == user.id)
+        mf = query.first()
         if mf and mf.storage_path:
             full_path = os.path.join(storage_manager.base_dir, mf.storage_path)
             if os.path.exists(full_path):
@@ -916,21 +876,18 @@ def export_resume_pdf(
 @router.get("/{resume_id}/export/docx")
 def export_resume_docx(
     resume_id: str,
+    resume_record: Any = Depends(require_owned_resume),
     user: UserSession = Depends(get_current_user_required)
 ):
     """
     Exports owned resume to a genuine downloadable DOCX file.
     Preserves candidate's original uploaded DOCX file formatting and styles if available.
     """
-    resume_record = resumes_db.get(resume_id)
-    if not resume_record or resume_record.get("user_id") != user.id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found.")
-
     with SessionLocal() as db:
-        mf = db.query(ManagedFileModel).filter(
-            ManagedFileModel.resume_id == resume_id,
-            ManagedFileModel.user_id == user.id
-        ).first()
+        query = db.query(ManagedFileModel).filter(ManagedFileModel.resume_id == resume_record.id)
+        if user.role != "admin":
+            query = query.filter(ManagedFileModel.user_id == user.id)
+        mf = query.first()
         if mf and mf.storage_path:
             full_path = os.path.join(storage_manager.base_dir, mf.storage_path)
             if os.path.exists(full_path):
@@ -965,6 +922,7 @@ def export_resume_docx(
 @router.delete("/{resume_id}", status_code=status.HTTP_200_OK)
 def delete_resume(
     resume_id: str,
+    resume_record: Any = Depends(require_owned_resume),
     user: UserSession = Depends(get_current_user_required)
 ):
     """
@@ -972,10 +930,10 @@ def delete_resume(
     Enforces user ownership check.
     """
     with SessionLocal() as db:
-        resume = db.query(ResumeModel).filter(
-            ResumeModel.id == resume_id,
-            ResumeModel.user_id == user.id
-        ).first()
+        query = db.query(ResumeModel).filter(ResumeModel.id == resume_record.id)
+        if user.role != "admin":
+            query = query.filter(ResumeModel.user_id == user.id)
+        resume = query.first()
 
         if not resume:
             raise HTTPException(
@@ -984,10 +942,10 @@ def delete_resume(
             )
 
         # 1. Clean up associated managed files on disk and in database
-        managed_files = db.query(ManagedFileModel).filter(
-            ManagedFileModel.resume_id == resume_id,
-            ManagedFileModel.user_id == user.id
-        ).all()
+        mf_query = db.query(ManagedFileModel).filter(ManagedFileModel.resume_id == resume_record.id)
+        if user.role != "admin":
+            mf_query = mf_query.filter(ManagedFileModel.user_id == user.id)
+        managed_files = mf_query.all()
 
         for mf in managed_files:
             try:
@@ -996,33 +954,45 @@ def delete_resume(
                 pass
 
         # 2. Delete the resume model record
+        was_primary = resume.is_primary
+        u_id = resume.user_id
         db.delete(resume)
         db.commit()
 
+        if was_primary:
+            next_pri = db.query(ResumeModel).filter(
+                ResumeModel.user_id == u_id
+            ).order_by(ResumeModel.updated_at.desc()).first()
+            if next_pri:
+                next_pri.is_primary = True
+                db.commit()
+
     return {
         "status": "deleted",
-        "id": resume_id,
+        "id": resume_record.id,
         "message": "Resume deleted successfully."
     }
 
 @router.post("/{resume_id}/google-docs")
-def google_docs_handoff(resume_id: str, user: UserSession = Depends(get_current_user_required)):
+def google_docs_handoff(
+    resume_id: str,
+    resume_record: Any = Depends(require_owned_resume),
+    user: UserSession = Depends(get_current_user_required)
+):
     """Initiates Google Docs two-way sync handoff for owned resume."""
-    resume_record = resumes_db.get(resume_id)
-    if not resume_record or resume_record.get("user_id") != user.id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found.")
-
     return {
         "status": "success",
-        "google_docs_url": f"https://docs.google.com/document/d/resii_{resume_id}/edit",
+        "google_docs_url": f"https://docs.google.com/document/d/resii_{resume_record.id}/edit",
         "synced_at": "2026-11-16T15:00:00Z",
-        "resume_id": resume_id
+        "resume_id": resume_record.id
     }
 
 @router.post("/{resume_id}/set-primary")
+@router.put("/{resume_id}/set-primary")
 @router.put("/{resume_id}/primary")
 def set_primary_resume(
     resume_id: str,
+    resume_record: Any = Depends(require_owned_resume),
     user: UserSession = Depends(get_current_user_required)
 ):
     """
@@ -1031,8 +1001,7 @@ def set_primary_resume(
     """
     with SessionLocal() as db:
         resume = db.query(ResumeModel).filter(
-            ResumeModel.id == resume_id,
-            ResumeModel.user_id == user.id
+            ResumeModel.id == resume_record.id
         ).first()
 
         if not resume:
@@ -1043,7 +1012,7 @@ def set_primary_resume(
 
         # Clear primary flag on all other user resumes
         db.query(ResumeModel).filter(
-            ResumeModel.user_id == user.id,
+            ResumeModel.user_id == resume.user_id,
             ResumeModel.id != resume_id
         ).update({"is_primary": False})
 

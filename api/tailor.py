@@ -10,6 +10,7 @@ from api.config import settings
 from api.auth import get_current_user_required
 from api.schemas import UserSession
 from api.resumes import RESUMES_DB
+from api.ownership import get_owned_resume_or_404
 from api.db import SessionLocal
 from api.models import (
     TailorReviewModel,
@@ -275,17 +276,23 @@ def test_provider_connection(config: Optional[AIProviderConfig] = None, user: Us
         )
 
 
-def _resolve_target_resume(db, user_id: str, target_resume_id: Optional[str]):
-    if not target_resume_id or target_resume_id == "primary":
-        pri = db.query(ResumeModel).filter(ResumeModel.user_id == user_id, ResumeModel.is_primary == True).first()
-        if not pri:
-            pri = db.query(ResumeModel).filter(ResumeModel.user_id == user_id).order_by(ResumeModel.updated_at.desc()).first()
-        if pri:
-            return pri.id, RESUMES_DB.get(pri.id)
-    resume = RESUMES_DB.get(target_resume_id)
-    if resume and resume.get("user_id") == user_id:
-        return target_resume_id, resume
-    return None, None
+def _resolve_target_resume(db, user: Any, target_resume_id: Optional[str]):
+    from api.models import UserModel
+    if isinstance(user, str):
+        u = db.query(UserModel).filter(UserModel.id == user).first()
+        user_sess = UserSession(
+            id=user,
+            email=u.email if u else f"{user}@example.com",
+            role=u.role if u else "user",
+            created_at=getattr(u, "created_at", None) or "2026-11-28T00:00:00Z"
+        )
+    else:
+        user_sess = user
+    try:
+        r = get_owned_resume_or_404(target_resume_id or "primary", user_sess, db)
+        return r.get("id") or getattr(r, "id", target_resume_id), r
+    except HTTPException:
+        return None, None
 
 
 # =========================================================================
@@ -477,10 +484,7 @@ def apply_tailoring(req: ApplyTailoringRequest, user: UserSession = Depends(get_
         source_res_id = review_model.resume_id
         job_t = review_model.job_title
         comp_n = review_model.company_name
-
-    source_resume = RESUMES_DB.get(source_res_id or "primary")
-    if not source_resume or source_resume.get("user_id") != user.id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Source resume not found.")
+        source_resume = get_owned_resume_or_404(source_res_id or "primary", user, db)
         
     new_doc = copy.deepcopy(source_resume.get("document", {}))
     change_map = {c["line_id"]: c["new_text"] for c in req.accepted_changes if "line_id" in c and "new_text" in c}
@@ -546,21 +550,16 @@ def apply_tailoring(req: ApplyTailoringRequest, user: UserSession = Depends(get_
 @router.post("/verify-claim", response_model=FactVerificationResult)
 def verify_claim(req: VerifyClaimRequest, user: UserSession = Depends(get_current_user_required)):
     """Classifies a candidate claim against verified evidence without automated upgrading."""
-    target_resume_id = req.resume_id or "primary"
-    resume = RESUMES_DB.get(target_resume_id)
     with SessionLocal() as db:
+        resume = get_owned_resume_or_404(req.resume_id or "primary", user, db)
         ledger = _get_user_evidence(db, user.id, resume)
     return verify_candidate_claim(req.claim, ledger)
 
 @router.post("/cover-letter", response_model=CoverLetterResponse)
 def create_cover_letter(req: CoverLetterRequest, user: UserSession = Depends(get_current_user_required)):
     """Generates a role-specific cover letter using actual candidate evidence only."""
-    target_resume_id = req.resume_id or "primary"
-    resume = RESUMES_DB.get(target_resume_id)
-    if not resume or resume.get("user_id") != user.id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Target resume not found.")
-
     with SessionLocal() as db:
+        resume = get_owned_resume_or_404(req.resume_id or "primary", user, db)
         p_cfg = _get_user_ai_config(db, user.id)
         ledger = _get_user_evidence(db, user.id, resume)
 

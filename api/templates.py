@@ -1,11 +1,14 @@
 from typing import Optional, Dict, Any, List
 from fastapi import APIRouter, HTTPException, Depends, Response, status
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 from api.auth import get_current_user_required, get_current_user_optional
 from api.schemas import UserSession
 from api.resumes import RESUMES_DB
 from api.pdf_engine import generate_pdf
 from api.docx_engine import generate_docx
+from api.db import get_db
+from api.ownership import get_owned_resume_or_404, require_owned_resume
 
 router = APIRouter(prefix="/api/v3/templates", tags=["Templates"])
 
@@ -82,26 +85,22 @@ def list_templates(user: Optional[UserSession] = Depends(get_current_user_option
 @router.post("/switch")
 def switch_template(
     req: TemplateSwitchRequest,
-    user: UserSession = Depends(get_current_user_required)
+    user: UserSession = Depends(get_current_user_required),
+    db: Session = Depends(get_db)
 ):
     """
     Switches the active layout template for a resume.
     Strictly verifies authenticated ownership; never falls back to arbitrary resumes.
     """
-    resume = RESUMES_DB.get(req.resume_id)
-    if not resume or resume.get("user_id") != user.id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Resume not found."
-        )
-        
+    resume = get_owned_resume_or_404(req.resume_id, user, db)
+
     tpl = next((t for t in TEMPLATES_CATALOG if t["id"] == req.template_id), None)
     if not tpl:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Template '{req.template_id}' not found."
         )
-        
+
     resume["active_template"] = tpl["id"]
     resume["template_meta"] = {
         "template_name": tpl["name"],
@@ -109,7 +108,7 @@ def switch_template(
         "font_family": tpl["font_family"],
         "margin_mm": tpl["page_budget_margin_mm"]
     }
-    
+
     return {
         "status": "success",
         "message": f"Successfully switched to '{tpl['name']}' without content loss.",
@@ -121,19 +120,13 @@ def switch_template(
 @router.post("/pdf/read")
 def read_pdf_preview(
     resume_id: str = "primary",
+    resume: Any = Depends(require_owned_resume),
     user: UserSession = Depends(get_current_user_required)
 ):
     """
     Generates PDF preview payload for owned resume.
     Rejects unauthorized or cross-user access with HTTP 404.
     """
-    resume = RESUMES_DB.get(resume_id)
-    if not resume or resume.get("user_id") != user.id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Resume not found."
-        )
-
     tpl_id = resume.get("active_template", "classic_spruce")
     doc_tree = resume.get("document", {})
     pdf_bytes = generate_pdf(doc_tree, template_id=tpl_id)
@@ -142,49 +135,37 @@ def read_pdf_preview(
         content=pdf_bytes,
         media_type="application/pdf",
         headers={
-            "Content-Disposition": f"inline; filename=resii_{resume_id}.pdf"
+            "Content-Disposition": f"inline; filename=resii_{resume.id}.pdf"
         }
     )
 
 @router.get("/word/read/{resume_id}")
 def read_word_preview(
     resume_id: str = "primary",
+    resume: Any = Depends(require_owned_resume),
     user: UserSession = Depends(get_current_user_required)
 ):
     """
     Generates Word export preview URL for owned resume.
     Rejects unauthorized access with HTTP 404.
     """
-    resume = RESUMES_DB.get(resume_id)
-    if not resume or resume.get("user_id") != user.id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Resume not found."
-        )
-
     return {
         "status": "ready",
-        "resume_id": resume_id,
+        "resume_id": resume.id,
         "export_format": "docx",
-        "download_url": f"/api/v3/templates/download/docx/{resume_id}"
+        "download_url": f"/api/v3/templates/download/docx/{resume.id}"
     }
 
 @router.get("/download/docx/{resume_id}")
 def download_docx_preview(
-    resume_id: str,
+    resume_id: str = "primary",
+    resume: Any = Depends(require_owned_resume),
     user: UserSession = Depends(get_current_user_required)
 ):
     """
     Downloads Word export preview for owned resume.
     Rejects unauthorized access with HTTP 404.
     """
-    resume = RESUMES_DB.get(resume_id)
-    if not resume or resume.get("user_id") != user.id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Resume not found."
-        )
-
     tpl_id = resume.get("active_template", "classic_spruce")
     doc_tree = resume.get("document", {})
     docx_bytes = generate_docx(doc_tree, template_id=tpl_id)
@@ -193,6 +174,6 @@ def download_docx_preview(
         content=docx_bytes,
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         headers={
-            "Content-Disposition": f"attachment; filename=resii_{resume_id}.docx"
+            "Content-Disposition": f"attachment; filename=resii_{resume.id}.docx"
         }
     )

@@ -455,7 +455,7 @@ export const DashboardPage: React.FC = () => {
               padding: '1px 8px',
               borderRadius: 12
             }}>
-              {primaryResume ? 1 : 0}
+              {totalResumesCount}
             </span>
           </div>
 
@@ -471,24 +471,160 @@ export const DashboardPage: React.FC = () => {
               <span>Your newest, so job matches use it</span>
             </div>
             <button
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => setShowResumesList(!showResumesList)}
               style={{
-                background: 'none',
+                background: showResumesList ? '#f2efe9' : 'none',
                 border: 'none',
+                borderRadius: 6,
+                padding: '3px 8px',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 gap: 4,
                 fontSize: 13,
                 color: '#65615a',
-                fontWeight: 500
+                fontWeight: 600
               }}
             >
-              <span>More</span>
-              <ChevronDown size={14} />
+              <span>{showResumesList ? 'Hide' : 'More'}</span>
+              <ChevronDown size={14} style={{ transform: showResumesList ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
             </button>
           </div>
         </div>
+
+        {/* All Resumes Drawer / List (When 'More' is clicked) */}
+        {showResumesList && (
+          <div style={{
+            background: '#ffffff',
+            border: '1px solid #ebe6dd',
+            borderRadius: 12,
+            padding: 16,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+            boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: '#111827' }}>
+                All Uploaded Résumés ({allResumes.length})
+              </div>
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                style={{
+                  background: '#0f9f6e',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: 6,
+                  padding: '4px 10px',
+                  fontSize: 11,
+                  fontWeight: 700,
+                  cursor: 'pointer'
+                }}
+              >
+                + Add another résumé
+              </button>
+            </div>
+            {allResumes.map((res) => (
+              <div
+                key={res.id}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '10px 14px',
+                  borderRadius: 8,
+                  border: res.is_primary ? '1px solid #0f9f6e' : '1px solid #e5e7eb',
+                  background: res.is_primary ? '#f0fdf4' : '#fafafa'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, overflow: 'hidden' }}>
+                  <div style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: 4,
+                    background: res.format === 'docx' ? '#2563eb' : '#dc2626',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: 10,
+                    fontWeight: 800,
+                    flexShrink: 0
+                  }}>
+                    {res.format?.toUpperCase() || 'PDF'}
+                  </div>
+                  <div style={{ overflow: 'hidden' }}>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {res.title}
+                    </div>
+                    <div style={{ fontSize: 11, color: '#6b7280' }}>
+                      ATS Score: {res.ats_score}% • {res.format?.toUpperCase()}
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                  {res.is_primary ? (
+                    <span style={{
+                      background: '#0f9f6e',
+                      color: '#ffffff',
+                      fontSize: 11,
+                      fontWeight: 700,
+                      padding: '3px 8px',
+                      borderRadius: 4
+                    }}>
+                      Primary
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => handleSetPrimary(res.id)}
+                      style={{
+                        background: '#ffffff',
+                        border: '1px solid #d1d5db',
+                        color: '#374151',
+                        fontSize: 11,
+                        fontWeight: 600,
+                        padding: '4px 10px',
+                        borderRadius: 6,
+                        cursor: 'pointer'
+                      }}
+                    >
+                      Make Primary
+                    </button>
+                  )}
+                  <button
+                    onClick={() => navigate(`/edit/${res.id}`)}
+                    style={{
+                      background: '#111827',
+                      color: '#ffffff',
+                      border: 'none',
+                      fontSize: 11,
+                      fontWeight: 600,
+                      padding: '4px 10px',
+                      borderRadius: 6,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Open
+                  </button>
+                  <button
+                    onClick={(e) => handleDeleteResume(res.id, e)}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: '#9ca3af',
+                      cursor: 'pointer',
+                      padding: 4
+                    }}
+                    title="Delete resume"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* 3. Primary Resume Main Card */}
         {primaryResume ? (
