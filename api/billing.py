@@ -108,12 +108,12 @@ def create_checkout_session(
     Creates a real Stripe checkout session when STRIPE_SECRET_KEY is configured.
     Never simulates payments or returns synthetic checkout URLs in production.
     """
-    stripe_key = os.getenv("STRIPE_SECRET_KEY")
+    stripe_key = settings.STRIPE_SECRET_KEY
     if not stripe_key:
         if settings.ENVIRONMENT == "production":
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="Billing and payment checkout is currently unconfigured. Set STRIPE_SECRET_KEY in production to process paid subscriptions."
+                detail="Billing not configured. Set STRIPE_SECRET_KEY in production to process paid subscriptions."
             )
         # In non-production/development mode, simulate sandbox checkout session for test isolation
         user_billing = _get_user_billing(user.id)
@@ -127,22 +127,27 @@ def create_checkout_session(
             "message": "Development sandbox checkout initialized (no real charge processed)."
         }
 
+    # Verify price ID exists; fail fast with 503 if unconfigured
+    price_map = {
+        "pro": settings.STRIPE_PRICE_ID_PRO,
+        "unlimited": settings.STRIPE_PRICE_ID_UNLIMITED
+    }
+    price_id = price_map.get(req.tier.lower())
+    if not price_id:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Billing not configured for tier '{req.tier}'. Missing Stripe price ID."
+        )
+
     try:
         import stripe
         stripe.api_key = stripe_key
-        # Create genuine Stripe checkout session
-        price_map = {
-            "pro": os.getenv("STRIPE_PRICE_ID_PRO", "price_pro_monthly"),
-            "unlimited": os.getenv("STRIPE_PRICE_ID_UNLIMITED", "price_unlimited_monthly")
-        }
-        price_id = price_map.get(req.tier.lower())
-        if not price_id:
-            raise HTTPException(status_code=400, detail=f"Invalid tier: {req.tier}")
 
         session = stripe.checkout.Session.create(
             payment_method_types=["card"],
             line_items=[{"price": price_id, "quantity": 1}],
             mode="subscription",
+            allow_promotion_codes=True,
             success_url=f"{settings.FRONTEND_URL}/billing?session_id={{CHECKOUT_SESSION_ID}}&success=true",
             cancel_url=f"{settings.FRONTEND_URL}/billing?canceled=true",
             client_reference_id=user.id,
@@ -176,11 +181,35 @@ def redeem_promo_code(
     req: PromoCodeRequest,
     user: UserSession = Depends(get_current_user_required)
 ):
-    if req.code.upper() in ["LAUNCH50", "CAREER2026", "RESIIFREE"]:
+    """
+    Validates promotion codes via Stripe Promotion Codes API when configured.
+    Falls back to sandbox discount response in development/test mode.
+    """
+    stripe_key = settings.STRIPE_SECRET_KEY
+    if stripe_key:
+        try:
+            import stripe
+            stripe.api_key = stripe_key
+            promos = stripe.PromotionCode.list(code=req.code.strip(), active=True, limit=1)
+            if promos and promos.data:
+                promo = promos.data[0]
+                pct = promo.coupon.percent_off if promo.coupon else 0
+                return {
+                    "valid": True,
+                    "discount_percentage": pct or 0,
+                    "message": f"Stripe promo code '{req.code}' applied! {pct}% discount granted."
+                }
+            raise HTTPException(status_code=400, detail="Invalid or expired promo code.")
+        except HTTPException:
+            raise
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=f"Invalid promo code: {str(e)}")
+
+    if settings.ENVIRONMENT != "production" and req.code.upper() in ["LAUNCH50", "CAREER2026", "RESIIFREE"]:
         return {
             "valid": True,
             "discount_percentage": 50,
-            "message": f"Promo code '{req.code}' applied! 50% discount granted on next billing cycle."
+            "message": f"Sandbox promo code '{req.code}' verified (Stripe unconfigured in dev)."
         }
     raise HTTPException(status_code=400, detail="Invalid or expired promo code.")
 

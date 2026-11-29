@@ -1,8 +1,8 @@
 import os
-from typing import List, Set, Optional
+import logging
+from typing import List, Set, Optional, Dict, Any
 from pydantic import BaseModel, Field, model_validator
 
-DEFAULT_DEV_SECRET = "resii_super_secret_development_session_key_2026"
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_DATA_DIR = os.path.join(BASE_DIR, "data")
 
@@ -15,101 +15,396 @@ try:
 except ImportError:
     pass
 
+cfg_logger = logging.getLogger("resii.config")
+
+KNOWN_DEFAULT_SECRETS: Set[str] = {
+    "resii_super_secret_development_session_key_2026",
+    "change_me_to_a_cryptographically_secure_random_64_char_string_2026",
+    "change_me_to_a_secure_encryption_key_min_16_chars",
+    "resii_dev_secret",
+    "secret",
+    "changeme",
+    "development"
+}
+
+
 def _default_trusted_proxies() -> List[str]:
     raw = os.getenv("TRUSTED_PROXIES", "127.0.0.1,::1,localhost")
     return [p.strip().lower() for p in raw.split(",") if p.strip()]
 
-class Settings(BaseModel):
-    APP_NAME: str = "RESII API"
-    ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")
-    SECRET_KEY: str = os.getenv("SECRET_KEY", DEFAULT_DEV_SECRET)
-    FRONTEND_URL: str = os.getenv("FRONTEND_URL", "http://localhost:5173")
-    MARKETING_URL: str = os.getenv("MARKETING_URL", "http://localhost:3000")
-    API_HOST: str = os.getenv("API_HOST", "0.0.0.0")
-    PORT: int = int(os.getenv("PORT", "8100"))
-    API_URL: str = os.getenv("API_URL", "http://localhost:8100")
-    COOKIE_NAME: str = "resii_session"
+
+class BrandingConfig(BaseModel):
+    APP_NAME: str = Field(default_factory=lambda: os.getenv("APP_NAME", "Rezifi"))
+    BRAND_DOMAIN: str = Field(default_factory=lambda: os.getenv("BRAND_DOMAIN", "rezifi.com"))
+    SUPPORT_EMAIL: str = Field(default_factory=lambda: os.getenv("SUPPORT_EMAIL", "support@rezifi.com"))
+
+
+class SecurityConfig(BaseModel):
+    ENVIRONMENT: str = Field(default_factory=lambda: os.getenv("ENVIRONMENT", "development"))
+    SECRET_KEY: Optional[str] = Field(default_factory=lambda: os.getenv("SECRET_KEY", None))
+    CREDENTIAL_ENCRYPTION_KEY: Optional[str] = Field(default_factory=lambda: os.getenv("CREDENTIAL_ENCRYPTION_KEY", None))
+    SESSION_COOKIE_NAME: str = Field(default_factory=lambda: os.getenv("SESSION_COOKIE_NAME", "resii_session"))
+    CSRF_COOKIE_NAME: str = Field(default_factory=lambda: os.getenv("CSRF_COOKIE_NAME", "resii_csrf"))
     COOKIE_SECURE: Optional[bool] = None
-    COOKIE_SAMESITE: str = "lax"
-    RESII_DEMO_MODE: bool = os.getenv("RESII_DEMO_MODE", "true").lower() == "true"
-    MAX_UPLOAD_SIZE: int = 10 * 1024 * 1024  # 10 MB strict limit
-    SESSION_MAX_AGE_SECONDS: int = 60 * 60 * 24 * 7  # 7 days
-    SESSION_IDLE_TIMEOUT_SECONDS: int = 60 * 60 * 24  # 24 hours
+    COOKIE_SAMESITE: str = Field(default_factory=lambda: os.getenv("COOKIE_SAMESITE", "lax"))
+    DEMO_MODE_ENABLED: bool = Field(default_factory=lambda: False if os.getenv("ENVIRONMENT") == "production" else (os.getenv("RESII_DEMO_MODE", "true").lower() == "true"))
+    DEMO_USER_ID: str = Field(default_factory=lambda: os.getenv("DEMO_USER_ID", "usr_demo_101"))
+    DEMO_USER_EMAIL: str = Field(default_factory=lambda: os.getenv("DEMO_USER_EMAIL", "demo@resii.com"))
+    DEMO_USER_PASSWORD: Optional[str] = Field(default_factory=lambda: os.getenv("DEMO_USER_PASSWORD", None))
+    MIN_SECRET_LENGTH: int = 32
+
+
+class SessionConfig(BaseModel):
+    SESSION_MAX_AGE_SECONDS: int = Field(default_factory=lambda: int(os.getenv("SESSION_MAX_AGE_SECONDS", str(60 * 60 * 24 * 7))))
+    SESSION_IDLE_TIMEOUT_SECONDS: int = Field(default_factory=lambda: int(os.getenv("SESSION_IDLE_TIMEOUT_SECONDS", str(60 * 60 * 24))))
+    SESSION_PURGE_RETENTION_SECONDS: int = Field(default_factory=lambda: int(os.getenv("SESSION_PURGE_RETENTION_SECONDS", str(60 * 60 * 24 * 7))))
+    PAIRING_CODE_PURGE_RETENTION_SECONDS: int = Field(default_factory=lambda: int(os.getenv("PAIRING_CODE_PURGE_RETENTION_SECONDS", str(60 * 60 * 24))))
+
+
+class RateLimitConfig(BaseModel):
+    RATE_LIMIT_LOGIN: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_LOGIN", "5/60s"))
+    RATE_LIMIT_REGISTER: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_REGISTER", "5/60s"))
+    RATE_LIMIT_DEMO_LOGIN: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_DEMO_LOGIN", "10/60s"))
+    RATE_LIMIT_PUBLIC_CHECKS: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_PUBLIC_CHECKS", "10/60s"))
+    RATE_LIMIT_EXT_PAIR_EMAIL: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_EXT_PAIR_EMAIL", "5/60s"))
+    RATE_LIMIT_EXT_PAIR_IP: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_EXT_PAIR_IP", "10/60s"))
+    RATE_LIMIT_BACKEND: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_BACKEND", "memory"))
+    RATE_LIMIT_FAIL_CLOSED: bool = Field(default_factory=lambda: os.getenv("RATE_LIMIT_FAIL_CLOSED", "true").lower() == "true")
+    REDIS_URL: Optional[str] = Field(default_factory=lambda: os.getenv("REDIS_URL", None))
+
+
+class BillingConfig(BaseModel):
+    STRIPE_SECRET_KEY: Optional[str] = Field(default_factory=lambda: os.getenv("STRIPE_SECRET_KEY", None))
+    STRIPE_WEBHOOK_SECRET: Optional[str] = Field(default_factory=lambda: os.getenv("STRIPE_WEBHOOK_SECRET", None))
+    STRIPE_PRICE_ID_PRO: Optional[str] = Field(default_factory=lambda: os.getenv("STRIPE_PRICE_ID_PRO", None))
+    STRIPE_PRICE_ID_UNLIMITED: Optional[str] = Field(default_factory=lambda: os.getenv("STRIPE_PRICE_ID_UNLIMITED", None))
+    PLAN_CACHE_TTL_SECONDS: int = Field(default_factory=lambda: int(os.getenv("PLAN_CACHE_TTL_SECONDS", "300")))
+
+
+class UploadConfig(BaseModel):
+    MAX_UPLOAD_SIZE_BYTES: int = Field(default_factory=lambda: int(os.getenv("MAX_UPLOAD_SIZE_BYTES", str(10 * 1024 * 1024))))
+    DOCX_MAX_UNCOMPRESSED_SIZE_BYTES: int = 52428800  # 50 MB zip bomb defense
+    DOCX_MAX_COMPRESSION_RATIO: float = 100.0
+    DATA_DIR: str = Field(default_factory=lambda: os.getenv("RESII_DATA_DIR", DEFAULT_DATA_DIR))
+    STORAGE_DIR: Optional[str] = Field(default_factory=lambda: os.getenv("RESII_STORAGE_DIR", None))
+    BACKUP_DIR: Optional[str] = Field(default_factory=lambda: os.getenv("RESII_BACKUP_DIR", None))
+
+
+class URLConfig(BaseModel):
+    API_HOST: str = Field(default_factory=lambda: os.getenv("API_HOST", "0.0.0.0"))
+    PORT: int = Field(default_factory=lambda: int(os.getenv("PORT", "8100")))
+    API_URL: str = Field(default_factory=lambda: os.getenv("API_URL", "http://localhost:8100"))
+    FRONTEND_URL: str = Field(default_factory=lambda: os.getenv("FRONTEND_URL", "http://localhost:5173"))
+    MARKETING_URL: str = Field(default_factory=lambda: os.getenv("MARKETING_URL", "http://localhost:3000"))
     TRUSTED_PROXIES: List[str] = Field(default_factory=_default_trusted_proxies)
-    DATA_DIR: str = os.getenv("RESII_DATA_DIR", DEFAULT_DATA_DIR)
+    LOGO_PROVIDER_URL_TEMPLATE: Optional[str] = Field(default_factory=lambda: os.getenv("LOGO_PROVIDER_URL_TEMPLATE", None))
+
+
+class AIProviderConfig(BaseModel):
+    LLM_PROVIDER: str = Field(default_factory=lambda: os.getenv("LLM_PROVIDER", "openrouter"))
+    LLM_MODEL: Optional[str] = Field(default_factory=lambda: os.getenv("LLM_MODEL", None))
+    OPENROUTER_API_KEY: Optional[str] = Field(default_factory=lambda: os.getenv("OPENROUTER_API_KEY", None))
+    OPENROUTER_API_KEY_BACKUP: Optional[str] = Field(default_factory=lambda: os.getenv("OPENROUTER_API_KEY_BACKUP", None))
+    OPENROUTER_MODEL: str = Field(default_factory=lambda: os.getenv("OPENROUTER_MODEL", "openrouter/free"))
+    OPENROUTER_BASE_URL: str = Field(default_factory=lambda: os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"))
+    HUGGINGFACE_API_KEY: Optional[str] = Field(default_factory=lambda: os.getenv("HUGGINGFACE_API_KEY", None))
+    HUGGINGFACE_API_KEY_BACKUP: Optional[str] = Field(default_factory=lambda: os.getenv("HUGGINGFACE_API_KEY_BACKUP", None))
+    FREEFLOW_API_URL: str = Field(default_factory=lambda: os.getenv("FREEFLOW_API_URL", "http://127.0.0.1:8000/v1"))
+    OLLAMA_API_URL: str = Field(default_factory=lambda: os.getenv("OLLAMA_API_URL", "http://127.0.0.1:11434"))
+    LLM_TIMEOUT_SECONDS: float = Field(default_factory=lambda: float(os.getenv("LLM_TIMEOUT_SECONDS", "60.0")))
+
+
+class JobSyncConfig(BaseModel):
+    JOB_SYNC_INTERVAL_HOURS: int = Field(default_factory=lambda: int(os.getenv("JOB_SYNC_INTERVAL_HOURS", "24")))
+    JOB_SYNC_LEASE_DURATION_SECONDS: float = Field(default_factory=lambda: float(os.getenv("JOB_SYNC_LEASE_DURATION_SECONDS", "600.0")))
+    MAINTENANCE_LEASE_DURATION_SECONDS: float = Field(default_factory=lambda: float(os.getenv("MAINTENANCE_LEASE_DURATION_SECONDS", "3600.0")))
+    MAINTENANCE_AUTO_DELETE_ORPHANS: bool = Field(default_factory=lambda: os.getenv("MAINTENANCE_AUTO_DELETE_ORPHANS", "false").lower() == "true")
+    ADZUNA_APP_ID: Optional[str] = Field(default_factory=lambda: os.getenv("ADZUNA_APP_ID", None))
+    ADZUNA_APP_KEY: Optional[str] = Field(default_factory=lambda: os.getenv("ADZUNA_APP_KEY", None))
+    ADZUNA_DEFAULT_COUNTRY: str = Field(default_factory=lambda: os.getenv("ADZUNA_DEFAULT_COUNTRY", "in"))
+    ADZUNA_DEFAULT_QUERY: str = Field(default_factory=lambda: os.getenv("ADZUNA_DEFAULT_QUERY", "software engineer"))
+
+
+class Settings(BaseModel):
+    """Unified application settings with modular sub-model hierarchy and backwards-compatible delegation."""
+    branding: BrandingConfig = Field(default_factory=BrandingConfig)
+    security: SecurityConfig = Field(default_factory=SecurityConfig)
+    session: SessionConfig = Field(default_factory=SessionConfig)
+    rate_limits: RateLimitConfig = Field(default_factory=RateLimitConfig)
+    billing: BillingConfig = Field(default_factory=BillingConfig)
+    uploads: UploadConfig = Field(default_factory=UploadConfig)
+    urls: URLConfig = Field(default_factory=URLConfig)
+    ai: AIProviderConfig = Field(default_factory=AIProviderConfig)
+    jobs: JobSyncConfig = Field(default_factory=JobSyncConfig)
+
+    # Database URL
     DATABASE_URL: Optional[str] = None
-    STORAGE_DIR: Optional[str] = None
-    BACKUP_DIR: Optional[str] = None
-    FREEFLOW_API_URL: str = os.getenv("FREEFLOW_API_URL", "http://127.0.0.1:8000/v1")
-    OLLAMA_API_URL: str = os.getenv("OLLAMA_API_URL", "http://127.0.0.1:11434")
-    LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "freeflow")
-    LLM_MODEL: Optional[str] = os.getenv("LLM_MODEL", None)
-    GEMINI_API_KEY: Optional[str] = os.getenv("GEMINI_API_KEY", None)
-    OPENAI_API_KEY: Optional[str] = os.getenv("OPENAI_API_KEY", None)
-    CREDENTIAL_ENCRYPTION_KEY: Optional[str] = os.getenv("CREDENTIAL_ENCRYPTION_KEY", None)
-    OPENROUTER_API_KEY: Optional[str] = os.getenv("OPENROUTER_API_KEY", None)
-    OPENROUTER_API_KEY_BACKUP: Optional[str] = os.getenv("OPENROUTER_API_KEY_BACKUP", None)
-    OPENROUTER_MODEL: str = os.getenv("OPENROUTER_MODEL", "openrouter/free")
-    OPENROUTER_BASE_URL: str = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
-    HUGGINGFACE_API_KEY: Optional[str] = os.getenv("HUGGINGFACE_API_KEY", None)
-    HUGGINGFACE_API_KEY_BACKUP: Optional[str] = os.getenv("HUGGINGFACE_API_KEY_BACKUP", None)
-    ADZUNA_APP_ID: Optional[str] = os.getenv("ADZUNA_APP_ID", None)
-    ADZUNA_APP_KEY: Optional[str] = os.getenv("ADZUNA_APP_KEY", None)
-    JOB_SYNC_INTERVAL_HOURS: int = int(os.getenv("JOB_SYNC_INTERVAL_HOURS", "24"))
-    GOOGLE_CLIENT_ID: Optional[str] = os.getenv("GOOGLE_CLIENT_ID", None)
-    GOOGLE_CLIENT_SECRET: Optional[str] = os.getenv("GOOGLE_CLIENT_SECRET", None)
-    GOOGLE_REDIRECT_URI: str = os.getenv("GOOGLE_REDIRECT_URI", "http://localhost:8100/api/v3/auth/google/callback")
-    REDIS_URL: Optional[str] = os.getenv("REDIS_URL", None)
-    RATE_LIMIT_BACKEND: str = os.getenv("RATE_LIMIT_BACKEND", "memory")
-    RATE_LIMIT_FAIL_CLOSED: bool = os.getenv("RATE_LIMIT_FAIL_CLOSED", "true").lower() == "true"
+
+    # Google OAuth
+    GOOGLE_CLIENT_ID: Optional[str] = Field(default_factory=lambda: os.getenv("GOOGLE_CLIENT_ID", None))
+    GOOGLE_CLIENT_SECRET: Optional[str] = Field(default_factory=lambda: os.getenv("GOOGLE_CLIENT_SECRET", None))
+    GOOGLE_REDIRECT_URI: str = Field(default_factory=lambda: os.getenv("GOOGLE_REDIRECT_URI", "http://localhost:8100/api/v3/auth/google/callback"))
+
+    def __init__(self, **data):
+        # Map top-level legacy kwargs to submodels if passed directly
+        sec_keys = {"ENVIRONMENT", "SECRET_KEY", "CREDENTIAL_ENCRYPTION_KEY", "COOKIE_NAME", "COOKIE_SECURE", "COOKIE_SAMESITE", "RESII_DEMO_MODE", "DEMO_USER_ID", "DEMO_USER_EMAIL", "DEMO_USER_PASSWORD"}
+        brand_keys = {"APP_NAME", "BRAND_DOMAIN", "SUPPORT_EMAIL"}
+        url_keys = {"API_HOST", "PORT", "API_URL", "FRONTEND_URL", "MARKETING_URL", "TRUSTED_PROXIES", "LOGO_PROVIDER_URL_TEMPLATE"}
+        upload_keys = {"MAX_UPLOAD_SIZE", "MAX_UPLOAD_SIZE_BYTES", "DATA_DIR", "STORAGE_DIR", "BACKUP_DIR"}
+        billing_keys = {"STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_PRICE_ID_PRO", "STRIPE_PRICE_ID_UNLIMITED", "PLAN_CACHE_TTL_SECONDS"}
+        ai_keys = {"LLM_PROVIDER", "LLM_MODEL", "OPENROUTER_MODEL", "OPENROUTER_BASE_URL", "OPENROUTER_API_KEY", "OPENROUTER_API_KEY_BACKUP", "HUGGINGFACE_API_KEY", "HUGGINGFACE_API_KEY_BACKUP", "FREEFLOW_API_URL", "OLLAMA_API_URL", "LLM_TIMEOUT_SECONDS"}
+        job_keys = {"JOB_SYNC_INTERVAL_HOURS", "JOB_SYNC_LEASE_DURATION_SECONDS", "MAINTENANCE_LEASE_DURATION_SECONDS", "MAINTENANCE_AUTO_DELETE_ORPHANS", "ADZUNA_APP_ID", "ADZUNA_APP_KEY", "ADZUNA_DEFAULT_COUNTRY", "ADZUNA_DEFAULT_QUERY"}
+
+        sec_data = dict(data.get("security", {}))
+        for k in sec_keys:
+            if k in data:
+                val = data.pop(k)
+                if k == "RESII_DEMO_MODE":
+                    sec_data["DEMO_MODE_ENABLED"] = val
+                else:
+                    sec_data[k] = val
+
+        # In production, default demo mode to False unless explicitly requested in kwargs
+        if (sec_data.get("ENVIRONMENT") == "production" or data.get("ENVIRONMENT") == "production") and "DEMO_MODE_ENABLED" not in sec_data:
+            sec_data["DEMO_MODE_ENABLED"] = False
+
+        if sec_data:
+            data["security"] = sec_data
+
+        brand_data = dict(data.get("branding", {}))
+        for k in brand_keys:
+            if k in data:
+                brand_data[k] = data.pop(k)
+        if brand_data:
+            data["branding"] = brand_data
+
+        url_data = dict(data.get("urls", {}))
+        for k in url_keys:
+            if k in data:
+                url_data[k] = data.pop(k)
+        if url_data:
+            data["urls"] = url_data
+
+        upload_data = dict(data.get("uploads", {}))
+        for k in upload_keys:
+            if k in data:
+                val = data.pop(k)
+                if k == "MAX_UPLOAD_SIZE":
+                    upload_data["MAX_UPLOAD_SIZE_BYTES"] = val
+                else:
+                    upload_data[k] = val
+        if upload_data:
+            data["uploads"] = upload_data
+
+        billing_data = dict(data.get("billing", {}))
+        for k in billing_keys:
+            if k in data:
+                billing_data[k] = data.pop(k)
+        if billing_data:
+            data["billing"] = billing_data
+
+        ai_data = dict(data.get("ai", {}))
+        for k in ai_keys:
+            if k in data:
+                ai_data[k] = data.pop(k)
+        if ai_data:
+            data["ai"] = ai_data
+
+        job_data = dict(data.get("jobs", {}))
+        for k in job_keys:
+            if k in data:
+                job_data[k] = data.pop(k)
+        if job_data:
+            data["jobs"] = job_data
+
+        super().__init__(**data)
 
     @model_validator(mode="after")
-    def resolve_defaults(self):
-        # Resolve directories and database URL
-        if not self.DATA_DIR:
-            self.DATA_DIR = DEFAULT_DATA_DIR
-        os.makedirs(self.DATA_DIR, exist_ok=True)
+    def resolve_paths_and_cookies(self):
+        # Resolve directories
+        data_dir = self.uploads.DATA_DIR or DEFAULT_DATA_DIR
+        os.makedirs(data_dir, exist_ok=True)
 
         if not self.DATABASE_URL:
-            db_path = os.path.join(self.DATA_DIR, "resii.db").replace("\\", "/")
+            db_path = os.path.join(data_dir, "resii.db").replace("\\", "/")
             self.DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{db_path}")
 
-        if not self.STORAGE_DIR:
-            self.STORAGE_DIR = os.getenv("RESII_STORAGE_DIR", os.path.join(self.DATA_DIR, "uploads"))
-        os.makedirs(self.STORAGE_DIR, exist_ok=True)
+        if not self.uploads.STORAGE_DIR:
+            self.uploads.STORAGE_DIR = os.getenv("RESII_STORAGE_DIR", os.path.join(data_dir, "uploads"))
+        os.makedirs(self.uploads.STORAGE_DIR, exist_ok=True)
 
-        if not self.BACKUP_DIR:
-            self.BACKUP_DIR = os.getenv("RESII_BACKUP_DIR", os.path.join(self.DATA_DIR, "backups"))
-        os.makedirs(self.BACKUP_DIR, exist_ok=True)
+        if not self.uploads.BACKUP_DIR:
+            self.uploads.BACKUP_DIR = os.getenv("RESII_BACKUP_DIR", os.path.join(data_dir, "backups"))
+        os.makedirs(self.uploads.BACKUP_DIR, exist_ok=True)
 
-        # Resolve COOKIE_SECURE: env var if present, else True for production, False for dev
-        if self.COOKIE_SECURE is None:
-            if self.ENVIRONMENT == "production":
-                self.COOKIE_SECURE = True
+        # Resolve cookie secure flag
+        if self.security.COOKIE_SECURE is None:
+            if self.security.ENVIRONMENT == "production":
+                self.security.COOKIE_SECURE = True
             else:
                 env_val = os.getenv("COOKIE_SECURE")
-                if env_val is not None:
-                    self.COOKIE_SECURE = env_val.lower() == "true"
-                else:
-                    self.COOKIE_SECURE = False
+                self.security.COOKIE_SECURE = env_val.lower() == "true" if env_val is not None else False
+
+        # In dev, provide a fallback secret only if None to allow dev scripts without .env
+        if not self.security.SECRET_KEY:
+            if self.security.ENVIRONMENT != "production":
+                self.security.SECRET_KEY = "resii_super_secret_development_session_key_2026"
+
+        # In production, default demo mode to False unless explicitly configured
+        if self.security.ENVIRONMENT == "production" and "RESII_DEMO_MODE" not in os.environ:
+            self.security.DEMO_MODE_ENABLED = False
+
         return self
 
+    def __delattr__(self, item: str):
+        prop = getattr(type(self), item, None)
+        if isinstance(prop, property) and prop.fdel is not None:
+            prop.fdel(self)
+            return
+        try:
+            super().__delattr__(item)
+        except (AttributeError, KeyError):
+            pass
+
+    # =========================================================================
+    # Backwards-compatibility property delegates for existing call sites
+    # =========================================================================
     @property
-    def trusted_proxies_set(self) -> Set[str]:
-        return {p.lower() for p in self.TRUSTED_PROXIES}
+    def APP_NAME(self) -> str: return self.branding.APP_NAME
+    @property
+    def ENVIRONMENT(self) -> str: return self.security.ENVIRONMENT
+    @ENVIRONMENT.setter
+    def ENVIRONMENT(self, val: str): self.security.ENVIRONMENT = val
+    @ENVIRONMENT.deleter
+    def ENVIRONMENT(self): self.security.ENVIRONMENT = os.getenv("ENVIRONMENT", "development")
+    @property
+    def SECRET_KEY(self) -> str: return self.security.SECRET_KEY or ""
+    @SECRET_KEY.setter
+    def SECRET_KEY(self, val: str): self.security.SECRET_KEY = val
+    @SECRET_KEY.deleter
+    def SECRET_KEY(self): self.security.SECRET_KEY = os.getenv("SECRET_KEY", "resii_super_secret_development_session_key_2026")
+    @property
+    def CREDENTIAL_ENCRYPTION_KEY(self) -> Optional[str]: return self.security.CREDENTIAL_ENCRYPTION_KEY
+    @CREDENTIAL_ENCRYPTION_KEY.setter
+    def CREDENTIAL_ENCRYPTION_KEY(self, val: Optional[str]): self.security.CREDENTIAL_ENCRYPTION_KEY = val
+    @CREDENTIAL_ENCRYPTION_KEY.deleter
+    def CREDENTIAL_ENCRYPTION_KEY(self): self.security.CREDENTIAL_ENCRYPTION_KEY = os.getenv("CREDENTIAL_ENCRYPTION_KEY", None)
+    @property
+    def COOKIE_NAME(self) -> str: return self.security.SESSION_COOKIE_NAME
+    @property
+    def COOKIE_SECURE(self) -> bool: return bool(self.security.COOKIE_SECURE)
+    @COOKIE_SECURE.setter
+    def COOKIE_SECURE(self, val: bool): self.security.COOKIE_SECURE = val
+    @COOKIE_SECURE.deleter
+    def COOKIE_SECURE(self): self.security.COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
+    @property
+    def COOKIE_SAMESITE(self) -> str: return self.security.COOKIE_SAMESITE
+    @property
+    def RESII_DEMO_MODE(self) -> bool: return self.security.DEMO_MODE_ENABLED
+    @RESII_DEMO_MODE.setter
+    def RESII_DEMO_MODE(self, val: bool): self.security.DEMO_MODE_ENABLED = val
+    @RESII_DEMO_MODE.deleter
+    def RESII_DEMO_MODE(self): self.security.DEMO_MODE_ENABLED = os.getenv("RESII_DEMO_MODE", "true").lower() == "true"
+    @property
+    def MIN_SECRET_LENGTH(self) -> int: return self.security.MIN_SECRET_LENGTH
+    @property
+    def MAX_UPLOAD_SIZE(self) -> int: return self.uploads.MAX_UPLOAD_SIZE_BYTES
+    @property
+    def DATA_DIR(self) -> str: return self.uploads.DATA_DIR
+    @property
+    def STORAGE_DIR(self) -> str: return self.uploads.STORAGE_DIR or ""
+    @property
+    def BACKUP_DIR(self) -> str: return self.uploads.BACKUP_DIR or ""
+    @property
+    def FRONTEND_URL(self) -> str: return self.urls.FRONTEND_URL
+    @property
+    def MARKETING_URL(self) -> str: return self.urls.MARKETING_URL
+    @property
+    def API_HOST(self) -> str: return self.urls.API_HOST
+    @property
+    def PORT(self) -> int: return self.urls.PORT
+    @property
+    def API_URL(self) -> str: return self.urls.API_URL
+    @property
+    def TRUSTED_PROXIES(self) -> List[str]: return self.urls.TRUSTED_PROXIES
+    @property
+    def trusted_proxies_set(self) -> Set[str]: return {p.lower() for p in self.urls.TRUSTED_PROXIES}
+    @property
+    def SESSION_MAX_AGE_SECONDS(self) -> int: return self.session.SESSION_MAX_AGE_SECONDS
+    @property
+    def SESSION_IDLE_TIMEOUT_SECONDS(self) -> int: return self.session.SESSION_IDLE_TIMEOUT_SECONDS
+    @property
+    def SESSION_PURGE_RETENTION_SECONDS(self) -> int: return self.session.SESSION_PURGE_RETENTION_SECONDS
+    @property
+    def PAIRING_CODE_PURGE_RETENTION_SECONDS(self) -> int: return self.session.PAIRING_CODE_PURGE_RETENTION_SECONDS
+    @property
+    def RATE_LIMIT_BACKEND(self) -> str: return self.rate_limits.RATE_LIMIT_BACKEND
+    @property
+    def RATE_LIMIT_FAIL_CLOSED(self) -> bool: return self.rate_limits.RATE_LIMIT_FAIL_CLOSED
+    @property
+    def REDIS_URL(self) -> Optional[str]: return self.rate_limits.REDIS_URL
+    @property
+    def LLM_PROVIDER(self) -> str: return self.ai.LLM_PROVIDER
+    @property
+    def LLM_MODEL(self) -> Optional[str]: return self.ai.LLM_MODEL
+    @property
+    def OPENROUTER_MODEL(self) -> str: return self.ai.OPENROUTER_MODEL
+    @property
+    def OPENROUTER_BASE_URL(self) -> str: return self.ai.OPENROUTER_BASE_URL
+    @property
+    def OPENROUTER_API_KEY(self) -> Optional[str]: return self.ai.OPENROUTER_API_KEY
+    @property
+    def OPENROUTER_API_KEY_BACKUP(self) -> Optional[str]: return self.ai.OPENROUTER_API_KEY_BACKUP
+    @property
+    def HUGGINGFACE_API_KEY(self) -> Optional[str]: return self.ai.HUGGINGFACE_API_KEY
+    @property
+    def HUGGINGFACE_API_KEY_BACKUP(self) -> Optional[str]: return self.ai.HUGGINGFACE_API_KEY_BACKUP
+    @property
+    def FREEFLOW_API_URL(self) -> str: return self.ai.FREEFLOW_API_URL
+    @property
+    def OLLAMA_API_URL(self) -> str: return self.ai.OLLAMA_API_URL
+    @property
+    def JOB_SYNC_INTERVAL_HOURS(self) -> int: return self.jobs.JOB_SYNC_INTERVAL_HOURS
+    @property
+    def JOB_SYNC_LEASE_DURATION_SECONDS(self) -> float: return self.jobs.JOB_SYNC_LEASE_DURATION_SECONDS
+    @property
+    def MAINTENANCE_LEASE_DURATION_SECONDS(self) -> float: return self.jobs.MAINTENANCE_LEASE_DURATION_SECONDS
+    @property
+    def MAINTENANCE_AUTO_DELETE_ORPHANS(self) -> bool: return self.jobs.MAINTENANCE_AUTO_DELETE_ORPHANS
+    @property
+    def ADZUNA_APP_ID(self) -> Optional[str]: return self.jobs.ADZUNA_APP_ID
+    @property
+    def ADZUNA_APP_KEY(self) -> Optional[str]: return self.jobs.ADZUNA_APP_KEY
+    @property
+    def ADZUNA_DEFAULT_COUNTRY(self) -> str: return self.jobs.ADZUNA_DEFAULT_COUNTRY
+    @property
+    def ADZUNA_DEFAULT_QUERY(self) -> str: return self.jobs.ADZUNA_DEFAULT_QUERY
+    @property
+    def STRIPE_SECRET_KEY(self) -> Optional[str]: return self.billing.STRIPE_SECRET_KEY
+    @property
+    def STRIPE_WEBHOOK_SECRET(self) -> Optional[str]: return self.billing.STRIPE_WEBHOOK_SECRET
+    @property
+    def STRIPE_PRICE_ID_PRO(self) -> Optional[str]: return self.billing.STRIPE_PRICE_ID_PRO
+    @property
+    def STRIPE_PRICE_ID_UNLIMITED(self) -> Optional[str]: return self.billing.STRIPE_PRICE_ID_UNLIMITED
+    @property
+    def PLAN_CACHE_TTL_SECONDS(self) -> int: return self.billing.PLAN_CACHE_TTL_SECONDS
+
 
 settings = Settings()
+
 
 def validate_production_config(s: Settings = settings):
     """
     Enforces strict security invariants in production.
     Fails fast if production deployment uses insecure defaults or weak configurations.
+    Warns in development mode.
     """
     if s.ENVIRONMENT == "production":
         # 1. Require strong, non-default SECRET_KEY
-        if not s.SECRET_KEY or s.SECRET_KEY == DEFAULT_DEV_SECRET or len(s.SECRET_KEY) < 32:
+        if not s.SECRET_KEY or s.SECRET_KEY in KNOWN_DEFAULT_SECRETS or len(s.SECRET_KEY) < s.MIN_SECRET_LENGTH:
             raise RuntimeError(
-                "Production deployment requires a strong, non-default SECRET_KEY of at least 32 characters."
+                f"Production deployment requires a strong, non-default SECRET_KEY of at least {s.MIN_SECRET_LENGTH} characters."
             )
 
         # 2. Require COOKIE_SECURE=True
@@ -124,8 +419,29 @@ def validate_production_config(s: Settings = settings):
                 "Production deployment cannot include 'testclient' in TRUSTED_PROXIES."
             )
 
-        # 4. Require explicit CREDENTIAL_ENCRYPTION_KEY in production
-        if not s.CREDENTIAL_ENCRYPTION_KEY or len(s.CREDENTIAL_ENCRYPTION_KEY) < 16:
+        # 4. Require explicit, strong, non-default CREDENTIAL_ENCRYPTION_KEY in production
+        if not s.CREDENTIAL_ENCRYPTION_KEY or s.CREDENTIAL_ENCRYPTION_KEY in KNOWN_DEFAULT_SECRETS or len(s.CREDENTIAL_ENCRYPTION_KEY) < s.MIN_SECRET_LENGTH:
             raise RuntimeError(
-                "Production deployment requires an explicit CREDENTIAL_ENCRYPTION_KEY of at least 16 characters."
+                f"Production deployment requires an explicit, non-default CREDENTIAL_ENCRYPTION_KEY of at least {s.MIN_SECRET_LENGTH} characters."
             )
+
+        # 5. Prohibit DEMO_MODE in production
+        if s.RESII_DEMO_MODE:
+            raise RuntimeError(
+                "Production deployment prohibits RESII_DEMO_MODE=True. Demo accounts must be disabled."
+            )
+
+        # 6. Require explicit branding in production
+        if not s.branding.APP_NAME or not s.branding.BRAND_DOMAIN or not s.branding.SUPPORT_EMAIL:
+            raise RuntimeError(
+                "Production deployment requires explicit APP_NAME, BRAND_DOMAIN, and SUPPORT_EMAIL."
+            )
+        if "localhost" in s.branding.BRAND_DOMAIN:
+            raise RuntimeError(
+                "Production deployment cannot use localhost as BRAND_DOMAIN."
+            )
+    else:
+        if s.SECRET_KEY in KNOWN_DEFAULT_SECRETS or len(s.SECRET_KEY) < s.MIN_SECRET_LENGTH:
+            cfg_logger.warning("[Security Warning] Using default or weak SECRET_KEY in development mode.")
+        if not s.CREDENTIAL_ENCRYPTION_KEY or s.CREDENTIAL_ENCRYPTION_KEY in KNOWN_DEFAULT_SECRETS or len(s.CREDENTIAL_ENCRYPTION_KEY) < s.MIN_SECRET_LENGTH:
+            cfg_logger.warning("[Security Warning] Using default or unconfigured CREDENTIAL_ENCRYPTION_KEY in development mode.")

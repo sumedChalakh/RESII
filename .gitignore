@@ -14,6 +14,7 @@ infra/.env
 
 # 2. Local Database & State (CRITICAL PII: User accounts & sessions)
 data/
+rezifi.db
 *.db
 *.db-shm
 *.db-wal
@@ -23,7 +24,10 @@ data/
 # 3. Candidate Uploads & Document Storage (CRITICAL PII: Resumes)
 data/uploads/
 data/backups/
+fixtures/private/
 *.bin
+*.pdf
+!fixtures/synthetic_sample_resume.pdf
 
 # 4. Node.js & Web Build Artifacts
 node_modules/

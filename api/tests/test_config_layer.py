@@ -1,0 +1,125 @@
+import os
+import tempfile
+import pytest
+from api.config import Settings, validate_production_config, KNOWN_DEFAULT_SECRETS
+from scripts.init_env import generate_env_file
+from scripts.rotate_secret_key import rotate_credential_keys
+from api.db import SessionLocal
+from api.models import AIProviderSettingModel, UserModel
+from api.crypto import encrypt_credential, decrypt_credential
+from api.security import hash_password
+
+
+def test_init_env_generates_valid_keys():
+    """Verify scripts/init_env.py generates strong keys and proper structure."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        env_file = os.path.join(tmpdir, ".env")
+        assert generate_env_file(force=True, output_path=env_file) is True
+        assert os.path.isfile(env_file)
+
+        with open(env_file, "r", encoding="utf-8") as f:
+            content = f.read()
+
+        assert "SECRET_KEY=" in content
+        assert "CREDENTIAL_ENCRYPTION_KEY=" in content
+        assert "DEMO_USER_PASSWORD=" in content
+        assert "APP_NAME=Rezifi" in content
+        assert "RATE_LIMIT_LOGIN=5/60s" in content
+
+
+def test_validate_production_config_guards():
+    """Verify strict fail-fast validation in production mode."""
+    # 1. Weak/default SECRET_KEY fails
+    s1 = Settings(
+        security={"ENVIRONMENT": "production", "SECRET_KEY": "weak_secret", "COOKIE_SECURE": True, "CREDENTIAL_ENCRYPTION_KEY": "a"*32, "DEMO_MODE_ENABLED": False},
+        branding={"APP_NAME": "Rezifi", "BRAND_DOMAIN": "rezifi.com", "SUPPORT_EMAIL": "support@rezifi.com"}
+    )
+    with pytest.raises(RuntimeError) as exc:
+        validate_production_config(s1)
+    assert "SECRET_KEY" in str(exc.value)
+
+    # 2. Insecure cookie fails
+    s2 = Settings(
+        security={"ENVIRONMENT": "production", "SECRET_KEY": "a"*32, "COOKIE_SECURE": False, "CREDENTIAL_ENCRYPTION_KEY": "b"*32, "DEMO_MODE_ENABLED": False},
+        branding={"APP_NAME": "Rezifi", "BRAND_DOMAIN": "rezifi.com", "SUPPORT_EMAIL": "support@rezifi.com"}
+    )
+    with pytest.raises(RuntimeError) as exc:
+        validate_production_config(s2)
+    assert "COOKIE_SECURE" in str(exc.value)
+
+    # 3. Missing/weak encryption key fails
+    s3 = Settings(
+        security={"ENVIRONMENT": "production", "SECRET_KEY": "a"*32, "COOKIE_SECURE": True, "CREDENTIAL_ENCRYPTION_KEY": "short", "DEMO_MODE_ENABLED": False},
+        branding={"APP_NAME": "Rezifi", "BRAND_DOMAIN": "rezifi.com", "SUPPORT_EMAIL": "support@rezifi.com"}
+    )
+    with pytest.raises(RuntimeError) as exc:
+        validate_production_config(s3)
+    assert "CREDENTIAL_ENCRYPTION_KEY" in str(exc.value)
+
+    # 4. Demo mode enabled in production fails
+    s4 = Settings(
+        security={"ENVIRONMENT": "production", "SECRET_KEY": "a"*32, "COOKIE_SECURE": True, "CREDENTIAL_ENCRYPTION_KEY": "b"*32, "DEMO_MODE_ENABLED": True},
+        branding={"APP_NAME": "Rezifi", "BRAND_DOMAIN": "rezifi.com", "SUPPORT_EMAIL": "support@rezifi.com"}
+    )
+    with pytest.raises(RuntimeError) as exc:
+        validate_production_config(s4)
+    assert "RESII_DEMO_MODE" in str(exc.value)
+
+    # 5. Localhost brand domain in production fails
+    s5 = Settings(
+        security={"ENVIRONMENT": "production", "SECRET_KEY": "a"*32, "COOKIE_SECURE": True, "CREDENTIAL_ENCRYPTION_KEY": "b"*32, "DEMO_MODE_ENABLED": False},
+        branding={"APP_NAME": "Rezifi", "BRAND_DOMAIN": "localhost", "SUPPORT_EMAIL": "support@rezifi.com"}
+    )
+    with pytest.raises(RuntimeError) as exc:
+        validate_production_config(s5)
+    assert "BRAND_DOMAIN" in str(exc.value)
+
+
+def test_rotate_secret_key_re_encrypts_credentials():
+    """Verify scripts/rotate_secret_key.py successfully migrates stored API keys."""
+    old_key = "old_secret_encryption_key_at_least_32_chars!"
+    new_key = "new_secret_encryption_key_at_least_32_chars!"
+    test_raw_secret = "sk-live-1234567890abcdefghijklmnopqrstuvwxyz"
+
+    target_uid = ""
+    with SessionLocal() as db:
+        user = db.query(UserModel).first()
+        if not user:
+            user = UserModel(id="usr_rot_test", email="rot_test@example.com", password_hash=hash_password("pw"))
+            db.add(user)
+            db.commit()
+        target_uid = str(user.id)
+
+        initial_cipher = encrypt_credential(test_raw_secret, key_override=old_key)
+        setting = db.query(AIProviderSettingModel).filter(AIProviderSettingModel.user_id == target_uid).first()
+        if not setting:
+            setting = AIProviderSettingModel(
+                user_id=target_uid,
+                provider="openrouter",
+                model="openrouter/free",
+                api_key_encrypted=initial_cipher
+            )
+            db.add(setting)
+        else:
+            setting.api_key_encrypted = initial_cipher
+        db.commit()
+
+    # Dry run
+    dry_res = rotate_credential_keys(old_key=old_key, new_key=new_key, apply_changes=False)
+    assert dry_res["dry_run"] is True
+    assert dry_res["rotated_count"] >= 1
+
+    # Verify not changed yet
+    with SessionLocal() as db:
+        s = db.query(AIProviderSettingModel).filter(AIProviderSettingModel.user_id == target_uid).first()
+        assert decrypt_credential(s.api_key_encrypted, key_override=old_key) == test_raw_secret
+
+    # Apply
+    apply_res = rotate_credential_keys(old_key=old_key, new_key=new_key, apply_changes=True)
+    assert apply_res["dry_run"] is False
+    assert apply_res["rotated_count"] >= 1
+
+    # Verify decrypted with new_key
+    with SessionLocal() as db:
+        s = db.query(AIProviderSettingModel).filter(AIProviderSettingModel.user_id == target_uid).first()
+        assert decrypt_credential(s.api_key_encrypted, key_override=new_key) == test_raw_secret

@@ -114,3 +114,12 @@ flowchart TB
 ```bash
 docker compose -f infra/docker-compose.yml up --build
 ```
+
+---
+
+## Database Architecture & Canonical Path
+
+- **Canonical Database Path:** `data/resii.db` (configured via `DATABASE_URL=sqlite:///./data/resii.db`).
+- All active tables, candidate profiles, resumes, and session records reside exclusively in `data/resii.db`.
+- Any root-level `rezifi.db` file is an obsolete placeholder and should not be used.
+

@@ -124,6 +124,38 @@ def _run_sync_cycle():
             logger.error(f"[JobsScheduler] Error in background job synchronization: {e}", exc_info=True)
 
 
+def _run_maintenance_cycle(worker_id: Optional[str] = None):
+    """
+    Executes scheduled daily maintenance (session & pairing code purge) in a worker thread.
+    Uses safe live purge for sessions & pairing codes; reports orphan upload files without deleting them.
+    Guarded by distributed lease to ensure single execution across workers.
+    """
+    owner = worker_id or f"maint_{os.getpid()}_{uuid.uuid4().hex[:8]}"
+    try:
+        from api.maintenance import run_maintenance
+        from api.constants import LOCK_DAILY_MAINTENANCE
+        with SessionLocal() as db:
+            acquired = acquire_job_sync_lease(
+                db,
+                LOCK_DAILY_MAINTENANCE,
+                owner,
+                lease_duration=settings.MAINTENANCE_LEASE_DURATION_SECONDS
+            )
+            if not acquired:
+                return
+
+            try:
+                res = run_maintenance(db, dry_run=False, delete_orphans=settings.MAINTENANCE_AUTO_DELETE_ORPHANS)
+                logger.info(
+                    f"[MaintenanceScheduler] Daily maintenance complete: purged {res['sessions_purged']} sessions, "
+                    f"{res['pairing_codes_purged']} pairing codes; {res['uploads']['orphan_count']} orphan files reported."
+                )
+            finally:
+                release_job_sync_lease(db, LOCK_DAILY_MAINTENANCE, owner)
+    except Exception as e:
+        logger.error(f"[MaintenanceScheduler] Error during scheduled maintenance cycle: {e}")
+
+
 async def _sync_worker():
     """
     Periodic background worker for ATS and aggregator sync.
@@ -132,23 +164,30 @@ async def _sync_worker():
     Uses distributed database lease to prevent multi-worker concurrency.
     """
     global _shutdown_event
+    from api.constants import LOCK_JOB_DISCOVERY_SYNC
     owner_id = f"proc_{os.getpid()}_{uuid.uuid4().hex[:8]}"
 
     while _shutdown_event and not _shutdown_event.is_set():
         # Acquire distributed database lease
         lease_acquired = False
         with SessionLocal() as db:
-            lease_acquired = acquire_job_sync_lease(db, "job_discovery_sync", owner_id, lease_duration=600.0)
+            lease_acquired = acquire_job_sync_lease(
+                db,
+                LOCK_JOB_DISCOVERY_SYNC,
+                owner_id,
+                lease_duration=settings.JOB_SYNC_LEASE_DURATION_SECONDS
+            )
 
         if lease_acquired:
             try:
-                # Offload blocking HTTP I/O and DB sync to a worker thread
+                # Offload blocking HTTP I/O, DB sync, and daily maintenance to worker thread
                 await asyncio.to_thread(_run_sync_cycle)
+                await asyncio.to_thread(_run_maintenance_cycle, owner_id)
             except Exception as e:
                 logger.error(f"[JobsScheduler] Error during background sync execution: {e}")
             finally:
                 with SessionLocal() as db_rel:
-                    release_job_sync_lease(db_rel, "job_discovery_sync", owner_id)
+                    release_job_sync_lease(db_rel, LOCK_JOB_DISCOVERY_SYNC, owner_id)
         else:
             logger.info("[JobsScheduler] Sync cycle already in progress across workers; skipping duplicate trigger.")
 
