@@ -8,9 +8,25 @@ from api.rate_limiter import limiter
 client = TestClient(app)
 
 
+def _get_paired_extension_token():
+    login_res = client.post("/api/auth/demo-login")
+    assert login_res.status_code == 200
+    code_res = client.post("/api/v3/extension/pairing-code", cookies=login_res.cookies)
+    assert code_res.status_code == 200
+    code = code_res.json()["pairing_code"]
+    pair_res = client.post("/api/v3/extension/pair", json={"pairing_code": code})
+    assert pair_res.status_code == 200
+    return pair_res.json()["token"]
+
+
 def test_extension_pair_and_status():
-    # 1. Pair with valid code
-    pair_res = client.post("/api/v3/extension/pair", json={"pairing_code": "demo"})
+    # 1. Pair with valid generated code
+    login_res = client.post("/api/auth/demo-login")
+    assert login_res.status_code == 200
+    code_res = client.post("/api/v3/extension/pairing-code", cookies=login_res.cookies)
+    code = code_res.json()["pairing_code"]
+
+    pair_res = client.post("/api/v3/extension/pair", json={"pairing_code": code})
     assert pair_res.status_code == 200, pair_res.text
     data = pair_res.json()
     assert data["status"] == "paired"
@@ -65,14 +81,8 @@ def test_single_use_pairing_code_lifecycle():
 
 
 def test_production_demo_lockout():
-    orig_env = settings.ENVIRONMENT
-    try:
-        settings.ENVIRONMENT = "production"
-        res = client.post("/api/v3/extension/pair", json={"pairing_code": "demo"})
-        assert res.status_code == 403, "Production demo pairing was not locked out!"
-        assert "prohibited in production" in res.json()["detail"].lower()
-    finally:
-        settings.ENVIRONMENT = orig_env
+    res = client.post("/api/v3/extension/pair", json={"pairing_code": "demo"})
+    assert res.status_code == 401, "Demo pairing code was not rejected!"
 
 
 def test_pairing_rate_limiting():
@@ -93,8 +103,7 @@ def test_pairing_rate_limiting():
 
 
 def test_extension_candidate_profile_unfabricated():
-    pair_res = client.post("/api/v3/extension/pair", json={"pairing_code": "demo"})
-    token = pair_res.json()["token"]
+    token = _get_paired_extension_token()
 
     res = client.get(
         "/api/v3/extension/candidate-profile",
@@ -110,8 +119,7 @@ def test_extension_candidate_profile_unfabricated():
 
 
 def test_extension_generate_answers_and_demographic_safeguards():
-    pair_res = client.post("/api/v3/extension/pair", json={"pairing_code": "demo"})
-    token = pair_res.json()["token"]
+    token = _get_paired_extension_token()
 
     req_data = {
         "job_title": "Senior Platform Engineer",
@@ -159,8 +167,7 @@ def test_extension_generate_answers_and_demographic_safeguards():
 
 
 def test_extension_track_application_lifecycle():
-    pair_res = client.post("/api/v3/extension/pair", json={"pairing_code": "demo"})
-    token = pair_res.json()["token"]
+    token = _get_paired_extension_token()
     test_comp = f"Cloudflare-{int(time.time())}"
 
     # 1. Track as DRAFT (Autofilled but not submitted)
@@ -211,9 +218,7 @@ def test_extension_track_application_lifecycle():
 def test_extension_token_rotation_and_revocation():
     client.cookies.clear()
     # 1. Pair extension to obtain initial token
-    pair_res = client.post("/api/v3/extension/pair", json={"pairing_code": "demo"})
-    assert pair_res.status_code == 200
-    token1 = pair_res.json()["token"]
+    token1 = _get_paired_extension_token()
 
     # Verify token1 works
     s1 = client.get("/api/v3/extension/status", headers={"Authorization": f"Bearer {token1}"})
@@ -246,9 +251,7 @@ def test_extension_token_rotation_and_revocation():
 
 
 def test_extension_real_tailoring_and_match():
-    pair_res = client.post("/api/v3/extension/pair", json={"pairing_code": "demo"})
-    assert pair_res.status_code == 200
-    token = pair_res.json()["token"]
+    token = _get_paired_extension_token()
 
     jd = """
     We are looking for an AI Engineer - Quality Systems.

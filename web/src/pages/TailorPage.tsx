@@ -329,12 +329,12 @@ export const TailorPage: React.FC = () => {
   };
 
   const candidateHeader = resumeDoc?.header || {
-    name: 'Sumed Chalakh',
-    title: 'Data Scientist | AI/ML Engineer',
-    email: 'sumedchalakh528@gmail.com',
-    phone: '+91 8329935523',
-    location: 'Nagpur, Maharashtra, India',
-    links: ['linkedin.com/in/sumedchalakh', 'github.com/sumedchalakh']
+    name: 'Alex Rivera',
+    title: 'Software Engineer',
+    email: 'candidate@example.com',
+    phone: '+1 (555) 019-2834',
+    location: 'San Francisco, CA',
+    links: ['linkedin.com/in/alex-rivera', 'github.com/alex-rivera']
   };
 
   return (

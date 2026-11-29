@@ -12,7 +12,7 @@ class UserSession(BaseModel):
 
 class LoginRequest(BaseModel):
     email: EmailStr
-    password: Optional[str] = "demo123"
+    password: str
     provider: Optional[str] = "email"
 
 class RegisterRequest(BaseModel):

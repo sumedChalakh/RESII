@@ -190,7 +190,12 @@ def test_extension_session_revocation_on_disconnect():
     """
     limiter.reset()
     client.cookies.clear()
-    pair_res = client.post("/api/v3/extension/pair", json={"pairing_code": "demo"})
+    login_res = client.post("/api/auth/demo-login")
+    assert login_res.status_code == 200
+    code_res = client.post("/api/v3/extension/pairing-code", cookies=login_res.cookies)
+    assert code_res.status_code == 200
+    code = code_res.json()["pairing_code"]
+    pair_res = client.post("/api/v3/extension/pair", json={"pairing_code": code})
     assert pair_res.status_code == 200
     token = pair_res.json()["token"]
     headers = {"Authorization": f"Bearer {token}"}

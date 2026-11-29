@@ -86,12 +86,12 @@ export const EditTreePage: React.FC = () => {
     location: string;
     links: string[];
   }>({
-    name: 'Sumed Chalakh',
-    title: 'Data Scientist | AI/ML Engineer',
-    email: 'sumedchalakh528@gmail.com',
-    phone: '+91 8329935523',
-    location: 'Nagpur, Maharashtra',
-    links: ['linkedin.com/in/sumed-chalakh', 'github.com/sumedchalakh']
+    name: 'Alex Rivera',
+    title: 'Software Engineer',
+    email: 'candidate@example.com',
+    phone: '+1 (555) 019-2834',
+    location: 'San Francisco, CA',
+    links: ['linkedin.com/in/alex-rivera', 'github.com/alex-rivera']
   });
 
   // Resume sections

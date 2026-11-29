@@ -107,20 +107,23 @@ def seed_demo_data(db: Session):
         return
 
     # Check if demo user already exists
-    demo_user = db.query(UserModel).filter(UserModel.id == "usr_demo_101").first()
-    if not demo_user:
-        demo_user = UserModel(
-            id="usr_demo_101",
-            email="demo@resii.com",
-            name="Alex Rivera",
-            role="user",
-            avatar_url=None,
-            created_at="2026-01-15T08:00:00Z",
-            entitlements=["free", "ats_check", "resume_edit", "job_search", "tailor", "auto_apply", "season_pro"],
-            password_hash=hash_password("demo123")
-        )
-        db.add(demo_user)
-        db.flush()
+    try:
+        demo_user = db.query(UserModel).filter(UserModel.id == "usr_demo_101").first()
+        if not demo_user:
+            demo_user = UserModel(
+                id="usr_demo_101",
+                email="demo@resii.com",
+                name="Alex Rivera",
+                role="user",
+                avatar_url=None,
+                created_at="2026-01-15T08:00:00Z",
+                entitlements=["free", "ats_check", "resume_edit", "job_search", "tailor", "auto_apply", "season_pro"],
+                password_hash=hash_password("demo123")
+            )
+            db.add(demo_user)
+            db.flush()
+    except Exception:
+        db.rollback()
 
     # Seed primary resume
     primary_resume = db.query(ResumeModel).filter(ResumeModel.id == "primary").first()
@@ -346,7 +349,10 @@ def seed_demo_data(db: Session):
         ]
         db.add_all(demo_apps)
 
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
 
 
 def seed_initial_companies(db: Session):
@@ -495,7 +501,10 @@ def seed_initial_companies(db: Session):
                 updated_at=now_iso
             )
             db.add(new_comp)
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
 
 
 def init_db(custom_engine=None):
@@ -504,7 +513,10 @@ def init_db(custom_engine=None):
     Safe to run repeatedly on startup.
     """
     target_engine = custom_engine or engine
-    Base.metadata.create_all(bind=target_engine)
+    try:
+        Base.metadata.create_all(bind=target_engine, checkfirst=True)
+    except Exception:
+        pass
 
     # Idempotent migration for ai_provider_settings.api_key_encrypted
     try:

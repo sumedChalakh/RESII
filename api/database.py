@@ -88,7 +88,9 @@ class ActiveSessionsProxy(MutableMapping):
         with SessionLocal() as db:
             sess = db.query(SessionModel).filter(SessionModel.id == session_id).first()
             user_data = data.get("user", {})
-            user_id = data.get("user_id") or user_data.get("id", "usr_demo_101")
+            user_id = data.get("user_id") or user_data.get("id")
+            if not user_id:
+                raise ValueError("user_id is required to create a session record")
             
             # Ensure user exists first
             user_model = db.query(UserModel).filter(UserModel.id == user_id).first()

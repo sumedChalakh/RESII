@@ -4,6 +4,7 @@ import uuid
 import re
 import hashlib
 import datetime
+import logging
 import pypdf
 from sqlalchemy import or_
 from collections.abc import MutableMapping
@@ -140,9 +141,12 @@ class ResumesProxy(MutableMapping):
                 if "original_file_hash" in data: r.original_file_hash = data["original_file_hash"]
                 if "original_page_count" in data: r.original_page_count = data["original_page_count"]
             else:
+                uid = data.get("user_id")
+                if not uid:
+                    raise ValueError("user_id is required to persist a resume record")
                 r = ResumeModel(
                     id=resume_id,
-                    user_id=data.get("user_id", "usr_demo_101"),
+                    user_id=uid,
                     title=title or "Untitled Resume",
                     version=data.get("version", 1),
                     is_primary=data.get("is_primary", False),
@@ -347,7 +351,7 @@ async def upload_resume(
 
 
 @router.get("/dashboard-overview")
-def get_dashboard_overview(user: Optional[UserSession] = Depends(get_current_user_optional)):
+def get_dashboard_overview(user: UserSession = Depends(get_current_user_required)):
     """
     Supplies real aggregated data for the RESII Dashboard:
     - Primary candidate resume with format, ATS score, Diamond tier, and layout preview
@@ -356,8 +360,7 @@ def get_dashboard_overview(user: Optional[UserSession] = Depends(get_current_use
     - Top matches recommended from genuine job listings in the database
     """
     with SessionLocal() as db:
-        # Resolve target user id safely with default to active candidate Sumed Chalakh
-        target_user_id = user.id if user else "usr_486f8383c717"
+        target_user_id = user.id
 
         # 1. Primary resume resolution
         pri = db.query(ResumeModel).filter(
@@ -941,54 +944,68 @@ def export_resume_docx(
 def delete_resume(
     resume_id: str,
     resume_record: Any = Depends(require_owned_resume),
-    user: UserSession = Depends(get_current_user_required)
+    user: UserSession = Depends(get_current_user_required),
+    db: Any = Depends(get_db)
 ):
     """
     Safely deletes an owned resume and its associated storage files.
     Enforces user ownership check.
     """
-    with SessionLocal() as db:
-        query = db.query(ResumeModel).filter(ResumeModel.id == resume_record.id)
-        if user.role != "admin":
-            query = query.filter(ResumeModel.user_id == user.id)
-        resume = query.first()
+    query = db.query(ResumeModel).filter(ResumeModel.id == resume_record.id)
+    if user.role != "admin":
+        query = query.filter(ResumeModel.user_id == user.id)
+    resume = query.first()
 
-        if not resume:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Resume not found."
+    if not resume:
+        from api.constants import DETAIL_RESUME_NOT_FOUND
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=DETAIL_RESUME_NOT_FOUND
+        )
+
+    # 1. Clean up associated managed files in database and stage physical files for post-commit deletion
+    mf_query = db.query(ManagedFileModel).filter(ManagedFileModel.resume_id == resume_record.id)
+    if user.role != "admin":
+        mf_query = mf_query.filter(ManagedFileModel.user_id == user.id)
+    managed_files = mf_query.all()
+
+    files_to_remove = []
+    for mf in managed_files:
+        safe_rel_path = os.path.basename(mf.storage_path)
+        full_path = os.path.join(storage_manager.base_dir, safe_rel_path)
+        files_to_remove.append(full_path)
+        db.delete(mf)
+
+    # 2. Delete the resume model record
+    was_primary = resume.is_primary
+    u_id = resume.user_id
+    db.delete(resume)
+
+    if was_primary:
+        next_pri = db.query(ResumeModel).filter(
+            ResumeModel.user_id == u_id,
+            ResumeModel.id != resume.id
+        ).order_by(ResumeModel.updated_at.desc()).first()
+        if next_pri:
+            next_pri.is_primary = True
+
+    db.commit()
+
+    # 3. Remove physical files strictly AFTER database commit succeeds
+    for file_path in files_to_remove:
+        try:
+            if os.path.exists(file_path):
+                os.remove(file_path)
+        except Exception as e:
+            logging.getLogger("resii.resumes").warning(
+                f"Failed to remove physical file '{file_path}' after resume deletion: {e}"
             )
 
-        # 1. Clean up associated managed files on disk and in database
-        mf_query = db.query(ManagedFileModel).filter(ManagedFileModel.resume_id == resume_record.id)
-        if user.role != "admin":
-            mf_query = mf_query.filter(ManagedFileModel.user_id == user.id)
-        managed_files = mf_query.all()
-
-        for mf in managed_files:
-            try:
-                storage_manager.delete_file(db, user.id, mf.id)
-            except Exception:
-                pass
-
-        # 2. Delete the resume model record
-        was_primary = resume.is_primary
-        u_id = resume.user_id
-        db.delete(resume)
-        db.commit()
-
-        if was_primary:
-            next_pri = db.query(ResumeModel).filter(
-                ResumeModel.user_id == u_id
-            ).order_by(ResumeModel.updated_at.desc()).first()
-            if next_pri:
-                next_pri.is_primary = True
-                db.commit()
-
+    from api.constants import STATUS_DELETED, MESSAGE_RESUME_DELETED
     return {
-        "status": "deleted",
+        "status": STATUS_DELETED,
         "id": resume_record.id,
-        "message": "Resume deleted successfully."
+        "message": MESSAGE_RESUME_DELETED
     }
 
 @router.post("/{resume_id}/google-docs")

@@ -59,7 +59,7 @@ export const LoginPage: React.FC = () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ email: email.trim().toLowerCase(), password: password || 'demo123' })
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password: password })
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));

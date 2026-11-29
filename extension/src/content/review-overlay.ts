@@ -706,8 +706,8 @@ export class ReviewOverlay {
       hostname = new URL(this.currentUrl || window.location.href).hostname;
     } catch (_) {}
 
-    const candidateName = this.cachedState?.profile?.name || this.cachedState?.user?.name || 'Sumed Chalakh';
-    const candidateEmail = this.cachedState?.profile?.email || this.cachedState?.user?.email || 'sumedchalakh528@gmail.com';
+    const candidateName = this.cachedState?.profile?.name || this.cachedState?.user?.name || 'Candidate';
+    const candidateEmail = this.cachedState?.profile?.email || this.cachedState?.user?.email || '';
     const isConnected = !!this.cachedState?.isConnected;
     const candidateInitial = candidateName.charAt(0).toUpperCase();
 

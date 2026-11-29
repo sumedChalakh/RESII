@@ -71,8 +71,8 @@ def render_authentic_resume_pdf(doc_tree: Dict[str, Any]) -> bytes:
         current_y += title_size + 2.5
 
     # 3. Contact Line
-    phone = header.get("phone", "+91 8329935523").strip()
-    email = header.get("email", "sumedchalakh528@gmail.com").strip()
+    phone = header.get("phone", "+1 (555) 019-2834").strip()
+    email = header.get("email", "candidate@example.com").strip()
     contact_parts = []
     if phone: contact_parts.append(phone)
     if email: contact_parts.append(email)

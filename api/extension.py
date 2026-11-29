@@ -97,35 +97,15 @@ def generate_extension_pairing_code(user: UserSession = Depends(get_current_user
 
 
 @router.api_route("/quick-pair", methods=["GET", "POST"])
-def quick_pair_extension(request: Request, user: Optional[UserSession] = Depends(get_current_user)):
+def quick_pair_extension(request: Request, user: UserSession = Depends(get_current_user_required)):
     """
-    1-Click pairing for browser extension connecting to local RESII session.
-    Automatically pairs the authentic candidate account (Sumed Chalakh).
+    1-Click pairing for browser extension connecting to active authenticated user session.
+    Requires an authenticated user session; unauthenticated access is strictly forbidden.
     """
     now = time.time()
-    user_id = None
-    user_name = ""
-    user_email = ""
-
-    if user and user.id:
-        user_id = user.id
-        user_name = user.name
-        user_email = user.email
-    else:
-        with SessionLocal() as db:
-            candidate = db.query(UserModel).filter(UserModel.email == "sumedchalakh528@gmail.com").first()
-            if not candidate:
-                candidate = db.query(UserModel).filter(UserModel.id != "usr_demo_101").order_by(UserModel.created_at.desc()).first()
-            if candidate:
-                user_id = candidate.id
-                user_name = candidate.name
-                user_email = candidate.email
-
-    if not user_id:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="No candidate account found to pair. Please register or generate a pairing code in RESII."
-        )
+    user_id = user.id
+    user_name = user.name
+    user_email = user.email
 
     raw_token = f"rezifi_ext_{secrets.token_urlsafe(32)}"
     token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
@@ -212,42 +192,31 @@ def pair_extension(req: ExtensionPairRequest, request: Request):
     if req.pairing_code:
         code_input = req.pairing_code.strip().upper()
 
-        # Development/Test demo shortcut
-        if code_input in ("DEMO", "RESII-DEMO-2026"):
-            if settings.ENVIRONMENT == "production":
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Demo pairing code is prohibited in production deployment."
+        # Single-use database pairing code with SHA-256 verification and atomic consumption
+        target_hash = hashlib.sha256(code_input.encode("utf-8")).hexdigest()
+        with SessionLocal() as db:
+            stmt = (
+                update(ExtensionPairingCodeModel)
+                .where(
+                    ExtensionPairingCodeModel.code_hash == target_hash,
+                    ExtensionPairingCodeModel.consumed == False,
+                    ExtensionPairingCodeModel.expires_at > now
                 )
-            user_id = "usr_demo_101"
-            user_email = "demo@resii.com"
-            user_name = "Alex Rivera"
-        else:
-            # Single-use database pairing code with SHA-256 verification and atomic consumption
-            target_hash = hashlib.sha256(code_input.encode("utf-8")).hexdigest()
-            with SessionLocal() as db:
-                stmt = (
-                    update(ExtensionPairingCodeModel)
-                    .where(
-                        ExtensionPairingCodeModel.code_hash == target_hash,
-                        ExtensionPairingCodeModel.consumed == False,
-                        ExtensionPairingCodeModel.expires_at > now
-                    )
-                    .values(consumed=True)
-                )
-                res = db.execute(stmt)
-                db.commit()
+                .values(consumed=True)
+            )
+            res = db.execute(stmt)
+            db.commit()
 
-                if res.rowcount == 1:
-                    p_entry = db.query(ExtensionPairingCodeModel).filter(
-                        ExtensionPairingCodeModel.code_hash == target_hash
-                    ).first()
-                    if p_entry:
-                        user = db.query(UserModel).filter(UserModel.id == p_entry.user_id).first()
-                        if user:
-                            user_id = user.id
-                            user_email = user.email
-                            user_name = user.name
+            if res.rowcount == 1:
+                p_entry = db.query(ExtensionPairingCodeModel).filter(
+                    ExtensionPairingCodeModel.code_hash == target_hash
+                ).first()
+                if p_entry:
+                    user = db.query(UserModel).filter(UserModel.id == p_entry.user_id).first()
+                    if user:
+                        user_id = user.id
+                        user_email = user.email
+                        user_name = user.name
 
     # Mode 2: Email and password authentication
     elif req.email and req.password:

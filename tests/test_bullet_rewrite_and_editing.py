@@ -14,9 +14,9 @@ def test_client():
 
 def test_ai_rewrite_bullet_endpoint(test_client):
     user_data = {
-        'id': 'usr_486f8383c717',
-        'email': 'sumedchalakh528@gmail.com',
-        'name': 'Sumed Chalakh',
+        'id': 'usr_test_candidate_1',
+        'email': 'candidate@example.com',
+        'name': 'Test Candidate',
         'created_at': '2026-11-21T00:00:00Z'
     }
     session_id = 'test-session-bullet-rewrite'
@@ -48,9 +48,9 @@ def test_ai_rewrite_bullet_endpoint(test_client):
 
 def test_resume_document_update_and_preservation(test_client):
     user_data = {
-        'id': 'usr_486f8383c717',
-        'email': 'sumedchalakh528@gmail.com',
-        'name': 'Sumed Chalakh',
+        'id': 'usr_test_candidate_1',
+        'email': 'candidate@example.com',
+        'name': 'Test Candidate',
         'created_at': '2026-11-21T00:00:00Z'
     }
     session_id = 'test-session-resume-edit'

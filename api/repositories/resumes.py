@@ -63,9 +63,13 @@ def create_resume(db: Session, data: Dict[str, Any]) -> ResumeModel:
     active_template = data.get("active_template") or data.get("template") or "classic_spruce"
     document = data.get("document") if "document" in data else data.get("document_tree", {})
 
+    user_id = data.get("user_id")
+    if not user_id:
+        raise ValueError("user_id is required to create a resume record")
+
     record = ResumeModel(
         id=data["id"],
-        user_id=data.get("user_id", "usr_demo_101"),
+        user_id=user_id,
         title=title,
         version=data.get("version", 1),
         is_primary=data.get("is_primary", False),
