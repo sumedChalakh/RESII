@@ -29,15 +29,15 @@ from api.schemas import UserSession, AuthResponse
 router = APIRouter(prefix="/api/v3/auth/google", tags=["Google OAuth"])
 alias_router = APIRouter(prefix="/api/auth/google", tags=["Google OAuth"])
 
-# Thread-safe in-memory store for active OAuth states (10-minute TTL)
+# Thread-safe in-memory store for active OAuth states
 _oauth_states_lock = threading.Lock()
 _oauth_states: Dict[str, Dict[str, Any]] = {}
-STATE_TTL_SECONDS = 600  # 10 minutes
 
 
 def _purge_expired_states():
     now = time.time()
-    expired = [s for s, data in _oauth_states.items() if now - data.get("created_at", 0) > STATE_TTL_SECONDS]
+    ttl = float(settings.session.OAUTH_STATE_TTL_SECONDS)
+    expired = [s for s, data in _oauth_states.items() if now - data.get("created_at", 0) > ttl]
     for s in expired:
         _oauth_states.pop(s, None)
 
@@ -130,7 +130,7 @@ def initiate_google_oauth(
             httponly=True,
             secure=settings.COOKIE_SECURE,
             samesite="lax",
-            max_age=STATE_TTL_SECONDS,
+            max_age=settings.session.OAUTH_STATE_TTL_SECONDS,
             path="/"
         )
         return json_resp
@@ -142,7 +142,7 @@ def initiate_google_oauth(
         httponly=True,
         secure=settings.COOKIE_SECURE,
         samesite="lax",
-        max_age=STATE_TTL_SECONDS,
+        max_age=settings.session.OAUTH_STATE_TTL_SECONDS,
         path="/"
     )
     return redirect_resp
@@ -215,7 +215,7 @@ async def google_oauth_callback(
     }
 
     try:
-        async with httpx.AsyncClient(timeout=15.0) as client:
+        async with httpx.AsyncClient(timeout=settings.urls.OAUTH_HTTP_TIMEOUT_SECONDS) as client:
             token_resp = await client.post(
                 token_url,
                 data=token_payload,
@@ -250,7 +250,7 @@ async def google_oauth_callback(
             raw_id_token,
             google_requests.Request(),
             audience=client_id,
-            clock_skew_in_seconds=10
+            clock_skew_in_seconds=settings.urls.GOOGLE_ID_TOKEN_CLOCK_SKEW_SECONDS
         )
     except Exception as e:
         raise HTTPException(
@@ -388,17 +388,25 @@ async def google_oauth_callback(
                 )
                 db.add(prefs)
 
-                # Initialize season & billing with genuine free-tier defaults
+                # Initialize season & billing from DB-backed business tables
+                from api.repositories.business_data import get_active_season_rule, get_plan
+                s_rule = get_active_season_rule(db)
+                free_plan = get_plan(db, "free") or {"id": "free", "features": [], "quotas": {}}
                 season = UserSeasonModel(
                     user_id=user_id,
                     season_data={
-                        "season_number": 3,
-                        "title": "Season 3: The Offer Hunt",
+                        "season_number": s_rule["season_number"],
+                        "title": s_rule["title"],
                         "current_level": 1,
                         "current_xp": 0,
-                        "xp_to_next_level": 400,
+                        "xp_to_next_level": s_rule["level_xp_divisor"],
                         "streak_days": 0,
-                        "weekly_goal": {"target_applications": 10, "completed_applications": 0, "target_tailored_resumes": 4, "completed_tailored_resumes": 0},
+                        "weekly_goal": {
+                            "target_applications": s_rule["default_target_applications"],
+                            "completed_applications": 0,
+                            "target_tailored_resumes": s_rule["default_target_tailored_resumes"],
+                            "completed_tailored_resumes": 0,
+                        },
                         "badges": []
                     }
                 )
@@ -406,19 +414,10 @@ async def google_oauth_callback(
 
                 billing = UserBillingModel(
                     user_id=user_id,
-                    tier="free",
+                    tier=free_plan["id"],
                     status="active",
-                    features=[
-                        "1 Primary Resume",
-                        "Unlimited ATS Score Checks",
-                        "Basic Template Access",
-                        "Job Feed Search"
-                    ],
-                    quotas={
-                        "tailoring_runs_remaining": 3,
-                        "auto_applies_used_this_week": 0,
-                        "auto_applies_limit": 5
-                    }
+                    features=list(free_plan["features"]),
+                    quotas=dict(free_plan["quotas"]),
                 )
                 db.add(billing)
 

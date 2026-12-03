@@ -13,6 +13,7 @@ from api.models import (
     TailorReviewModel,
     UserModel
 )
+from api.repositories.business_data import get_active_season_rule, get_badge_definitions
 
 router = APIRouter(prefix="/api/season", tags=["Season Gamification"])
 
@@ -22,17 +23,21 @@ class GoalUpdateRequest(BaseModel):
 
 def _compute_activity_based_season(db, user_id: str) -> Dict[str, Any]:
     """
-    Derives gamification level, XP, milestones, and badges strictly from verifiable database activity.
-    Zero fabricated statistics or invented leaderboard positions.
+    Derives gamification level, XP, milestones, and badges strictly from verifiable
+    database activity and DB-backed season_rules / badge_definitions tables.
+    Zero hardcoded weights or invented leaderboard positions.
     """
+    rule = get_active_season_rule(db)
+    badge_defs = get_badge_definitions(db)
+
     # 1. Fetch user custom goals if set
-    target_apps = 10
-    target_tailored = 4
+    target_apps = rule["default_target_applications"]
+    target_tailored = rule["default_target_tailored_resumes"]
     record = db.query(UserSeasonModel).filter(UserSeasonModel.user_id == user_id).first()
     if record and isinstance(record.season_data, dict):
         saved_goal = record.season_data.get("weekly_goal", {})
-        target_apps = saved_goal.get("target_applications", 10)
-        target_tailored = saved_goal.get("target_tailored_resumes", 4)
+        target_apps = saved_goal.get("target_applications", target_apps)
+        target_tailored = saved_goal.get("target_tailored_resumes", target_tailored)
 
     # 2. Count real user applications and stage advances
     apps = db.query(JobApplicationModel).filter(JobApplicationModel.user_id == user_id).all()
@@ -51,75 +56,49 @@ def _compute_activity_based_season(db, user_id: str) -> Dict[str, Any]:
     weekly_tailored_count = sum(1 for r in resumes if not r.is_primary and (r.created_at or "") >= seven_days_ago)
     max_ats_score = max([r.ats_score for r in resumes], default=0)
 
-    # 5. Calculate genuine XP
-    # Base activities:
-    # - Application logged: 50 XP
-    # - Interview stage: 150 XP
-    # - Offer stage: 500 XP
-    # - Tailored resume version: 100 XP
-    # - Resume upload / creation: 50 XP
+    # 5. Calculate genuine XP from DB season_rules
     xp = (
-        (total_apps_count * 50) +
-        (interviews_count * 150) +
-        (offers_count * 500) +
-        (tailored_resumes_count * 100) +
-        (total_resumes_count * 50)
+        (total_apps_count * rule["xp_per_application"]) +
+        (interviews_count * rule["xp_per_interview"]) +
+        (offers_count * rule["xp_per_offer"]) +
+        (tailored_resumes_count * rule["xp_per_tailored_resume"]) +
+        (total_resumes_count * rule["xp_per_resume"])
     )
 
-    # Level calculation: 1 level per 400 XP
-    level = max(1, 1 + (xp // 400))
-    next_level_xp = level * 400
+    divisor = max(1, int(rule["level_xp_divisor"]))
+    level = max(1, 1 + (xp // divisor))
+    next_level_xp = level * divisor
 
-    tier_names = ["Bronze", "Silver", "Gold", "Platinum", "Diamond"]
+    tier_names = rule["tier_names"] or ["Bronze"]
     tier_idx = min(len(tier_names) - 1, (level - 1) // 2)
     tier = tier_names[tier_idx]
 
+    metrics_map = {
+        "max_ats_score": max_ats_score,
+        "interviews_count": interviews_count,
+        "tailored_resumes_count": tailored_resumes_count,
+        "total_apps_count": total_apps_count,
+        "offers_count": offers_count,
+    }
     badges = [
         {
-            "id": "b_ats_perfection",
-            "name": "ATS Perfectionist",
-            "description": "Achieved a 95%+ ATS parse score on a candidate resume.",
-            "unlocked": max_ats_score >= 95,
-            "icon": "Target"
-        },
-        {
-            "id": "b_interview_unlocked",
-            "name": "First Round Champion",
-            "description": "Advanced an application to the Technical Interview stage.",
-            "unlocked": interviews_count >= 1,
-            "icon": "Sparkles"
-        },
-        {
-            "id": "b_tailor_pro",
-            "name": "Keyword Sorcerer",
-            "description": "Created tailored resumes for specific job descriptions.",
-            "unlocked": tailored_resumes_count >= 2,
-            "icon": "Zap"
-        },
-        {
-            "id": "b_streak_master",
-            "name": "Consistency Titan",
-            "description": "Logged 5 or more active job applications.",
-            "unlocked": total_apps_count >= 5,
-            "icon": "Flame"
-        },
-        {
-            "id": "b_offer_titan",
-            "name": "Signed & Delivered",
-            "description": "Logged an accepted job offer in Kanban.",
-            "unlocked": offers_count >= 1,
-            "icon": "Trophy"
+            "id": b["id"],
+            "name": b["name"],
+            "description": b["description"],
+            "unlocked": metrics_map.get(b["criteria_metric"], 0) >= b["criteria_threshold"],
+            "icon": b["icon"],
         }
+        for b in badge_defs
     ]
 
     season_payload = {
-        "season_number": 3,
-        "title": "Season 3: The Offer Hunt",
+        "season_number": rule["season_number"],
+        "title": rule["title"],
         "current_level": level,
         "current_xp": xp,
         "xp_to_next_level": next_level_xp,
         "tier": tier,
-        "streak_days": min(14, total_apps_count + tailored_resumes_count),
+        "streak_days": min(rule["max_streak_days"], total_apps_count + tailored_resumes_count),
         "weekly_goal": {
             "target_applications": target_apps,
             "completed_applications": weekly_apps_count,

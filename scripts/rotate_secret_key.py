@@ -7,28 +7,45 @@ Defaults to DRY-RUN mode. Pass --apply to persist changes.
 """
 
 import sys
+import base64
 import argparse
 from typing import Optional
 from api.db import SessionLocal
 from api.models import AIProviderSettingModel
-from api.crypto import decrypt_credential, encrypt_credential, mask_credential, DecryptionError
+from api.crypto import decrypt_credential, encrypt_credential, mask_credential, DecryptionError, _derive_fernet_key
 from api.config import settings
 
 
-def rotate_credential_keys(old_key: str, new_key: str, apply_changes: bool = False):
+def derive_legacy_key(secret_key: str) -> str:
+    """Reproduces pre-audit v1 fallback key derived from SECRET_KEY."""
+    return _derive_fernet_key(f"{secret_key}:resii_credential_aes256_enc_v1").decode("utf-8")
+
+
+def rotate_credential_keys(
+    old_key: Optional[str] = None,
+    new_key: str = "",
+    apply_changes: bool = False,
+    old_secret: Optional[str] = None,
+):
     print("=" * 60)
     print("REZIFI CREDENTIAL ENCRYPTION KEY ROTATION UTILITY")
     print("=" * 60)
     mode_str = "APPLY (CHANGES WILL BE COMMITTED)" if apply_changes else "DRY-RUN (NO CHANGES APPLIED)"
     print(f"Mode: {mode_str}\n")
 
-    if not old_key or len(old_key) < 16:
-        raise ValueError("old-key must be provided and have minimum length 16.")
+    resolved_old_key = old_key
+    if not resolved_old_key and old_secret:
+        resolved_old_key = derive_legacy_key(old_secret)
+
+    if not resolved_old_key or len(resolved_old_key) < 16:
+        raise ValueError("old-key (or --old-secret) must be provided and have minimum length 16.")
     if not new_key or len(new_key) < 16:
         raise ValueError("new-key must be provided and have minimum length 16.")
-    if old_key == new_key:
+    if resolved_old_key == new_key:
         print("[NOOP] Old key and new key are identical. Nothing to rotate.")
         return {"rotated_count": 0, "dry_run": not apply_changes}
+
+    old_key = resolved_old_key
 
     with SessionLocal() as db:
         records = db.query(AIProviderSettingModel).all()
@@ -87,11 +104,12 @@ def rotate_credential_keys(old_key: str, new_key: str, apply_changes: bool = Fal
 def main():
     parser = argparse.ArgumentParser(description="Rotate CREDENTIAL_ENCRYPTION_KEY across stored credentials.")
     parser.add_argument("--old-key", default=getattr(settings, "CREDENTIAL_ENCRYPTION_KEY", None), help="Current encryption key.")
+    parser.add_argument("--old-secret", default=None, help="Legacy SECRET_KEY when rotating credentials encrypted by legacy dev fallback.")
     parser.add_argument("--new-key", required=True, help="New encryption key to migrate to.")
     parser.add_argument("--apply", action="store_true", help="Execute and commit the re-encryption (default dry-run).")
     args = parser.parse_args()
 
-    rotate_credential_keys(old_key=args.old_key, new_key=args.new_key, apply_changes=args.apply)
+    rotate_credential_keys(old_key=None if args.old_secret else args.old_key, new_key=args.new_key, apply_changes=args.apply, old_secret=args.old_secret)
 
 
 if __name__ == "__main__":

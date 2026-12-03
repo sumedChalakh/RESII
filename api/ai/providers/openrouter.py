@@ -32,11 +32,11 @@ class OpenRouterProvider(BaseLLMProvider):
         backup_api_key: Optional[str] = None,
         model: Optional[str] = None,
         base_url: Optional[str] = None,
-        timeout_seconds: float = 30.0
+        timeout_seconds: Optional[float] = None
     ):
-        super().__init__(name="openrouter", timeout_seconds=timeout_seconds)
-        self.api_key = api_key if api_key is not None else (settings.OPENROUTER_API_KEY or os.getenv("OPENROUTER_API_KEY"))
-        self.backup_api_key = backup_api_key if backup_api_key is not None else (settings.OPENROUTER_API_KEY_BACKUP or os.getenv("OPENROUTER_API_KEY_BACKUP"))
+        super().__init__(name="openrouter", timeout_seconds=timeout_seconds or settings.ai.LLM_TIMEOUT_SECONDS)
+        self.api_key = api_key if api_key is not None else settings.ai.OPENROUTER_API_KEY
+        self.backup_api_key = backup_api_key if backup_api_key is not None else settings.ai.OPENROUTER_API_KEY_BACKUP
         self.model = model or settings.OPENROUTER_MODEL
         raw_url = base_url or settings.OPENROUTER_BASE_URL
         self.base_url = raw_url.rstrip("/")
@@ -68,7 +68,7 @@ class OpenRouterProvider(BaseLLMProvider):
 
         start = time.time()
         try:
-            with httpx.Client(timeout=5.0) as client:
+            with httpx.Client(timeout=settings.ai.LLM_HEALTH_TIMEOUT_SECONDS) as client:
                 res = client.get(f"{self.base_url}/models", headers=self._get_headers())
                 latency = round((time.time() - start) * 1000, 2)
 
@@ -124,7 +124,7 @@ class OpenRouterProvider(BaseLLMProvider):
 
     def list_models(self) -> List[str]:
         health = self.health()
-        return health.models or [self.model or "deepseek/deepseek-r1:free"]
+        return health.models or [self.model or settings.OPENROUTER_MODEL]
 
     def generate(
         self,
@@ -140,7 +140,7 @@ class OpenRouterProvider(BaseLLMProvider):
         if not self.api_key:
             raise ProviderAuthenticationError("OPENROUTER_API_KEY is not configured.")
 
-        target_model = self.model or "deepseek/deepseek-r1:free"
+        target_model = self.model or settings.OPENROUTER_MODEL
         messages = []
         if system_prompt:
             messages.append({"role": "system", "content": system_prompt})

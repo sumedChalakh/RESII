@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Sparkles, ArrowRight, ShieldCheck, CheckCircle2, Zap, Layers, FileText } from 'lucide-react';
 
 export default function HomePage() {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:5173';
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || '/';
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>

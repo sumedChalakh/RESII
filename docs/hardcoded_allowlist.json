@@ -1,5130 +1,975 @@
 [
   {
-    "file": ".env.example",
-    "line": 31,
-    "value": "0.0.0.0",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": ".env.example",
-    "line": 33,
-    "value": "http://localhost:8100",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": ".env.example",
-    "line": 33,
-    "value": ":8100",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": ".env.example",
-    "line": 34,
-    "value": "http://localhost:5173",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": ".env.example",
-    "line": 34,
-    "value": ":5173",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": ".env.example",
-    "line": 35,
-    "value": "http://localhost:3000",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": ".env.example",
-    "line": 35,
-    "value": ":3000",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": ".env.example",
-    "line": 39,
-    "value": "127.0.0.1",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": ".env.example",
-    "line": 39,
-    "value": "localhost",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": ".env.example",
-    "line": 80,
-    "value": "http://127.0.0.1:8000/v1",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": ".env.example",
-    "line": 80,
-    "value": ":8000",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": ".env.example",
-    "line": 83,
-    "value": "http://127.0.0.1:11434",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": ".env.example",
-    "line": 83,
-    "value": ":11434",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": ".env.example",
-    "line": 88,
-    "value": "deepseek/deepseek-r1:free",
-    "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": ".env.example",
-    "line": 89,
-    "value": "https://openrouter.ai/api/v1",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": ".env.example",
-    "line": 107,
-    "value": "http://localhost:8100/api/v3/auth/google/callback",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": ".env.example",
-    "line": 107,
-    "value": ":8100",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "docker-compose.yml",
-    "line": 11,
-    "value": ":8100",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "docker-compose.yml",
-    "line": 14,
-    "value": "0.0.0.0",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "docker-compose.yml",
-    "line": 31,
-    "value": "http://localhost:8100/api/health",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "docker-compose.yml",
-    "line": 31,
-    "value": ":8100",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "docker-compose.yml",
-    "line": 43,
-    "value": ":5173",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "docker-compose.yml",
-    "line": 46,
-    "value": "0.0.0.0",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
     "file": "api/account.py",
     "line": 242,
-    "value": "https://accounts.google.com/o/oauth2/v2/auth?client_id=",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://accounts.google.com/o/oauth2/v2/auth?client_id=",
+    "justification": "External Google OAuth 2.0 / Google Docs standard protocol URL."
   },
   {
     "file": "api/account.py",
     "line": 244,
+    "category": "URL_OR_HOST",
     "value": "&response_type=code&scope=https://www.googleapis.com/auth/drive.file&access_type=offline&prompt=consent",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/auth.py",
-    "line": 43,
-    "value": "resii_csrf",
-    "category": "COOKIE_OR_HEADER",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/auth.py",
-    "line": 158,
-    "value": "resii_csrf",
-    "category": "COOKIE_OR_HEADER",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/auth.py",
-    "line": 191,
-    "value": 5,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/auth.py",
-    "line": 191,
-    "value": 60,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/auth.py",
-    "line": 326,
-    "value": 5,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/auth.py",
-    "line": 326,
-    "value": 60,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/auth.py",
-    "line": 381,
-    "value": 10,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/auth.py",
-    "line": 381,
-    "value": 60,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/auth.py",
-    "line": 414,
-    "value": "resii_csrf",
-    "category": "COOKIE_OR_HEADER",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/auth.py",
-    "line": 418,
-    "value": 7,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/auth.py",
-    "line": 418,
-    "value": 86400,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/auto_apply.py",
-    "line": 40,
-    "value": 120000,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/auto_apply.py",
-    "line": 42,
-    "value": 85,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/auto_apply.py",
-    "line": 43,
-    "value": 5,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/billing.py",
-    "line": 211,
-    "value": 50,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 21,
-    "value": "resii_super_secret_development_session_key_2026",
-    "category": "EMAIL_OR_CREDENTIAL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 32,
-    "value": "127.0.0.1,::1,localhost",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 39,
-    "value": "support@rezifi.com",
-    "category": "EMAIL_OR_CREDENTIAL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 46,
-    "value": "resii_session",
-    "category": "COOKIE_OR_HEADER",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 47,
-    "value": "resii_csrf",
-    "category": "COOKIE_OR_HEADER",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 51,
-    "value": "usr_demo_101",
-    "category": "EMAIL_OR_CREDENTIAL",
-    "classification": "DEMO/SEED",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 52,
-    "value": "demo@resii.com",
-    "category": "EMAIL_OR_CREDENTIAL",
-    "classification": "DEMO/SEED",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 54,
-    "value": 32,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 58,
-    "value": 60,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 58,
-    "value": 60,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 58,
-    "value": 24,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 58,
-    "value": 7,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 59,
-    "value": 60,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 59,
-    "value": 60,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 59,
-    "value": 24,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 60,
-    "value": 60,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 60,
-    "value": 60,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 60,
-    "value": 24,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 60,
-    "value": 7,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 61,
-    "value": 60,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 61,
-    "value": 60,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 61,
-    "value": 24,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 85,
-    "value": 10,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 85,
-    "value": 1024,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 85,
-    "value": 1024,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 86,
-    "value": 52428800,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 87,
-    "value": 100.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 94,
-    "value": "0.0.0.0",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 96,
-    "value": "http://localhost:8100",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 97,
-    "value": "http://localhost:5173",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 98,
-    "value": "http://localhost:3000",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 108,
-    "value": "openrouter/free",
-    "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 109,
-    "value": "https://openrouter.ai/api/v1",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 112,
-    "value": "http://127.0.0.1:8000/v1",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 113,
-    "value": "http://127.0.0.1:11434",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 146,
-    "value": "http://localhost:8100/api/v3/auth/google/callback",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 434,
-    "value": "localhost",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 436,
-    "value": "Production deployment cannot use localhost as BRAND_DOMAIN.",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 440,
-    "value": "gemini-1.5-",
-    "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/config.py",
-    "line": 440,
-    "value": "openrouter/free",
-    "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "justification": "External Google OAuth 2.0 / Google Docs standard protocol URL."
   },
   {
     "file": "api/database.py",
     "line": 276,
-    "value": 10,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 144,
-    "value": 92,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 170,
-    "value": 94,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 191,
-    "value": "https://alexrivera.dev",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 193,
-    "value": "alex.rivera.work@gmail.com",
-    "category": "EMAIL_OR_CREDENTIAL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 222,
-    "value": "https://linkedin.com/in/alex-rivera-dev",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 223,
-    "value": "https://github.com/alexrivera-tech",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 224,
-    "value": "https://alexrivera.dev",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 236,
-    "value": 170000,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 238,
-    "value": 85,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 239,
-    "value": 10,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 252,
-    "value": 18,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 254,
-    "value": 1420,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 255,
-    "value": 2000,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 256,
-    "value": 12,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 374,
-    "value": "https://www.inmobi.com/company/careers",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 377,
-    "value": "https://inmobi.com",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 383,
-    "value": "https://stripe.com/jobs",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 386,
-    "value": "https://stripe.com",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 392,
-    "value": "https://www.datadoghq.com/careers",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 395,
-    "value": "https://datadoghq.com",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 401,
-    "value": "https://www.cloudflare.com/careers/jobs",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 404,
-    "value": "https://cloudflare.com",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 411,
-    "value": "https://www.meesho.io/jobs",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 414,
-    "value": "https://meesho.io",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 420,
-    "value": "https://www.freshworks.com/company/careers",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 423,
-    "value": "https://freshworks.com",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 429,
-    "value": "https://www.lifeatspotify.com/jobs",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 432,
-    "value": "https://spotify.com",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 439,
-    "value": "https://signoz.io/careers",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 442,
-    "value": "https://signoz.io",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 448,
-    "value": "https://openai.com/careers",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 451,
-    "value": "https://openai.com",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 457,
-    "value": "https://ramp.com/careers",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 460,
-    "value": "https://ramp.com",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 466,
-    "value": "https://www.ashbyhq.com/careers",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 469,
-    "value": "https://ashbyhq.com",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 475,
-    "value": "https://vapi.ai/careers",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 478,
-    "value": "https://vapi.ai",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/db.py",
-    "line": 504,
-    "value": 24,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/Dockerfile",
-    "line": 12,
-    "value": "0.0.0.0",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/docx_engine.py",
-    "line": 63,
-    "value": 20,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/docx_engine.py",
-    "line": 74,
-    "value": 11,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/docx_engine.py",
-    "line": 95,
-    "value": 9.5,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/docx_engine.py",
-    "line": 106,
-    "value": 11.5,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/docx_engine.py",
-    "line": 125,
-    "value": 10,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/docx_engine.py",
-    "line": 131,
-    "value": 10,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/docx_engine.py",
-    "line": 132,
-    "value": 50,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/docx_engine.py",
-    "line": 132,
-    "value": 50,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/docx_engine.py",
-    "line": 132,
-    "value": 50,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/docx_engine.py",
-    "line": 138,
-    "value": 9,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/docx_engine.py",
-    "line": 139,
-    "value": 100,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/docx_engine.py",
-    "line": 139,
-    "value": 100,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/docx_engine.py",
-    "line": 139,
-    "value": 100,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/docx_engine.py",
-    "line": 150,
-    "value": 9.5,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/extension.py",
-    "line": 68,
-    "value": 300.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/extension.py",
-    "line": 95,
-    "value": 300,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/extension.py",
-    "line": 112,
-    "value": 30.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/extension.py",
-    "line": 112,
-    "value": 86400.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/extension.py",
-    "line": 169,
-    "value": 5,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/extension.py",
-    "line": 169,
-    "value": 60,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/extension.py",
-    "line": 178,
-    "value": 10,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/extension.py",
-    "line": 178,
-    "value": 60,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/extension.py",
-    "line": 239,
-    "value": 30.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/extension.py",
-    "line": 239,
-    "value": 86400.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/extension.py",
-    "line": 342,
-    "value": 30.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/extension.py",
-    "line": 342,
-    "value": 86400.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/google_auth.py",
-    "line": 35,
-    "value": 600,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "10",
+    "justification": "Deterministic string/array slice, text heuristic length, or UI formatting invariant."
   },
   {
     "file": "api/google_auth.py",
     "line": 115,
-    "value": "https://accounts.google.com/o/oauth2/v2/auth?",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://accounts.google.com/o/oauth2/v2/auth?",
+    "justification": "External Google OAuth 2.0 / Google Docs standard protocol URL."
   },
   {
     "file": "api/google_auth.py",
     "line": 208,
-    "value": "https://oauth2.googleapis.com/token",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/google_auth.py",
-    "line": 218,
-    "value": 15.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/google_auth.py",
-    "line": 253,
-    "value": 10,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://oauth2.googleapis.com/token",
+    "justification": "External Google OAuth 2.0 / Google Docs standard protocol URL."
   },
   {
     "file": "api/google_auth.py",
     "line": 262,
-    "value": "https://accounts.google.com",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://accounts.google.com",
+    "justification": "External Google OAuth 2.0 / Google Docs standard protocol URL."
   },
   {
     "file": "api/ingestion.py",
     "line": 190,
-    "value": 50,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "50",
+    "justification": "Deterministic string/array slice, text heuristic length, or UI formatting invariant."
   },
   {
     "file": "api/ingestion.py",
     "line": 226,
-    "value": 6,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "6",
+    "justification": "Deterministic string/array slice, text heuristic length, or UI formatting invariant."
   },
   {
     "file": "api/ingestion.py",
     "line": 374,
-    "value": 60,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "60",
+    "justification": "Deterministic string/array slice, text heuristic length, or UI formatting invariant."
   },
   {
     "file": "api/in_place_tailor.py",
     "line": 28,
-    "value": 1.06,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "1.06",
+    "justification": "PDF span geometry tolerance / preview sample slice invariant."
   },
   {
     "file": "api/in_place_tailor.py",
     "line": 34,
-    "value": 15,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "15",
+    "justification": "PDF span geometry tolerance / preview sample slice invariant."
   },
   {
     "file": "api/jobs.py",
     "line": 175,
-    "value": 15,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "15",
+    "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/jobs.py",
     "line": 175,
-    "value": 100,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs.py",
-    "line": 288,
-    "value": 200,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs.py",
-    "line": 290,
-    "value": 100,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "100",
+    "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/jobs.py",
     "line": 411,
-    "value": 4,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "4",
+    "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/jobs.py",
     "line": 538,
-    "value": 3,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/layout_engine.py",
-    "line": 171,
-    "value": 14,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/layout_engine.py",
-    "line": 171,
-    "value": 6,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/layout_engine.py",
-    "line": 213,
-    "value": 85,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/layout_engine.py",
-    "line": 213,
-    "value": 3,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/layout_engine.py",
-    "line": 218,
-    "value": 70,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/main.py",
-    "line": 42,
-    "value": "http://localhost:8100",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/main.py",
-    "line": 43,
-    "value": "http://127.0.0.1:8100",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/main.py",
-    "line": 44,
-    "value": "http://localhost:5173",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/main.py",
-    "line": 45,
-    "value": "http://127.0.0.1:5173",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/main.py",
-    "line": 46,
-    "value": "http://localhost:3000",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/main.py",
-    "line": 47,
-    "value": "http://127.0.0.1:3000",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/main.py",
-    "line": 48,
-    "value": "https://app.resii.com",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/main.py",
-    "line": 49,
-    "value": "https://resii.com",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/models.py",
-    "line": 108,
-    "value": 70,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/models.py",
-    "line": 317,
-    "value": 92,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/models.py",
-    "line": 332,
-    "value": 120000,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/models.py",
-    "line": 334,
-    "value": 80,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/models.py",
-    "line": 335,
-    "value": 5,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/models.py",
-    "line": 445,
-    "value": 30.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/models.py",
-    "line": 491,
-    "value": 24,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/models.py",
-    "line": 521,
-    "value": 64,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/models.py",
-    "line": 529,
-    "value": 64,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/models.py",
-    "line": 532,
-    "value": 32,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "3",
+    "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/pdf_engine.py",
-    "line": 102,
-    "value": 15.0,
+    "line": 247,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 124,
-    "value": 18.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 128,
-    "value": 0.8,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 134,
-    "value": 3.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 138,
-    "value": 9.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 142,
-    "value": 0.8,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 148,
-    "value": 2.5,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 160,
-    "value": 9.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 164,
-    "value": 0.8,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 170,
-    "value": 8.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 180,
-    "value": 10.2,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 184,
-    "value": 0.8,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 190,
-    "value": 2.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 215,
-    "value": 9.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 220,
-    "value": 0.8,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 223,
-    "value": 0.8,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 224,
-    "value": 0.8,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 226,
-    "value": 0.8,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 228,
-    "value": 0.8,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 233,
-    "value": 0.8,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 235,
-    "value": 2.5,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 258,
-    "value": 8.5,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 264,
-    "value": 8.5,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 265,
-    "value": 8.5,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 266,
-    "value": 3.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 266,
-    "value": 8.5,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 268,
-    "value": 8.5,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/pdf_engine.py",
-    "line": 270,
-    "value": 8.5,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "3.0",
+    "justification": "Inline typography kerning gap (3.0 pt) after skills category colon."
   },
   {
     "file": "api/public.py",
-    "line": 20,
-    "value": 10,
+    "line": 23,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/public.py",
-    "line": 29,
-    "value": 10,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/public.py",
-    "line": 29,
-    "value": 60,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/public.py",
-    "line": 52,
-    "value": 100,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/public.py",
-    "line": 52,
-    "value": 6.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/public.py",
-    "line": 52,
-    "value": 100,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/public.py",
-    "line": 57,
-    "value": 75,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/public.py",
-    "line": 73,
-    "value": 80,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/public.py",
-    "line": 74,
-    "value": 80,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "2",
+    "justification": "Decimal precision argument to Python round(val, 2)."
   },
   {
     "file": "api/rate_limiter.py",
-    "line": 34,
-    "value": 300,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/rate_limiter.py",
-    "line": 39,
-    "value": 600,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/rate_limiter.py",
-    "line": 185,
+    "line": 186,
+    "category": "URL_OR_HOST",
     "value": "localhost",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "justification": "Standard RFC loopback hostname / IP fallback in IP normalizer when peer tuple is absent."
   },
   {
     "file": "api/rate_limiter.py",
-    "line": 206,
+    "line": 207,
+    "category": "URL_OR_HOST",
     "value": "127.0.0.1",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "justification": "Standard RFC loopback hostname / IP fallback in IP normalizer when peer tuple is absent."
   },
   {
     "file": "api/rate_limiter.py",
-    "line": 239,
-    "value": 60,
+    "line": 240,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "60",
+    "justification": "Default fallback window multiplier invariant (one minute in seconds) overridden by caller settings."
   },
   {
     "file": "api/resumes.py",
-    "line": 153,
-    "value": 70,
+    "line": 154,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "70",
+    "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/resumes.py",
-    "line": 276,
-    "value": 64,
+    "line": 277,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "64",
+    "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/resumes.py",
-    "line": 276,
-    "value": 1024,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/resumes.py",
-    "line": 286,
-    "value": 1024,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/resumes.py",
-    "line": 286,
-    "value": 1024,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/resumes.py",
-    "line": 490,
-    "value": 5,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/resumes.py",
-    "line": 495,
-    "value": 5,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/resumes.py",
-    "line": 648,
-    "value": 1024,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/resumes.py",
-    "line": 1020,
-    "value": "https://docs.google.com/document/d/resii_",
+    "line": 1025,
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://docs.google.com/document/d/resii_",
+    "justification": "External Google OAuth 2.0 / Google Docs standard protocol URL."
   },
   {
     "file": "api/season.py",
-    "line": 44,
-    "value": 7,
+    "line": 49,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "7",
+    "justification": "Deterministic string/array slice, text heuristic length, or UI formatting invariant."
   },
   {
     "file": "api/season.py",
-    "line": 62,
-    "value": 50,
+    "line": 73,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/season.py",
-    "line": 63,
-    "value": 150,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/season.py",
-    "line": 65,
-    "value": 100,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/season.py",
-    "line": 66,
-    "value": 50,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/season.py",
-    "line": 74,
-    "value": 2,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/season.py",
-    "line": 82,
-    "value": 95,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/season.py",
-    "line": 122,
-    "value": 14,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/security.py",
-    "line": 15,
-    "value": 50,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/security.py",
-    "line": 15,
-    "value": 1024,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/security.py",
-    "line": 15,
-    "value": 1024,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "2",
+    "justification": "Deterministic string/array slice, text heuristic length, or UI formatting invariant."
   },
   {
     "file": "api/security.py",
     "line": 16,
-    "value": 20,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/security.py",
-    "line": 16,
-    "value": 1024,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/security.py",
-    "line": 16,
-    "value": 1024,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "20",
+    "justification": "ZIP structural bomb defense invariants (max member count, single member bound, 100 KB skip floor)."
   },
   {
     "file": "api/security.py",
     "line": 17,
-    "value": 1000,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "1000",
+    "justification": "ZIP structural bomb defense invariants (max member count, single member bound, 100 KB skip floor)."
   },
   {
     "file": "api/security.py",
-    "line": 18,
-    "value": 100.0,
+    "line": 156,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/security.py",
-    "line": 150,
-    "value": 1024,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/security.py",
-    "line": 150,
-    "value": 1024,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/security.py",
-    "line": 150,
-    "value": 1024,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/security.py",
-    "line": 150,
-    "value": 1024,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/security.py",
-    "line": 157,
-    "value": 100,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/security.py",
-    "line": 174,
-    "value": 1024,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/security.py",
-    "line": 174,
-    "value": 1024,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/security.py",
-    "line": 174,
-    "value": 1024,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/security.py",
-    "line": 174,
-    "value": 1024,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "100",
+    "justification": "ZIP structural bomb defense invariants (max member count, single member bound, 100 KB skip floor)."
   },
   {
     "file": "api/tailor.py",
     "line": 267,
-    "value": 10,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "10",
+    "justification": "Deterministic string/array slice, text heuristic length, or UI formatting invariant."
   },
   {
     "file": "api/ai/cover_letter.py",
     "line": 69,
-    "value": 3,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "3",
+    "justification": "Deterministic string/array slice, text heuristic length, or UI formatting invariant."
   },
   {
     "file": "api/ai/cover_letter.py",
     "line": 75,
-    "value": 2,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "2",
+    "justification": "Deterministic string/array slice, text heuristic length, or UI formatting invariant."
   },
   {
     "file": "api/ai/fact_checker.py",
     "line": 51,
-    "value": 2,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/matcher.py",
-    "line": 103,
-    "value": 100,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/matcher.py",
-    "line": 106,
-    "value": 100,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/matcher.py",
-    "line": 110,
-    "value": 98,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/matcher.py",
-    "line": 110,
-    "value": 60,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/matcher.py",
-    "line": 110,
-    "value": 3,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/matcher.py",
-    "line": 114,
-    "value": 100,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/matcher.py",
-    "line": 116,
-    "value": 85,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/matcher.py",
-    "line": 117,
-    "value": 4,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/matcher.py",
-    "line": 118,
-    "value": 92,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/matcher.py",
-    "line": 120,
-    "value": 0.4,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/matcher.py",
-    "line": 120,
-    "value": 0.25,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/matcher.py",
-    "line": 120,
-    "value": 0.15,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/matcher.py",
-    "line": 120,
-    "value": 0.1,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/matcher.py",
-    "line": 120,
-    "value": 0.1,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/matcher.py",
-    "line": 121,
-    "value": 20,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/matcher.py",
-    "line": 121,
-    "value": 98,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "2",
+    "justification": "Deterministic string/array slice, text heuristic length, or UI formatting invariant."
   },
   {
     "file": "api/ai/schemas.py",
     "line": 21,
-    "value": 30.0,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "30.0",
+    "justification": "Pydantic field schema validation bounds (percentage 0..100 or provider timeout bounds)."
   },
   {
     "file": "api/ai/schemas.py",
     "line": 21,
-    "value": 120.0,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "120.0",
+    "justification": "Pydantic field schema validation bounds (percentage 0..100 or provider timeout bounds)."
   },
   {
     "file": "api/ai/schemas.py",
     "line": 79,
-    "value": 100,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/tailor_engine.py",
-    "line": 187,
-    "value": 100,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "100",
+    "justification": "Pydantic field schema validation bounds (percentage 0..100 or provider timeout bounds)."
   },
   {
     "file": "api/ai/providers/base.py",
-    "line": 70,
-    "value": 30.0,
+    "line": 91,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/base.py",
-    "line": 90,
-    "value": 2048,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/factory.py",
-    "line": 25,
-    "value": 30.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/factory.py",
-    "line": 29,
-    "value": "http://127.0.0.1:8000/v1",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/factory.py",
-    "line": 38,
-    "value": "http://127.0.0.1:11434",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/factory.py",
-    "line": 49,
-    "value": "gemini-1.5-flash",
-    "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/factory.py",
-    "line": 54,
-    "value": "https://api.openai.com/v1",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/factory.py",
-    "line": 59,
-    "value": "gpt-4o-mini",
-    "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "2048",
+    "justification": "Provider adapter fallback signature / external provider model identifier or response token default."
   },
   {
     "file": "api/ai/providers/freeflow.py",
-    "line": 28,
-    "value": "http://127.0.0.1:8000/v1",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/freeflow.py",
-    "line": 31,
-    "value": 30.0,
+    "line": 96,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/freeflow.py",
-    "line": 50,
-    "value": 3.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/freeflow.py",
-    "line": 95,
-    "value": 2048,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "2048",
+    "justification": "Provider adapter fallback signature / external provider model identifier or response token default."
   },
   {
     "file": "api/ai/providers/gemini.py",
-    "line": 25,
-    "value": "gemini-1.5-flash",
+    "line": 80,
     "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "gemini-2.5-pro",
+    "justification": "Provider adapter fallback signature / external provider model identifier or response token default."
   },
   {
     "file": "api/ai/providers/gemini.py",
-    "line": 26,
-    "value": 30.0,
+    "line": 82,
+    "category": "AI_MODEL",
+    "value": "gemini-2.5-pro",
+    "justification": "Provider adapter fallback signature / external provider model identifier or response token default."
+  },
+  {
+    "file": "api/ai/providers/gemini.py",
+    "line": 89,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/gemini.py",
-    "line": 81,
-    "value": "gemini-1.5-flash",
-    "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/gemini.py",
-    "line": 81,
-    "value": "gemini-1.5-pro",
-    "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/gemini.py",
-    "line": 83,
-    "value": "gemini-1.5-flash",
-    "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/gemini.py",
-    "line": 83,
-    "value": "gemini-1.5-pro",
-    "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/gemini.py",
-    "line": 90,
-    "value": 2048,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/huggingface.py",
-    "line": 34,
-    "value": 30.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/huggingface.py",
-    "line": 39,
-    "value": "meta-llama/Llama-3.2-3B-Instruct",
-    "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/huggingface.py",
-    "line": 40,
-    "value": "https://api-inference.huggingface.co/models",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/huggingface.py",
-    "line": 68,
-    "value": 5.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "2048",
+    "justification": "Provider adapter fallback signature / external provider model identifier or response token default."
   },
   {
     "file": "api/ai/providers/huggingface.py",
     "line": 70,
+    "category": "URL_OR_HOST",
     "value": "https://huggingface.co/api/models/",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "justification": "External Hugging Face Hub API URL for model health check."
   },
   {
     "file": "api/ai/providers/huggingface.py",
     "line": 130,
-    "value": 2048,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "2048",
+    "justification": "Provider adapter fallback signature / external provider model identifier or response token default."
   },
   {
     "file": "api/ai/providers/huggingface.py",
     "line": 158,
-    "value": 0.01,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/mock.py",
-    "line": 34,
-    "value": 30.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/mock.py",
-    "line": 63,
-    "value": 2048,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/mock.py",
-    "line": 177,
-    "value": 80,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/mock.py",
-    "line": 184,
-    "value": 100,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/mock.py",
-    "line": 184,
-    "value": 90,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/mock.py",
-    "line": 187,
-    "value": 100,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/mock.py",
-    "line": 187,
-    "value": 80,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/mock.py",
-    "line": 189,
-    "value": 98,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/mock.py",
-    "line": 189,
-    "value": 20,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/mock.py",
-    "line": 189,
-    "value": 0.5,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/mock.py",
-    "line": 189,
-    "value": 0.1,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/mock.py",
-    "line": 189,
-    "value": 35,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/mock.py",
-    "line": 196,
-    "value": 85,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "0.01",
+    "justification": "Provider adapter fallback signature / external provider model identifier or response token default."
   },
   {
     "file": "api/ai/providers/ollama.py",
-    "line": 27,
-    "value": "http://127.0.0.1:11434",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/ollama.py",
-    "line": 29,
-    "value": 30.0,
+    "line": 84,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/ollama.py",
-    "line": 38,
-    "value": 3.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/ollama.py",
-    "line": 83,
-    "value": 2048,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/ollama.py",
-    "line": 92,
-    "value": "llama3.2",
-    "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/openrouter.py",
-    "line": 35,
-    "value": 30.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/openrouter.py",
-    "line": 71,
-    "value": 5.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "2048",
+    "justification": "Provider adapter fallback signature / external provider model identifier or response token default."
   },
   {
     "file": "api/ai/providers/openrouter.py",
     "line": 78,
+    "category": "AI_MODEL",
     "value": "deepseek",
-    "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/openrouter.py",
-    "line": 127,
-    "value": "deepseek/deepseek-r1:free",
-    "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "justification": "Provider adapter fallback signature / external provider model identifier or response token default."
   },
   {
     "file": "api/ai/providers/openrouter.py",
     "line": 134,
-    "value": 2048,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/ai/providers/openrouter.py",
-    "line": 143,
-    "value": "deepseek/deepseek-r1:free",
-    "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "2048",
+    "justification": "Provider adapter fallback signature / external provider model identifier or response token default."
   },
   {
     "file": "api/jobs_engine/normalizer.py",
     "line": 14,
-    "value": "LlamaIndex",
     "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "LlamaIndex",
+    "justification": "String normalization regex/keyword match token or INR Lakh unit multiplier (100000)."
   },
   {
     "file": "api/jobs_engine/normalizer.py",
     "line": 167,
-    "value": 2,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "2",
+    "justification": "String normalization regex/keyword match token or INR Lakh unit multiplier (100000)."
   },
   {
     "file": "api/jobs_engine/normalizer.py",
     "line": 174,
-    "value": 2,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "2",
+    "justification": "String normalization regex/keyword match token or INR Lakh unit multiplier (100000)."
   },
   {
     "file": "api/jobs_engine/normalizer.py",
     "line": 182,
-    "value": 100000,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "100000",
+    "justification": "String normalization regex/keyword match token or INR Lakh unit multiplier (100000)."
   },
   {
     "file": "api/jobs_engine/normalizer.py",
     "line": 183,
-    "value": 100000,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "100000",
+    "justification": "String normalization regex/keyword match token or INR Lakh unit multiplier (100000)."
   },
   {
     "file": "api/jobs_engine/normalizer.py",
     "line": 183,
-    "value": 100000,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "100000",
+    "justification": "String normalization regex/keyword match token or INR Lakh unit multiplier (100000)."
   },
   {
     "file": "api/jobs_engine/normalizer.py",
     "line": 187,
-    "value": 1000,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "1000",
+    "justification": "String normalization regex/keyword match token or INR Lakh unit multiplier (100000)."
   },
   {
     "file": "api/jobs_engine/normalizer.py",
     "line": 187,
-    "value": 1000,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "1000",
+    "justification": "String normalization regex/keyword match token or INR Lakh unit multiplier (100000)."
   },
   {
     "file": "api/jobs_engine/registry.py",
-    "line": 81,
-    "value": "https://jobs.",
+    "line": 82,
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/registry.py",
-    "line": 87,
-    "value": 24,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://jobs.",
+    "justification": "Fallback external ATS hosted career URL format template."
   },
   {
     "file": "api/jobs_engine/scheduler.py",
-    "line": 101,
-    "value": 100,
+    "line": 198,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/scheduler.py",
-    "line": 113,
-    "value": 50,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/scheduler.py",
-    "line": 194,
-    "value": 60,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/scheduler.py",
-    "line": 194,
-    "value": 3600,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "60",
+    "justification": "Minimum scheduler sleep floor (60 seconds = 1 minute) to prevent busy-wait loop."
   },
   {
     "file": "api/jobs_engine/service.py",
-    "line": 304,
-    "value": 100,
+    "line": 314,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "100",
+    "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/jobs_engine/service.py",
-    "line": 436,
-    "value": 50,
+    "line": 446,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 661,
-    "value": 100,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 661,
-    "value": 75,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 661,
-    "value": 25,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 666,
-    "value": 5,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 666,
-    "value": 30,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 670,
-    "value": 5,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 670,
-    "value": 30,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 674,
-    "value": 70,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 674,
-    "value": 20,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 674,
-    "value": 70,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 714,
-    "value": 15,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 714,
-    "value": 3,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "50",
+    "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/jobs_engine/service.py",
     "line": 715,
-    "value": 100,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 715,
-    "value": 70,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 715,
-    "value": 15,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 732,
-    "value": 3,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 735,
-    "value": 45,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 737,
-    "value": 95,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 742,
-    "value": 40,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 744,
-    "value": 98,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 746,
-    "value": 75,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 749,
-    "value": 65,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 751,
-    "value": 95,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 753,
-    "value": 90,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 753,
-    "value": 60,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 758,
-    "value": 90,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 769,
-    "value": 100,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 772,
-    "value": 95,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 775,
-    "value": 65,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 782,
-    "value": 0.3,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 783,
-    "value": 0.4,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 784,
-    "value": 0.15,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 785,
-    "value": 0.05,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 786,
-    "value": 0.1,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 791,
-    "value": 80,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 795,
-    "value": 35,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "3",
+    "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/jobs_engine/service.py",
     "line": 797,
-    "value": 10,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "3",
+    "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/jobs_engine/service.py",
     "line": 797,
-    "value": 98,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "2",
+    "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/jobs_engine/service.py",
-    "line": 804,
-    "value": 50,
+    "line": 803,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "2",
+    "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/jobs_engine/service.py",
-    "line": 814,
-    "value": 3,
+    "line": 803,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 814,
-    "value": 2,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 820,
-    "value": 2,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/service.py",
-    "line": 820,
-    "value": 3,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "3",
+    "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/jobs_engine/connectors/adzuna.py",
     "line": 16,
-    "value": "https://api.adzuna.com/v1/api/jobs",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://api.adzuna.com/v1/api/jobs",
+    "justification": "Public external third-party ATS / job board API base URL."
   },
   {
     "file": "api/jobs_engine/connectors/adzuna.py",
     "line": 77,
-    "value": "https://www.adzuna.in/jobs/details/",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://www.adzuna.in/jobs/details/",
+    "justification": "Public external third-party ATS / job board API base URL."
   },
   {
     "file": "api/jobs_engine/connectors/arbeitnow.py",
     "line": 22,
-    "value": "https://www.arbeitnow.com/api/job-board-api",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://www.arbeitnow.com/api/job-board-api",
+    "justification": "Public external third-party ATS / job board API base URL."
   },
   {
     "file": "api/jobs_engine/connectors/arbeitnow.py",
     "line": 42,
-    "value": "https://www.arbeitnow.com/jobs/",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://www.arbeitnow.com/jobs/",
+    "justification": "Public external third-party ATS / job board API base URL."
   },
   {
     "file": "api/jobs_engine/connectors/base.py",
     "line": 56,
-    "value": 443,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "443",
+    "justification": "Standard IANA HTTP/HTTPS transport ports enforced by outbound SSRF guard."
   },
   {
     "file": "api/jobs_engine/connectors/base.py",
     "line": 56,
-    "value": 80,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/connectors/base.py",
-    "line": 88,
-    "value": 12.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/connectors/base.py",
-    "line": 88,
-    "value": 2,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/jobs_engine/connectors/base.py",
-    "line": 190,
-    "value": 8.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "80",
+    "justification": "Standard IANA HTTP/HTTPS transport ports enforced by outbound SSRF guard."
   },
   {
     "file": "api/jobs_engine/connectors/jobicy.py",
     "line": 21,
-    "value": "https://jobicy.com/api/v2/remote-jobs",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://jobicy.com/api/v2/remote-jobs",
+    "justification": "Public external third-party ATS / job board API base URL."
   },
   {
     "file": "api/jobs_engine/connectors/jobicy.py",
     "line": 28,
-    "value": 50,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "50",
+    "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/jobs_engine/connectors/jobicy.py",
     "line": 46,
-    "value": "https://jobicy.com/jobs/",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://jobicy.com/jobs/",
+    "justification": "Public external third-party ATS / job board API base URL."
   },
   {
     "file": "api/jobs_engine/connectors/lever.py",
     "line": 16,
-    "value": "https://api.lever.co/v0/postings",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://api.lever.co/v0/postings",
+    "justification": "Public external third-party ATS / job board API base URL."
   },
   {
     "file": "api/jobs_engine/connectors/remotive.py",
     "line": 21,
-    "value": "https://remotive.com/api/remote-jobs",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://remotive.com/api/remote-jobs",
+    "justification": "Public external third-party ATS / job board API base URL."
   },
   {
     "file": "api/jobs_engine/connectors/remotive.py",
     "line": 48,
-    "value": "https://remotive.com/remote-jobs/",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://remotive.com/remote-jobs/",
+    "justification": "Public external third-party ATS / job board API base URL."
   },
   {
     "file": "api/jobs_engine/connectors/smartrecruiters.py",
     "line": 20,
-    "value": "https://api.smartrecruiters.com/v1/companies",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://api.smartrecruiters.com/v1/companies",
+    "justification": "Public external third-party ATS / job board API base URL."
   },
   {
     "file": "api/jobs_engine/connectors/smartrecruiters.py",
     "line": 29,
-    "value": 100,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "100",
+    "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/jobs_engine/connectors/smartrecruiters.py",
     "line": 34,
-    "value": 3,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "3",
+    "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/jobs_engine/connectors/workable.py",
     "line": 27,
-    "value": "https://apply.workable.com/api/v1/widget/accounts",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://apply.workable.com/api/v1/widget/accounts",
+    "justification": "Public external third-party ATS / job board API base URL."
   },
   {
     "file": "api/jobs_engine/connectors/workable.py",
     "line": 78,
-    "value": "https://apply.workable.com/",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/migrations/versions/87ebdf484586_baseline_schema.py",
-    "line": 213,
-    "value": 64,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/migrations/versions/87ebdf484586_baseline_schema.py",
-    "line": 221,
-    "value": 64,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/policy/ats.py",
-    "line": 43,
-    "value": 0.55,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/policy/ats.py",
-    "line": 44,
-    "value": 0.45,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/policy/ats.py",
-    "line": 47,
-    "value": 40,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/policy/ats.py",
-    "line": 48,
-    "value": 50,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/policy/ats.py",
-    "line": 49,
-    "value": 26,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/policy/ats.py",
-    "line": 50,
-    "value": 26,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/policy/ats.py",
-    "line": 51,
-    "value": 10,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/policy/ats.py",
-    "line": 53,
-    "value": 42,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/policy/ats.py",
-    "line": 54,
-    "value": 97,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/policy/ats.py",
-    "line": 55,
-    "value": 10,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/policy/ats.py",
-    "line": 56,
-    "value": 30,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/policy/ats.py",
-    "line": 59,
-    "value": 8,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/policy/ats.py",
-    "line": 60,
-    "value": 8,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/policy/ats.py",
-    "line": 61,
-    "value": 8,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/policy/ats.py",
-    "line": 62,
-    "value": 6,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/policy/ats.py",
-    "line": 65,
-    "value": 25,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/policy/ats.py",
-    "line": 66,
-    "value": 15,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/policy/ats.py",
-    "line": 67,
-    "value": 15,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/policy/ats.py",
-    "line": 68,
-    "value": 15,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/policy/ats.py",
-    "line": 69,
-    "value": 4,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/policy/ats.py",
-    "line": 71,
-    "value": 45,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/policy/ats.py",
-    "line": 72,
-    "value": 98,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/policy/ats.py",
-    "line": 75,
-    "value": 36,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "api/policy/ats.py",
-    "line": 76,
-    "value": 46,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://apply.workable.com/",
+    "justification": "Public external third-party ATS / job board API base URL."
   },
   {
     "file": "api/repositories/resumes.py",
-    "line": 76,
-    "value": 70,
+    "line": 77,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "70",
+    "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "extension/ats_hosts.json",
     "line": 3,
-    "value": "https://*.csod.com/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://*.csod.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/ats_hosts.json",
     "line": 4,
-    "value": "https://*.icims.com/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://*.icims.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/ats_hosts.json",
     "line": 9,
-    "value": "https://*.linkedin.com/jobs/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://*.linkedin.com/jobs/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/ats_hosts.json",
     "line": 10,
-    "value": "https://careers.google.com/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://careers.google.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/ats_hosts.json",
     "line": 11,
-    "value": "https://*.google.com/about/careers/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://*.google.com/about/careers/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/ats_hosts.json",
     "line": 12,
-    "value": "https://careers.microsoft.com/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://careers.microsoft.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/ats_hosts.json",
     "line": 13,
-    "value": "https://jobs.careers.microsoft.com/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://jobs.careers.microsoft.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/ats_hosts.json",
     "line": 14,
-    "value": "https://docs.google.com/forms/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://docs.google.com/forms/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/ats_hosts.json",
     "line": 15,
-    "value": "https://forms.gle/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://forms.gle/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/ats_hosts.json",
     "line": 16,
-    "value": "https://forms.office.com/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://forms.office.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/ats_hosts.json",
     "line": 17,
-    "value": "https://*.forms.office.com/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://*.forms.office.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/ats_hosts.json",
     "line": 18,
-    "value": "https://forms.microsoft.com/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://forms.microsoft.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/ats_hosts.json",
     "line": 19,
-    "value": "https://*.smartrecruiters.com/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://*.smartrecruiters.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/ats_hosts.json",
     "line": 22,
-    "value": "https://*.bamboohr.com/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://*.bamboohr.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/ats_hosts.json",
     "line": 23,
-    "value": "https://apply.workable.com/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://apply.workable.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/ats_hosts.json",
     "line": 24,
-    "value": "https://*.taleo.net/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://*.taleo.net/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/ats_hosts.json",
     "line": 27,
-    "value": "http://127.0.0.1/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "http://127.0.0.1/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/ats_hosts.json",
     "line": 28,
-    "value": "http://localhost/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "http://localhost/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/manifest.json",
     "line": 22,
-    "value": "https://*.csod.com/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://*.csod.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/manifest.json",
     "line": 23,
-    "value": "https://*.icims.com/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://*.icims.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/manifest.json",
     "line": 28,
-    "value": "https://*.linkedin.com/jobs/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://*.linkedin.com/jobs/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/manifest.json",
     "line": 29,
-    "value": "https://careers.google.com/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://careers.google.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/manifest.json",
     "line": 30,
-    "value": "https://*.google.com/about/careers/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://*.google.com/about/careers/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/manifest.json",
     "line": 31,
-    "value": "https://careers.microsoft.com/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://careers.microsoft.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/manifest.json",
     "line": 32,
-    "value": "https://jobs.careers.microsoft.com/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://jobs.careers.microsoft.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/manifest.json",
     "line": 33,
-    "value": "https://docs.google.com/forms/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://docs.google.com/forms/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/manifest.json",
     "line": 34,
-    "value": "https://forms.gle/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://forms.gle/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/manifest.json",
     "line": 35,
-    "value": "https://forms.office.com/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://forms.office.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/manifest.json",
     "line": 36,
-    "value": "https://*.forms.office.com/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://*.forms.office.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/manifest.json",
     "line": 37,
-    "value": "https://forms.microsoft.com/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://forms.microsoft.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/manifest.json",
     "line": 38,
-    "value": "https://*.smartrecruiters.com/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://*.smartrecruiters.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/manifest.json",
     "line": 41,
-    "value": "https://*.bamboohr.com/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://*.bamboohr.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/manifest.json",
     "line": 42,
-    "value": "https://apply.workable.com/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://apply.workable.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/manifest.json",
     "line": 43,
-    "value": "https://*.taleo.net/*",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://*.taleo.net/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/manifest.json",
     "line": 57,
+    "category": "URL_OR_HOST",
     "value": "https://*/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/src/background/service-worker.ts",
+    "line": 70,
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "extension/scripts/build.js",
-    "line": 34,
-    "value": "http://127.0.0.1:8100",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "extension/scripts/build.js",
-    "line": 34,
-    "value": ":8100",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "extension/scripts/build.js",
-    "line": 42,
     "value": "localhost",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
-    "file": "extension/scripts/build.js",
-    "line": 42,
+    "file": "extension/src/background/service-worker.ts",
+    "line": 71,
+    "category": "URL_OR_HOST",
     "value": "127.0.0.1",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "extension/scripts/build.js",
-    "line": 57,
-    "value": "http://127.0.0.1:",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "extension/scripts/build.js",
-    "line": 59,
-    "value": "http://localhost:${port}/*",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "extension/scripts/build.js",
-    "line": 62,
-    "value": "https://*/*",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "extension/src/background/service-worker.ts",
-    "line": 13,
-    "value": "demo@resii.com",
-    "category": "EMAIL_OR_CREDENTIAL",
-    "classification": "DEMO/SEED",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "extension/src/background/service-worker.ts",
-    "line": 18,
-    "value": "demo@resii.com",
-    "category": "EMAIL_OR_CREDENTIAL",
-    "classification": "DEMO/SEED",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "extension/src/background/service-worker.ts",
-    "line": 76,
-    "value": "localhost",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "extension/src/background/service-worker.ts",
-    "line": 77,
-    "value": "127.0.0.1",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "extension/src/content/in-page-animator.ts",
-    "line": 168,
-    "value": "http://www.w3.org/2000/svg",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "extension/src/content/review-overlay.ts",
-    "line": 321,
-    "value": "http://www.w3.org/2000/svg",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "extension/src/content/review-overlay.ts",
-    "line": 330,
-    "value": "http://localhost:5173",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "extension/src/content/review-overlay.ts",
-    "line": 330,
-    "value": ":5173",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "extension/src/content/review-overlay.ts",
-    "line": 781,
-    "value": "demo@resii.com",
-    "category": "EMAIL_OR_CREDENTIAL",
-    "classification": "DEMO/SEED",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "extension/src/content/review-overlay.ts",
-    "line": 984,
-    "value": "http://127.0.0.1:8100/api/v3/resumes/${resumeId}/export/pdf",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "extension/src/content/review-overlay.ts",
-    "line": 984,
-    "value": ":8100",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "extension/src/shared/constants.ts",
-    "line": 3,
-    "value": "http://127.0.0.1:8100",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "extension/src/shared/constants.ts",
-    "line": 3,
-    "value": ":8100",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/.env.example",
-    "line": 7,
-    "value": "http://localhost:5173",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/.env.example",
-    "line": 7,
-    "value": ":5173",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/.env.example",
-    "line": 8,
-    "value": "http://localhost:3000",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/.env.example",
-    "line": 8,
-    "value": ":3000",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/.env.example",
-    "line": 10,
-    "value": "http://localhost:8100",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/.env.example",
-    "line": 10,
-    "value": ":8100",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/.env.example",
-    "line": 16,
-    "value": "localhost:5432",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/.env.example",
-    "line": 16,
-    "value": ":5432",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/.env.example",
-    "line": 17,
-    "value": "localhost:6379",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/.env.example",
-    "line": 17,
-    "value": ":6379",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/Caddyfile",
-    "line": 3,
-    "value": ":80",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/Caddyfile",
-    "line": 3,
-    "value": ":80",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/Caddyfile",
-    "line": 4,
-    "value": ":3000",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/Caddyfile",
-    "line": 7,
-    "value": ":80",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/Caddyfile",
-    "line": 7,
-    "value": ":80",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/Caddyfile",
-    "line": 8,
-    "value": ":5173",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/Caddyfile",
-    "line": 11,
-    "value": ":80",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/Caddyfile",
-    "line": 11,
-    "value": ":80",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/Caddyfile",
-    "line": 12,
-    "value": ":8100",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 9,
-    "value": ":80",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 10,
-    "value": ":443",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 27,
-    "value": ":8100",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 31,
-    "value": "http://api.resii.local:8100}",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 31,
-    "value": ":8100",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 32,
-    "value": "http://app.resii.local:5173}",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 32,
-    "value": ":5173",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 33,
-    "value": "http://resii.local:3000}",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 33,
-    "value": ":3000",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 34,
-    "value": ":5432",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 35,
-    "value": ":6379",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 49,
-    "value": ":5173",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 51,
-    "value": "http://api.resii.local:8100",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 51,
-    "value": ":8100",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 60,
-    "value": ":3000",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 62,
-    "value": "http://app.resii.local:5173",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 62,
-    "value": ":5173",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 73,
-    "value": ":5432",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 82,
-    "value": ":6379",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "marketing/src/app/page.tsx",
-    "line": 6,
-    "value": "http://localhost:5173",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "marketing/src/app/page.tsx",
-    "line": 6,
-    "value": ":5173",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "scripts/classify_users.py",
-    "line": 53,
-    "value": "demo@resii.com",
-    "category": "EMAIL_OR_CREDENTIAL",
-    "classification": "DEMO/SEED",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/classify_users.py",
-    "line": 53,
-    "value": "usr_demo_101",
-    "category": "EMAIL_OR_CREDENTIAL",
-    "classification": "DEMO/SEED",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/classify_users.py",
-    "line": 62,
-    "value": "demo@resii.com",
-    "category": "EMAIL_OR_CREDENTIAL",
-    "classification": "DEMO/SEED",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/classify_users.py",
-    "line": 92,
-    "value": 100,
+    "line": 112,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/classify_users.py",
-    "line": 103,
-    "value": 19,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "19",
+    "justification": "Deterministic string/array slice, text heuristic length, or UI formatting invariant."
   },
   {
     "file": "scripts/generate_ai_suggestions.py",
     "line": 62,
-    "value": 100,
     "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/init_env.py",
-    "line": 36,
-    "value": "RESII_DEMO_MODE=true\n\n# Brand & Domains\nAPP_NAME=Rezifi\nBRAND_DOMAIN=rezifi.com\nSUPPORT_EMAIL=support@rezifi.com\n\n# Networking & URLs\nAPI_HOST=0.0.0.0\nPORT=8100\nAPI_URL=http://localhost:8100\nFRONTEND_URL=http://localhost:5173\nMARKETING_URL=http://localhost:3000\nTRUSTED_PROXIES=127.0.0.1,::1,localhost\n\n# Cookie Policies\nSESSION_COOKIE_NAME=resii_session\nCSRF_COOKIE_NAME=resii_csrf\nCOOKIE_SECURE=false\nCOOKIE_SAMESITE=lax\n\n# Storage & Upload Paths\nRESII_DATA_DIR=./data\nRESII_STORAGE_DIR=./data/uploads\nRESII_BACKUP_DIR=./data/backups\nMAX_UPLOAD_SIZE_BYTES=10485760\n\n# Rate Limiting Policies\nRATE_LIMIT_LOGIN=5/60s\nRATE_LIMIT_REGISTER=5/60s\nRATE_LIMIT_DEMO_LOGIN=10/60s\nRATE_LIMIT_PUBLIC_CHECKS=10/60s\nRATE_LIMIT_EXT_PAIR_EMAIL=5/60s\nRATE_LIMIT_EXT_PAIR_IP=10/60s\nRATE_LIMIT_BACKEND=memory\nRATE_LIMIT_FAIL_CLOSED=true\n\n# AI Provider Configuration\nLLM_PROVIDER=openrouter\nOPENROUTER_MODEL=openrouter/free\nOPENROUTER_BASE_URL=https://openrouter.ai/api/v1\n# OPENROUTER_API_KEY=your_openrouter_api_key_here\n\n# Billing & Stripe (Optional in Dev, Mandatory in Prod)\n# STRIPE_SECRET_KEY=\n# STRIPE_WEBHOOK_SECRET=\n# STRIPE_PRICE_ID_PRO=\n# STRIPE_PRICE_ID_UNLIMITED=\nPLAN_CACHE_TTL_SECONDS=300",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/inspect_hygiene.py",
-    "line": 10,
-    "value": 60,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/inspect_hygiene.py",
-    "line": 10,
-    "value": 60,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/inspect_hygiene.py",
-    "line": 10,
-    "value": 24,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/inspect_hygiene.py",
-    "line": 10,
-    "value": 7,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/inspect_hygiene.py",
-    "line": 11,
-    "value": 60,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/inspect_hygiene.py",
-    "line": 11,
-    "value": 60,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/inspect_hygiene.py",
-    "line": 11,
-    "value": 24,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/reproduce_multiworker.py",
-    "line": 12,
-    "value": 8199,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/reproduce_multiworker.py",
-    "line": 13,
-    "value": "http://127.0.0.1:",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/reproduce_multiworker.py",
-    "line": 54,
-    "value": "127.0.0.1",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/reproduce_multiworker.py",
-    "line": 91,
-    "value": "resii_session",
-    "category": "COOKIE_OR_HEADER",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/reproduce_multiworker.py",
-    "line": 117,
-    "value": "nonexistent@resii.dev",
-    "category": "EMAIL_OR_CREDENTIAL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/reproduce_multiworker.py",
-    "line": 122,
-    "value": 401,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/reproduce_multiworker.py",
-    "line": 123,
-    "value": 429,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/reproduce_multiworker.py",
-    "line": 197,
-    "value": 5,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 58,
-    "value": 18.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 61,
-    "value": 0.8,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 62,
-    "value": 3.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 67,
-    "value": 9.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 70,
-    "value": 0.8,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 71,
-    "value": 2.5,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 75,
-    "value": "candidate@example.com",
-    "category": "EMAIL_OR_CREDENTIAL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 81,
-    "value": 9.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 84,
-    "value": 0.8,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 85,
-    "value": 8.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 97,
-    "value": 10.2,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 98,
-    "value": 0.8,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 99,
-    "value": 2.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 125,
-    "value": 9.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 128,
-    "value": 0.8,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 131,
-    "value": 0.8,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 132,
-    "value": 0.8,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 134,
-    "value": 0.8,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 136,
-    "value": 0.8,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 141,
-    "value": 0.8,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 143,
-    "value": 2.5,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 166,
-    "value": 9.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 172,
-    "value": 9.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 173,
-    "value": 9.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 174,
-    "value": 3.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 174,
-    "value": 9.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 176,
-    "value": 9.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 178,
-    "value": 9.0,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/test_render_authentic.py",
-    "line": 202,
-    "value": 150,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/verify_backup_restore.py",
-    "line": 36,
-    "value": "INSERT INTO candidates VALUES ('c1', 'Sumedh', 'sumedh@example.com');",
-    "category": "EMAIL_OR_CREDENTIAL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/verify_backup_restore.py",
-    "line": 37,
-    "value": "INSERT INTO candidates VALUES ('c2', 'Alex', 'alex@example.com');",
-    "category": "EMAIL_OR_CREDENTIAL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/verify_backup_restore.py",
-    "line": 71,
-    "value": 2,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/verify_extension_production.py",
-    "line": 92,
-    "value": "https://linkedin.com/in/candidate-a",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/verify_extension_production.py",
-    "line": 103,
-    "value": "https://candidate-a.example.com",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/verify_extension_production.py",
-    "line": 111,
-    "value": 94,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/verify_extension_production.py",
-    "line": 134,
-    "value": "resii_csrf",
-    "category": "COOKIE_OR_HEADER",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/verify_extension_production.py",
-    "line": 166,
-    "value": 401,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/verify_extension_production.py",
-    "line": 183,
-    "value": "resii_csrf",
-    "category": "COOKIE_OR_HEADER",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/verify_extension_production.py",
-    "line": 308,
-    "value": "https://www.linkedin.com/jobs/view/3928172901",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/verify_extension_production.py",
-    "line": 315,
-    "value": "https://careers.acme-corp.com/apply/102",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/verify_extension_production.py",
-    "line": 369,
-    "value": 10000,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/verify_multiworker_fix.py",
-    "line": 65,
-    "value": 10,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/verify_multiworker_fix.py",
-    "line": 66,
-    "value": 10,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/verify_multiworker_fix.py",
-    "line": 82,
-    "value": 8198,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/verify_multiworker_fix.py",
-    "line": 86,
-    "value": "http://127.0.0.1:",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/verify_multiworker_fix.py",
-    "line": 92,
-    "value": "127.0.0.1",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/verify_multiworker_fix.py",
-    "line": 99,
-    "value": "http://127.0.0.1:",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/verify_multiworker_fix.py",
-    "line": 125,
-    "value": "resii_csrf",
-    "category": "COOKIE_OR_HEADER",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/verify_multiworker_fix.py",
-    "line": 143,
-    "value": 30,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "scripts/verify_multiworker_fix.py",
-    "line": 168,
-    "value": 5,
-    "category": "NUMERIC_LIMIT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "web/nginx.conf",
-    "line": 3,
-    "value": "localhost",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "web/vite.config.ts",
-    "line": 11,
-    "value": "http://127.0.0.1:8100",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "web/vite.config.ts",
-    "line": 11,
-    "value": ":8100",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "web/vite.config.ts",
-    "line": 16,
-    "value": "http://127.0.0.1:8100",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "web/vite.config.ts",
-    "line": 16,
-    "value": ":8100",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "100",
+    "justification": "Deterministic string/array slice, text heuristic length, or UI formatting invariant."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
     "line": 408,
+    "category": "URL_OR_HOST",
     "value": "https://openrouter.ai/api/v1",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
     "line": 408,
+    "category": "AI_MODEL",
     "value": "deepseek/deepseek-r1:free",
-    "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
     "line": 409,
-    "value": "https://api-inference.huggingface.co/models",
     "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "https://api-inference.huggingface.co/models",
+    "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
     "line": 409,
-    "value": "llama/Llama-3.2-3B-Instruct",
     "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "llama/Llama-3.2-3B-Instruct",
+    "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
     "line": 410,
-    "value": "llama3.2",
     "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "llama3.2",
+    "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
     "line": 411,
-    "value": "deepseek-r1-distill-qwen-14b",
     "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "deepseek-r1-distill-qwen-14b",
+    "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
     "line": 412,
-    "value": "gemini-1.5-flash",
     "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "gemini-2.5-flash",
+    "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
     "line": 413,
+    "category": "AI_MODEL",
     "value": "gpt-4o-mini",
-    "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "web/src/pages/AccountPage.tsx",
-    "line": 426,
-    "value": "deepseek/deepseek-r1:free",
-    "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "web/src/pages/AccountPage.tsx",
-    "line": 429,
-    "value": "http://127.0.0.1:11434)",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "web/src/pages/AccountPage.tsx",
-    "line": 429,
-    "value": ":11434",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "web/src/pages/AccountPage.tsx",
-    "line": 430,
-    "value": "http://127.0.0.1:8000/v1)",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "web/src/pages/AccountPage.tsx",
-    "line": 430,
-    "value": ":8000",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
     "line": 442,
+    "category": "AI_MODEL",
+    "value": "openrouter/free",
+    "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
+  },
+  {
+    "file": "web/src/pages/AccountPage.tsx",
+    "line": 442,
+    "category": "AI_MODEL",
     "value": "llama3.2",
-    "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
     "line": 442,
-    "value": "gemini-1.5-flash",
     "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "gemini-2.5-flash",
+    "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
     "line": 464,
+    "category": "URL_OR_HOST",
     "value": "http://127.0.0.1:11434",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
     "line": 464,
+    "category": "URL_OR_HOST",
     "value": "http://127.0.0.1:8000/v1",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
     "line": 464,
+    "category": "URL_OR_HOST",
     "value": "https://api.openai.com/v1",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
     "line": 464,
+    "category": "PORT",
     "value": ":11434",
-    "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
     "line": 464,
-    "value": ":8000",
     "category": "PORT",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": ":8000",
+    "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/BillingPage.tsx",
     "line": 213,
-    "value": "PROMO_CODE",
     "category": "BUSINESS_DATA",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "PROMO_CODE",
+    "justification": "UI input label / state enum key for Stripe promo code field (no hardcoded promo secret)."
   },
   {
     "file": "web/src/pages/BillingPage.tsx",
     "line": 221,
-    "value": "PROMO_CODE",
     "category": "BUSINESS_DATA",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "web/src/pages/TailorPage.tsx",
-    "line": 61,
-    "value": "https://internshala.com/job/detail/data-science-internship-in-work-from-home-at-emoolar-technology-private-limited1732007887",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "web/src/pages/TailorPage.tsx",
-    "line": 102,
-    "value": "openrouter/free",
-    "category": "AI_MODEL",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
-  },
-  {
-    "file": "web/src/pages/TailorPage.tsx",
-    "line": 291,
-    "value": "https://internshala.com",
-    "category": "URL_OR_HOST",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "PROMO_CODE",
+    "justification": "UI input label / state enum key for Stripe promo code field (no hardcoded promo secret)."
   },
   {
     "file": "web/src/utils/csrf.ts",
     "line": 5,
-    "value": "resii_csrf",
     "category": "COOKIE_OR_HEADER",
-    "classification": "CONFIG",
-    "rationale": "Audited post-migration config default, dev fallback, UI constant, or explicit demo seed config."
+    "value": "resii_csrf",
+    "justification": "Synchronized CSRF cookie name constant matching backend CSRF_COOKIE_NAME."
   }
 ]

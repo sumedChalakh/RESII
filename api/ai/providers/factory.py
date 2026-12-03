@@ -1,7 +1,7 @@
-import os
 from typing import Optional, Dict
+from api.config import settings
 from api.ai.schemas import AIProviderConfig, ProviderHealthResponse
-from api.ai.providers.base import BaseLLMProvider
+from api.ai.providers.base import BaseLLMProvider, ProviderUnavailableError
 from api.ai.providers.freeflow import FreeFlowProvider
 from api.ai.providers.ollama import OllamaProvider
 from api.ai.providers.gemini import GeminiProvider
@@ -12,30 +12,27 @@ from api.ai.providers.mock import MockAIProvider
 def get_provider(config: Optional[AIProviderConfig] = None) -> BaseLLMProvider:
     """
     Constructs and returns the configured LLM provider instance.
-    Reads provider type from argument, environment variable LLM_PROVIDER or AI_PROVIDER,
-    defaulting gracefully to local FreeFlow / Ollama / Mock.
+    Reads provider settings from explicit config argument or api.config.settings.ai.
     """
     prov_name = (
         (config.provider if config else None) or
-        os.getenv("LLM_PROVIDER") or
-        os.getenv("AI_PROVIDER") or
-        "freeflow"
+        settings.ai.LLM_PROVIDER
     ).lower()
 
-    timeout = config.timeout_seconds if config else 30.0
-    model = config.model if config else os.getenv("LLM_MODEL")
+    timeout = config.timeout_seconds if config else settings.ai.LLM_TIMEOUT_SECONDS
+    model = (config.model if config and config.model else None) or settings.ai.LLM_MODEL
 
     if prov_name in ("freeflow", "local"):
-        base_url = (config.base_url if config and config.base_url else None) or os.getenv("FREEFLOW_API_URL", "http://127.0.0.1:8000/v1")
+        base_url = (config.base_url if config and config.base_url else None) or settings.ai.FREEFLOW_API_URL
         return FreeFlowProvider(
             base_url=base_url,
-            api_key=config.api_key if config else os.getenv("OPENAI_API_KEY"),
+            api_key=(config.api_key if config and config.api_key else None) or settings.ai.OPENAI_API_KEY,
             model=model,
             timeout_seconds=timeout
         )
 
     elif prov_name == "ollama":
-        base_url = (config.base_url if config and config.base_url else None) or os.getenv("OLLAMA_API_URL", "http://127.0.0.1:11434")
+        base_url = (config.base_url if config and config.base_url else None) or settings.ai.OLLAMA_API_URL
         return OllamaProvider(
             base_url=base_url,
             model=model,
@@ -43,20 +40,20 @@ def get_provider(config: Optional[AIProviderConfig] = None) -> BaseLLMProvider:
         )
 
     elif prov_name == "gemini":
-        api_key = (config.api_key if config and config.api_key else None) or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+        api_key = (config.api_key if config and config.api_key else None) or settings.ai.GEMINI_API_KEY
         return GeminiProvider(
             api_key=api_key,
-            model=model or "gemini-1.5-flash",
+            model=model or settings.ai.GEMINI_MODEL,
             timeout_seconds=timeout
         )
 
     elif prov_name in ("openai_compatible", "openai"):
-        base_url = (config.base_url if config and config.base_url else None) or os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
-        api_key = (config.api_key if config and config.api_key else None) or os.getenv("OPENAI_API_KEY")
+        base_url = (config.base_url if config and config.base_url else None) or settings.ai.OPENAI_BASE_URL
+        api_key = (config.api_key if config and config.api_key else None) or settings.ai.OPENAI_API_KEY
         return FreeFlowProvider(
             base_url=base_url,
             api_key=api_key,
-            model=model or "gpt-4o-mini",
+            model=model or settings.ai.OPENAI_MODEL,
             timeout_seconds=timeout
         )
 
@@ -79,14 +76,11 @@ def get_provider(config: Optional[AIProviderConfig] = None) -> BaseLLMProvider:
         )
 
     elif prov_name == "mock":
-        from api.config import settings
         if settings.ENVIRONMENT == "production":
-            from api.ai.providers.base import ProviderUnavailableError
             raise ProviderUnavailableError("Mock AI provider is strictly prohibited in production environments.")
         return MockAIProvider(timeout_seconds=timeout)
 
     # Invariant: Never silently substitute a mock provider for unrecognized configurations
-    from api.ai.providers.base import ProviderUnavailableError
     raise ProviderUnavailableError(f"Requested AI provider '{prov_name}' is not supported or recognized.")
 
 

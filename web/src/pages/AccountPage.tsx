@@ -409,7 +409,7 @@ export const AccountPage: React.FC = () => {
                   else if (val === 'huggingface') { setAiModel('meta-llama/Llama-3.2-3B-Instruct'); setAiBaseUrl('https://api-inference.huggingface.co/models'); }
                   else if (val === 'ollama') setAiModel('llama3.2');
                   else if (val === 'freeflow') setAiModel('deepseek-r1-distill-qwen-14b');
-                  else if (val === 'gemini') setAiModel('gemini-1.5-flash');
+                  else if (val === 'gemini') setAiModel('gemini-2.5-flash');
                   else if (val === 'openai') setAiModel('gpt-4o-mini');
                 }}
                 style={{
@@ -423,11 +423,11 @@ export const AccountPage: React.FC = () => {
                   boxSizing: 'border-box'
                 }}
               >
-                <option value="openrouter">OpenRouter (deepseek/deepseek-r1:free)</option>
+                <option value="openrouter">OpenRouter (Cloud Router / Free Tier)</option>
                 <option value="huggingface">Hugging Face Inference API</option>
                 <option value="mock">Deterministic Mock AI (Grounded Offline)</option>
-                <option value="ollama">Local Ollama (http://127.0.0.1:11434)</option>
-                <option value="freeflow">FreeFlow AI Gateway (http://127.0.0.1:8000/v1)</option>
+                <option value="ollama">Local Ollama</option>
+                <option value="freeflow">FreeFlow AI Gateway</option>
                 <option value="gemini">Google Gemini API (Official SDK)</option>
                 <option value="openai">Hosted OpenAI-Compatible Endpoint</option>
               </select>
@@ -439,7 +439,7 @@ export const AccountPage: React.FC = () => {
                 type="text"
                 value={aiModel}
                 onChange={(e) => setAiModel(e.target.value)}
-                placeholder="e.g. mock-grounded-v1, llama3.2, gemini-1.5-flash"
+                placeholder="e.g. openrouter/free, llama3.2, gemini-2.5-flash"
                 style={{
                   width: '100%',
                   padding: '9px 12px',

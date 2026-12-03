@@ -571,3 +571,99 @@ class JobVerificationLogModel(Base):
     response_time_ms: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
+
+# =============================================================================
+# DB-BACKED BUSINESS DATA MODELS (Plans, Quotas, Season Rules, Badges, Templates)
+# =============================================================================
+
+class SeedVersionModel(Base):
+    __tablename__ = "seed_versions"
+
+    seed_name: Mapped[str] = mapped_column(String(64), primary_key=True)
+    version: Mapped[str] = mapped_column(String(32), nullable=False)
+    applied_at: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+class PlanModel(Base):
+    __tablename__ = "plans"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)  # free, pro, unlimited
+    name: Mapped[str] = mapped_column(String(64), nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    stripe_price_env_key: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    features: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+    quotas = relationship("PlanQuotaModel", back_populates="plan", cascade="all, delete-orphan")
+
+
+class PlanQuotaModel(Base):
+    __tablename__ = "plan_quotas"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    plan_id: Mapped[str] = mapped_column(String(32), ForeignKey("plans.id", ondelete="CASCADE"), index=True, nullable=False)
+    quota_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    int_value: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    is_unlimited: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+    plan = relationship("PlanModel", back_populates="quotas")
+
+    __table_args__ = (
+        UniqueConstraint("plan_id", "quota_key", name="uq_plan_quota_key"),
+    )
+
+
+class SeasonRuleModel(Base):
+    __tablename__ = "season_rules"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)  # active_season / season_3
+    season_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    title: Mapped[str] = mapped_column(String(128), nullable=False)
+    xp_per_application: Mapped[int] = mapped_column(Integer, nullable=False)
+    xp_per_interview: Mapped[int] = mapped_column(Integer, nullable=False)
+    xp_per_offer: Mapped[int] = mapped_column(Integer, nullable=False)
+    xp_per_tailored_resume: Mapped[int] = mapped_column(Integer, nullable=False)
+    xp_per_resume: Mapped[int] = mapped_column(Integer, nullable=False)
+    level_xp_divisor: Mapped[int] = mapped_column(Integer, nullable=False)
+    tier_names: Mapped[List[str]] = mapped_column(JSON, nullable=False)
+    max_streak_days: Mapped[int] = mapped_column(Integer, nullable=False)
+    default_target_applications: Mapped[int] = mapped_column(Integer, nullable=False)
+    default_target_tailored_resumes: Mapped[int] = mapped_column(Integer, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+
+class BadgeDefinitionModel(Base):
+    __tablename__ = "badge_definitions"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    name: Mapped[str] = mapped_column(String(128), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    icon: Mapped[str] = mapped_column(String(64), nullable=False)
+    criteria_metric: Mapped[str] = mapped_column(String(64), nullable=False)
+    criteria_threshold: Mapped[int] = mapped_column(Integer, nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+
+class TemplateCatalogModel(Base):
+    __tablename__ = "template_catalog"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    name: Mapped[str] = mapped_column(String(128), nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    category: Mapped[str] = mapped_column(String(64), nullable=False)
+    thumbnail: Mapped[str] = mapped_column(String(255), nullable=False)
+    accent_color: Mapped[str] = mapped_column(String(16), nullable=False)
+    font_family: Mapped[str] = mapped_column(String(128), nullable=False)
+    page_budget_margin_mm: Mapped[int] = mapped_column(Integer, nullable=False)
+    is_ats_grade_a: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    pdf_accent_rgb: Mapped[List[float]] = mapped_column(JSON, nullable=False)
+    pdf_font_reg: Mapped[str] = mapped_column(String(32), nullable=False)
+    pdf_font_bold: Mapped[str] = mapped_column(String(32), nullable=False)
+    pdf_font_italic: Mapped[str] = mapped_column(String(32), nullable=False)
+    pdf_margin_mm: Mapped[float] = mapped_column(Float, nullable=False)
+    docx_accent_rgb: Mapped[List[int]] = mapped_column(JSON, nullable=False)
+    docx_margin_mm: Mapped[int] = mapped_column(Integer, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+

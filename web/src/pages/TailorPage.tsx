@@ -56,9 +56,9 @@ export const TailorPage: React.FC = () => {
     stateData.jobDescription ||
     'Looking for a Senior Full-Stack Engineer / AI Engineer with strong production experience in React, TypeScript, FastAPI, Redis, and high-concurrency systems. Experience driving P99 latency reductions, LLM evaluations, and leading cross-functional pods is required.'
   );
-  const [targetCompany, setTargetCompany] = useState(stateData.targetCompany || 'Emoolar Technology');
-  const [targetRole, setTargetRole] = useState(stateData.targetRole || 'Data Science / AI Engineer');
-  const [applyUrl, setApplyUrl] = useState(stateData.applyUrl || 'https://internshala.com/job/detail/data-science-internship-in-work-from-home-at-emoolar-technology-private-limited1732007887');
+  const [targetCompany, setTargetCompany] = useState(stateData.targetCompany || '');
+  const [targetRole, setTargetRole] = useState(stateData.targetRole || '');
+  const [applyUrl, setApplyUrl] = useState(stateData.applyUrl || '');
 
   const [analyzing, setAnalyzing] = useState(false);
   const [applying, setApplying] = useState(false);
@@ -96,10 +96,10 @@ export const TailorPage: React.FC = () => {
   const [generatingCoverLetter, setGeneratingCoverLetter] = useState(false);
   const [copiedCoverLetter, setCopiedCoverLetter] = useState(false);
 
-  // Inference Transparency
-  const [inferenceSource, setInferenceSource] = useState<'llm' | 'heuristic' | 'mock' | null>('llm');
-  const [providerUsed, setProviderUsed] = useState<string | null>('openrouter');
-  const [modelUsed, setModelUsed] = useState<string | null>('openrouter/free');
+  // Inference Transparency (populated dynamically from backend AI responses)
+  const [inferenceSource, setInferenceSource] = useState<'llm' | 'heuristic' | 'mock' | null>(null);
+  const [providerUsed, setProviderUsed] = useState<string | null>(null);
+  const [modelUsed, setModelUsed] = useState<string | null>(null);
   const [fallbackActivated, setFallbackActivated] = useState<boolean>(false);
   const [fallbackReason, setFallbackReason] = useState<string | null>(null);
 
@@ -288,8 +288,8 @@ export const TailorPage: React.FC = () => {
 
   const handleLaunchAutoFill = () => {
     // Open target employer application page with RESII extension attached
-    const targetUrl = applyUrl || 'https://internshala.com';
-    window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    if (!applyUrl) return;
+    window.open(applyUrl, '_blank', 'noopener,noreferrer');
   };
 
   const handleGenerateCoverLetter = async () => {

@@ -71,35 +71,9 @@ def get_db_context(custom_engine=None):
     return sm()
 
 
-DEMO_RESUME_TEXT = """Alex Rivera
-Senior Software Engineer
-alex@resii.dev | (555) 234-5678 | San Francisco, CA | github.com/alexrivera | linkedin.com/in/alexrivera
-
-PROFESSIONAL EXPERIENCE
-Senior Full-Stack Engineer | CloudScale Systems
-2022 – Present | San Francisco, CA
-• Engineered high-throughput FastAPI services, reducing P99 latency by 34% across 2M daily queries.
-• Orchestrated bi-weekly Agile sprints for a 6-engineer pod, increasing story velocity by 22%.
-• Led migration of frontend components from legacy React classes to modern Vite & Redux Toolkit architecture.
-
-Software Engineer II | Apex Data Labs
-2020 – 2022 | San Jose, CA
-• Built real-time data ingestion pipelines using Python, Kafka, and PostgreSQL processing 10GB/day.
-• Collaborated with product teams to design RESTful APIs adhering to OpenAPI specs.
-
-EDUCATION
-B.S. in Computer Science | University of California, Berkeley
-2016 – 2020 | Berkeley, CA
-• Dean's Honors List. Coursework: Distributed Systems, Operating Systems, Algorithms, Computer Architecture.
-
-TECHNICAL SKILLS
-• Languages: Python, TypeScript, JavaScript, SQL, Bash
-• Frameworks & Tools: React 18, FastAPI, Next.js, Redux Toolkit, Docker, PostgreSQL, Redis, Git, Linux
-"""
-
 def seed_demo_data(db: Session):
     """
-    Idempotent development / demo seeder.
+    Idempotent development / demo seeder loaded from api/seed/demo_account.json.
     Creates demo user, resumes, applications, and account state from configuration.
     Strictly skipped in production environments, if RESII_DEMO_MODE is False,
     or if DEMO_USER_PASSWORD is not configured.
@@ -112,248 +86,78 @@ def seed_demo_data(db: Session):
     if not demo_password:
         return
 
+    import json
+    seed_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "seed", "demo_account.json")
+    if not os.path.isfile(seed_path):
+        return
+    with open(seed_path, "r", encoding="utf-8") as f:
+        seed = json.load(f)
+
     # Check if demo user already exists
+    user_spec = seed["user"]
     try:
         demo_user = db.query(UserModel).filter(UserModel.id == demo_uid).first()
         if not demo_user:
             demo_user = UserModel(
                 id=demo_uid,
                 email=demo_email,
-                name="Alex Rivera",
-                role="user",
+                name=user_spec["name"],
+                role=user_spec["role"],
                 avatar_url=None,
-                created_at="2026-01-15T08:00:00Z",
-                entitlements=["free", "ats_check", "resume_edit", "job_search", "tailor", "auto_apply", "season_pro"],
-                password_hash=hash_password(demo_password)
+                created_at=user_spec["created_at"],
+                entitlements=user_spec["entitlements"],
+                password_hash=hash_password(demo_password),
             )
             db.add(demo_user)
             db.flush()
     except Exception:
         db.rollback()
 
-    # Seed primary resume
-    primary_resume = db.query(ResumeModel).filter(ResumeModel.id == "primary").first()
-    if not primary_resume:
-        demo_doc = parse_text_into_document_tree(DEMO_RESUME_TEXT, "Alex_Rivera_Resume.pdf")
-        primary_resume = ResumeModel(
-            id="primary",
-            user_id=demo_uid,
-            title="Senior Software Engineer",
-            version=4,
-            is_primary=True,
-            ats_score=92,
-            active_template="classic_spruce",
-            template_meta={
-                "template_name": "Classic Spruce",
-                "accent_color": "#0f4c3a",
-                "font_family": "system-ui, -apple-system, sans-serif",
-                "margin_mm": 18
-            },
-            document=demo_doc,
-            target_role="Senior Full-Stack Engineer",
-            target_company="CloudScale Systems",
-            created_at="2026-11-16T12:00:00Z",
-            updated_at="2026-11-16T14:30:00Z"
-        )
-        db.add(primary_resume)
-
-    # Seed secondary tailored resume
-    stripe_resume = db.query(ResumeModel).filter(ResumeModel.id == "rez_stripe_01").first()
-    if not stripe_resume:
-        stripe_doc = parse_text_into_document_tree(DEMO_RESUME_TEXT, "Stripe_Resume.pdf")
-        stripe_resume = ResumeModel(
-            id="rez_stripe_01",
-            user_id=demo_uid,
-            title="Senior Backend Engineer (Stripe)",
-            version=2,
-            is_primary=False,
-            ats_score=94,
-            active_template="classic_spruce",
-            document=stripe_doc,
-            target_role="Senior Backend Engineer",
-            target_company="Stripe",
-            created_at="2026-11-16T10:00:00Z",
-            updated_at="2026-11-16T12:00:00Z"
-        )
-        db.add(stripe_resume)
-
-    # Seed demo profile
-    profile = db.query(UserProfileModel).filter(UserProfileModel.user_id == demo_uid).first()
-    if not profile:
-        profile = UserProfileModel(
-            user_id=demo_uid,
-            name="Alex Rivera",
-            email=demo_email,
-            title="Senior Full-Stack Engineer",
-            location="San Francisco, CA",
-            bio="Specializing in high-throughput distributed architectures, React 18 frontend systems, and performance tuning.",
-            phone="+1 (555) 234-5678",
-            website="https://alexrivera.dev",
-            google_drive_connected=True,
-            google_account_email="alex.rivera.work@gmail.com"
-        )
-        db.add(profile)
-
-    # Seed demo preferences
-    user_prefs = db.query(UserPreferenceModel).filter(UserPreferenceModel.user_id == demo_uid).first()
-    if not user_prefs:
-        user_prefs = UserPreferenceModel(
-            user_id=demo_uid,
-            email_job_alerts=True,
-            email_weekly_digest=True,
-            marketing_emails=False,
-            theme="system",
-            compact_view=False
-        )
-        db.add(user_prefs)
-
-    # Seed demo candidate facts
-    facts = db.query(CandidateFactsModel).filter(CandidateFactsModel.user_id == demo_uid).first()
-    if not facts:
-        facts = CandidateFactsModel(
-            user_id=demo_uid,
-            facts={
-                "work_authorization": "Authorized to work in the US (Citizen / Permanent Resident)",
-                "requires_sponsorship": "No",
-                "years_of_experience": "6+ years",
-                "highest_education": "Bachelor of Science in Computer Science, UC Berkeley",
-                "notice_period": "2 weeks",
-                "preferred_location": "San Francisco, CA or Remote",
-                "linkedin_url": "https://linkedin.com/in/alex-rivera-dev",
-                "github_url": "https://github.com/alexrivera-tech",
-                "portfolio_url": "https://alexrivera.dev"
+    resume_text = seed["resume_text"]
+    for res_spec in seed.get("resumes", []):
+        existing = db.query(ResumeModel).filter(ResumeModel.id == res_spec["id"]).first()
+        if not existing:
+            doc_tree = parse_text_into_document_tree(resume_text, res_spec["filename"])
+            kwargs = {
+                "id": res_spec["id"],
+                "user_id": demo_uid,
+                "title": res_spec["title"],
+                "version": res_spec["version"],
+                "is_primary": res_spec["is_primary"],
+                "ats_score": res_spec["ats_score"],
+                "active_template": res_spec["active_template"],
+                "document": doc_tree,
+                "target_role": res_spec["target_role"],
+                "target_company": res_spec["target_company"],
+                "created_at": res_spec["created_at"],
+                "updated_at": res_spec["updated_at"],
             }
-        )
-        db.add(facts)
+            if res_spec.get("template_meta") is not None:
+                kwargs["template_meta"] = res_spec["template_meta"]
+            db.add(ResumeModel(**kwargs))
 
-    # Seed demo auto-apply preferences
-    auto_prefs = db.query(AutoApplyPreferenceModel).filter(AutoApplyPreferenceModel.user_id == demo_uid).first()
-    if not auto_prefs:
-        auto_prefs = AutoApplyPreferenceModel(
-            user_id=demo_uid,
-            enabled=True,
-            target_roles=["Senior Full-Stack Engineer", "Staff Software Engineer", "Backend Architect"],
-            min_salary=170000,
-            remote_only=True,
-            min_match_threshold=85,
-            daily_submission_limit=10,
-            auto_review_tailoring=True
-        )
-        db.add(auto_prefs)
+    if not db.query(UserProfileModel).filter(UserProfileModel.user_id == demo_uid).first():
+        prof_spec = seed["profile"]
+        db.add(UserProfileModel(user_id=demo_uid, email=demo_email, **prof_spec))
 
-    # Seed demo season
-    season = db.query(UserSeasonModel).filter(UserSeasonModel.user_id == demo_uid).first()
-    if not season:
-        season = UserSeasonModel(
-            user_id=demo_uid,
-            season_data={
-                "season_number": 3,
-                "title": "Season 3: The Offer Hunt",
-                "ends_in_days": 18,
-                "current_level": 4,
-                "current_xp": 1420,
-                "xp_to_next_level": 2000,
-                "streak_days": 12,
-                "weekly_goal": {
-                    "target_applications": 10,
-                    "completed_applications": 7,
-                    "target_tailored_resumes": 4,
-                    "completed_tailored_resumes": 3
-                },
-                "badges": [
-                    {"id": "b_ats_perfection", "name": "ATS Perfectionist", "description": "Achieved a 95%+ ATS score.", "unlocked": True, "icon": "Target"},
-                    {"id": "b_interview_unlocked", "name": "First Round Champion", "description": "Advanced to Technical Interview.", "unlocked": True, "icon": "Sparkles"},
-                    {"id": "b_tailor_pro", "name": "Keyword Sorcerer", "description": "Tailored 5+ resumes.", "unlocked": True, "icon": "Zap"},
-                    {"id": "b_streak_master", "name": "Consistency Titan", "description": "10-day job search streak.", "unlocked": True, "icon": "Flame"},
-                    {"id": "b_offer_titan", "name": "Signed & Delivered", "description": "Logged accepted offer.", "unlocked": False, "icon": "Trophy"}
-                ]
-            }
-        )
-        db.add(season)
+    if not db.query(UserPreferenceModel).filter(UserPreferenceModel.user_id == demo_uid).first():
+        db.add(UserPreferenceModel(user_id=demo_uid, **seed["preferences"]))
 
-    # Seed demo billing
-    billing = db.query(UserBillingModel).filter(UserBillingModel.user_id == demo_uid).first()
-    if not billing:
-        billing = UserBillingModel(
-            user_id=demo_uid,
-            tier="pro",
-            status="active",
-            renewal_date="2026-12-16",
-            payment_method="Visa ending in 4242",
-            features=[
-                "Unlimited ATS Resume Checks",
-                "Unlimited Keyword Tailoring Runs",
-                "Autonomous Auto-Apply (up to 50 / week)",
-                "Premium ATS Verified Templates",
-                "Priority LLM Generation Engine",
-                "Full Kanban Application Tracker"
-            ],
-            quotas={
-                "tailoring_runs_remaining": "Unlimited",
-                "auto_applies_used_this_week": 8,
-                "auto_applies_limit": 50
-            },
-            payment_history=[
-                {"id": "inv_101", "date": "2026-11-16", "amount": "$29.00", "status": "paid", "description": "RESII Pro Membership (Monthly)", "receipt_url": "#"},
-                {"id": "inv_100", "date": "2026-10-16", "amount": "$29.00", "status": "paid", "description": "RESII Pro Membership (Monthly)", "receipt_url": "#"}
-            ]
-        )
-        db.add(billing)
+    if not db.query(CandidateFactsModel).filter(CandidateFactsModel.user_id == demo_uid).first():
+        db.add(CandidateFactsModel(user_id=demo_uid, facts=seed["facts"]))
 
-    # Seed demo job applications
-    app_count = db.query(JobApplicationModel).filter(JobApplicationModel.user_id == demo_uid).count()
-    if app_count == 0:
-        demo_apps = [
-            JobApplicationModel(
-                id="app_001",
-                user_id=demo_uid,
-                job_id="job_101",
-                title="Senior Full-Stack Engineer",
-                company="Stripe",
-                location="San Francisco, CA (Remote)",
-                salary_range="$175k - $220k",
-                stage="interview",
-                match_percentage=94,
-                applied_date="2026-11-10",
-                notes="Recruiter screen completed with Sarah. Technical systems design interview scheduled.",
-                next_step="Technical Round with Staff Architect",
-                next_step_date="2026-11-19",
-                created_at="2026-11-10T12:00:00Z"
-            ),
-            JobApplicationModel(
-                id="app_002",
-                user_id=demo_uid,
-                job_id="job_103",
-                title="Frontend Architect",
-                company="Linear",
-                location="San Francisco, CA (Remote)",
-                salary_range="$165k - $210k",
-                stage="applied",
-                match_percentage=92,
-                applied_date="2026-11-14",
-                notes="Application submitted via Greenhouse with tailored portfolio resume.",
-                next_step="Recruiter Screen",
-                next_step_date="2026-11-21",
-                created_at="2026-11-14T12:00:00Z"
-            ),
-            JobApplicationModel(
-                id="app_003",
-                user_id=demo_uid,
-                job_id="job_102",
-                title="Distributed Systems Engineer",
-                company="Datadog",
-                location="New York, NY (Remote)",
-                salary_range="$180k - $230k",
-                stage="offer",
-                match_percentage=89,
-                applied_date="2026-10-28",
-                notes="Received written offer package. Equity grant 12,000 RSUs vesting over 4 years.",
-                next_step="Decision by Monday",
-                next_step_date="2026-11-24",
-                created_at="2026-10-28T12:00:00Z"
-            )
-        ]
-        db.add_all(demo_apps)
+    if not db.query(AutoApplyPreferenceModel).filter(AutoApplyPreferenceModel.user_id == demo_uid).first():
+        db.add(AutoApplyPreferenceModel(user_id=demo_uid, **seed["auto_apply"]))
+
+    if not db.query(UserSeasonModel).filter(UserSeasonModel.user_id == demo_uid).first():
+        db.add(UserSeasonModel(user_id=demo_uid, season_data=seed["season_data"]))
+
+    if not db.query(UserBillingModel).filter(UserBillingModel.user_id == demo_uid).first():
+        db.add(UserBillingModel(user_id=demo_uid, **seed["billing"]))
+
+    if db.query(JobApplicationModel).filter(JobApplicationModel.user_id == demo_uid).count() == 0:
+        for app_spec in seed.get("applications", []):
+            db.add(JobApplicationModel(user_id=demo_uid, **app_spec))
 
     try:
         db.commit()
@@ -501,7 +305,7 @@ def seed_initial_companies(db: Session):
                 website_url=item["website_url"],
                 country=item["country"],
                 status="active",
-                sync_frequency_hours=24,
+                sync_frequency_hours=settings.JOB_SYNC_INTERVAL_HOURS,
                 is_active=True,
                 created_at=now_iso,
                 updated_at=now_iso
@@ -572,8 +376,13 @@ def init_db(custom_engine=None):
     except Exception:
         pass
 
-    # Seed demo data and company registry if appropriate
+    # Seed business data, demo data, and company registry if appropriate
     sm = sessionmaker(autocommit=False, autoflush=False, bind=target_engine)
     with sm() as db:
+        try:
+            from api.seed.loader import seed_business_data
+            seed_business_data(db)
+        except Exception:
+            db.rollback()
         seed_demo_data(db)
         seed_initial_companies(db)

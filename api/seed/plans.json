@@ -1,0 +1,65 @@
+{
+  "version": "2026.1",
+  "plans": [
+    {
+      "id": "free",
+      "name": "Free",
+      "description": "Essential resume scoring, template editing, and job search.",
+      "stripe_price_env_key": null,
+      "is_active": true,
+      "sort_order": 1,
+      "features": [
+        "1 Primary Resume",
+        "Unlimited ATS Score Checks",
+        "Basic Template Access",
+        "Job Feed Search"
+      ],
+      "quotas": [
+        { "quota_key": "tailoring_runs_remaining", "int_value": 3, "is_unlimited": false },
+        { "quota_key": "auto_applies_used_this_week", "int_value": 0, "is_unlimited": false },
+        { "quota_key": "auto_applies_limit", "int_value": 5, "is_unlimited": false }
+      ]
+    },
+    {
+      "id": "pro",
+      "name": "Pro",
+      "description": "Unlimited ATS tailoring, verified templates, and priority LLM generation.",
+      "stripe_price_env_key": "STRIPE_PRICE_ID_PRO",
+      "is_active": true,
+      "sort_order": 2,
+      "features": [
+        "Unlimited ATS Resume Checks",
+        "Unlimited Keyword Tailoring Runs",
+        "Autonomous Auto-Apply (up to 50 / week)",
+        "Premium ATS Verified Templates",
+        "Priority LLM Generation Engine",
+        "Full Kanban Application Tracker"
+      ],
+      "quotas": [
+        { "quota_key": "tailoring_runs_remaining", "int_value": null, "is_unlimited": true },
+        { "quota_key": "auto_applies_used_this_week", "int_value": 0, "is_unlimited": false },
+        { "quota_key": "auto_applies_limit", "int_value": 50, "is_unlimited": false }
+      ]
+    },
+    {
+      "id": "unlimited",
+      "name": "Unlimited",
+      "description": "Unlimited tailoring, auto-apply assistance, and executive tooling.",
+      "stripe_price_env_key": "STRIPE_PRICE_ID_UNLIMITED",
+      "is_active": true,
+      "sort_order": 3,
+      "features": [
+        "Unlimited ATS Resume Checks",
+        "Unlimited Keyword Tailoring Runs",
+        "Unlimited Assisted Auto-Apply",
+        "All Premium ATS Verified Templates",
+        "Priority LLM Generation Engine"
+      ],
+      "quotas": [
+        { "quota_key": "tailoring_runs_remaining", "int_value": null, "is_unlimited": true },
+        { "quota_key": "auto_applies_used_this_week", "int_value": 0, "is_unlimited": false },
+        { "quota_key": "auto_applies_limit", "int_value": null, "is_unlimited": true }
+      ]
+    }
+  ]
+}

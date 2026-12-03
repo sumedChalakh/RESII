@@ -1,0 +1,21 @@
+{
+  "version": "2026.1",
+  "rules": [
+    {
+      "id": "season_3",
+      "season_number": 3,
+      "title": "Season 3: The Offer Hunt",
+      "xp_per_application": 50,
+      "xp_per_interview": 150,
+      "xp_per_offer": 500,
+      "xp_per_tailored_resume": 100,
+      "xp_per_resume": 50,
+      "level_xp_divisor": 400,
+      "tier_names": ["Bronze", "Silver", "Gold", "Platinum", "Diamond"],
+      "max_streak_days": 14,
+      "default_target_applications": 10,
+      "default_target_tailored_resumes": 4,
+      "is_active": true
+    }
+  ]
+}

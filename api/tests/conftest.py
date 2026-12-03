@@ -5,24 +5,31 @@ import atexit
 import shutil
 import pytest
 
-# 1. Enforce isolated temporary test directories and database BEFORE api imports
-_TEST_TEMP_DIR = tempfile.mkdtemp(prefix="rezifi_test_env_")
-_TEST_DB_PATH = os.path.join(_TEST_TEMP_DIR, "test_resii_isolated.db").replace("\\", "/")
-_TEST_UPLOADS_DIR = os.path.join(_TEST_TEMP_DIR, "uploads")
-_TEST_BACKUP_DIR = os.path.join(_TEST_TEMP_DIR, "backups")
-os.makedirs(_TEST_UPLOADS_DIR, exist_ok=True)
-os.makedirs(_TEST_BACKUP_DIR, exist_ok=True)
+# 1. Enforce isolated temporary test directories and database BEFORE api imports (idempotent across dual imports)
+if not os.environ.get("RESII_TEST_ISOLATION_BOOTSTRAPPED"):
+    _TEST_TEMP_DIR = tempfile.mkdtemp(prefix="rezifi_test_env_")
+    _TEST_DB_PATH = os.path.join(_TEST_TEMP_DIR, "test_resii_isolated.db").replace("\\", "/")
+    _TEST_UPLOADS_DIR = os.path.join(_TEST_TEMP_DIR, "uploads")
+    _TEST_BACKUP_DIR = os.path.join(_TEST_TEMP_DIR, "backups")
+    os.makedirs(_TEST_UPLOADS_DIR, exist_ok=True)
+    os.makedirs(_TEST_BACKUP_DIR, exist_ok=True)
 
-# Set test environment variables
-os.environ["DATABASE_URL"] = f"sqlite:///{_TEST_DB_PATH}"
-os.environ["RESII_DATA_DIR"] = _TEST_TEMP_DIR
-os.environ["RESII_STORAGE_DIR"] = _TEST_UPLOADS_DIR
-os.environ["RESII_BACKUP_DIR"] = _TEST_BACKUP_DIR
-os.environ["ENVIRONMENT"] = "development"
-os.environ["RESII_DEMO_MODE"] = "true"
-os.environ["SECRET_KEY"] = "test_secret_key_at_least_32_characters_long_for_hmac!"
-os.environ["CREDENTIAL_ENCRYPTION_KEY"] = "test_encryption_key_at_least_32_characters_aes!"
-os.environ.setdefault("DEMO_USER_PASSWORD", "demo123")
+    # Set test environment variables
+    os.environ["DATABASE_URL"] = f"sqlite:///{_TEST_DB_PATH}"
+    os.environ["RESII_DATA_DIR"] = _TEST_TEMP_DIR
+    os.environ["RESII_STORAGE_DIR"] = _TEST_UPLOADS_DIR
+    os.environ["RESII_BACKUP_DIR"] = _TEST_BACKUP_DIR
+    os.environ["ENVIRONMENT"] = "development"
+    os.environ["RESII_DEMO_MODE"] = "true"
+    os.environ["SECRET_KEY"] = "test_secret_key_at_least_32_characters_long_for_hmac!"
+    os.environ["CREDENTIAL_ENCRYPTION_KEY"] = "test_encryption_key_at_least_32_characters_aes!"
+    os.environ.setdefault("DEMO_USER_PASSWORD", "demo123")
+    os.environ["RESII_TEST_ISOLATION_BOOTSTRAPPED"] = "1"
+else:
+    _TEST_TEMP_DIR = os.environ["RESII_DATA_DIR"]
+    _TEST_DB_PATH = os.environ["DATABASE_URL"].replace("sqlite:///", "")
+    _TEST_UPLOADS_DIR = os.environ["RESII_STORAGE_DIR"]
+    _TEST_BACKUP_DIR = os.environ["RESII_BACKUP_DIR"]
 
 # 2. Import api modules and verify isolation guard
 from api.config import settings, BASE_DIR

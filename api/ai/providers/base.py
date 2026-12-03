@@ -67,9 +67,10 @@ class BaseLLMProvider(ABC):
     Abstract interface for all AI inference providers in RESII.
     Guarantees consistent timeout handling, retries, and structured response parsing.
     """
-    def __init__(self, name: str, timeout_seconds: float = 30.0):
+    def __init__(self, name: str, timeout_seconds: Optional[float] = None):
+        from api.config import settings
         self.name = name
-        self.timeout_seconds = timeout_seconds
+        self.timeout_seconds = timeout_seconds if timeout_seconds is not None else settings.ai.LLM_TIMEOUT_SECONDS
 
     @abstractmethod
     def health(self) -> ProviderHealthResponse:

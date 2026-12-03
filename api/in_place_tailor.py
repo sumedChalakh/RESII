@@ -230,10 +230,12 @@ def tailor_resume_in_place(
                     if txt.lower() in repl_map:
                         line["text"] = _fit_text_to_length_budget(txt, repl_map[txt.lower()])
 
+        from api.repositories.business_data import get_default_template_id
+        tpl_id = resume.active_template or get_default_template_id(db)
         if fmt == "docx":
-            tailored_bytes = generate_docx(tailored_doc_tree, template_id=resume.active_template or "classic_spruce")
+            tailored_bytes = generate_docx(tailored_doc_tree, template_id=tpl_id)
         else:
-            tailored_bytes = generate_pdf(tailored_doc_tree, template_id=resume.active_template or "classic_spruce")
+            tailored_bytes = generate_pdf(tailored_doc_tree, template_id=tpl_id)
 
     # 4. Strict Page Count Budget Verification
     layout_budget = calculate_layout_budget(tailored_doc_tree)

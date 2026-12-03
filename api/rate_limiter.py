@@ -31,16 +31,17 @@ class InMemoryRateLimiter(RateLimiterBackend):
     Thread-safe for single-worker runtimes; periodically purges stale keys.
     """
 
-    def __init__(self, purge_interval_seconds: int = 300):
+    def __init__(self, purge_interval_seconds: Optional[int] = None):
         self.requests: Dict[str, List[float]] = {}
         self.last_purge = time.time()
-        self.purge_interval = purge_interval_seconds
+        self.purge_interval = purge_interval_seconds if purge_interval_seconds is not None else settings.rate_limits.RATE_LIMIT_GC_INTERVAL_SECONDS
 
-    def _purge_stale(self, current_time: float, max_age: float = 600):
+    def _purge_stale(self, current_time: float, max_age: Optional[float] = None):
+        age_limit = max_age if max_age is not None else settings.rate_limits.RATE_LIMIT_GC_MAX_AGE_SECONDS
         if current_time - self.last_purge > self.purge_interval:
             stale_keys = [
                 k for k, timestamps in self.requests.items()
-                if not timestamps or timestamps[-1] < current_time - max_age
+                if not timestamps or timestamps[-1] < current_time - age_limit
             ]
             for k in stale_keys:
                 del self.requests[k]

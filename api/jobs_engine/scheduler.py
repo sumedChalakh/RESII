@@ -98,26 +98,30 @@ def _run_sync_cycle():
             # Ingest open feeds with error isolation
             try:
                 logger.info("[JobsScheduler] Ingesting Remotive open tech feed...")
-                job_discovery_service.sync_remotive_feed(db, limit=100)
+                job_discovery_service.sync_remotive_feed(db, limit=settings.jobs.REMOTIVE_SYNC_LIMIT)
             except Exception as e:
                 logger.warning(f"[JobsScheduler] Remotive sync failed: {e}")
 
             try:
                 logger.info("[JobsScheduler] Ingesting Arbeitnow open job feed...")
-                job_discovery_service.sync_arbeitnow_feed(db, pages=1)
+                job_discovery_service.sync_arbeitnow_feed(db, pages=settings.jobs.ARBEITNOW_SYNC_PAGES)
             except Exception as e:
                 logger.warning(f"[JobsScheduler] Arbeitnow sync failed: {e}")
 
             try:
                 logger.info("[JobsScheduler] Ingesting Jobicy open job feed...")
-                job_discovery_service.sync_jobicy_feed(db, count=50)
+                job_discovery_service.sync_jobicy_feed(db, count=settings.jobs.JOBICY_SYNC_COUNT)
             except Exception as e:
                 logger.warning(f"[JobsScheduler] Jobicy sync failed: {e}")
 
             if settings.ADZUNA_APP_ID and settings.ADZUNA_APP_KEY:
                 try:
-                    logger.info("[JobsScheduler] Ingesting Adzuna India tech feed...")
-                    job_discovery_service.sync_adzuna_feed(db, country="in", query="software engineer")
+                    logger.info("[JobsScheduler] Ingesting Adzuna tech feed...")
+                    job_discovery_service.sync_adzuna_feed(
+                        db,
+                        country=settings.ADZUNA_DEFAULT_COUNTRY,
+                        query=settings.ADZUNA_DEFAULT_QUERY,
+                    )
                 except Exception as e:
                     logger.warning(f"[JobsScheduler] Adzuna sync failed: {e}")
         except Exception as e:

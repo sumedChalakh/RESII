@@ -31,13 +31,13 @@ class HuggingFaceProvider(BaseLLMProvider):
         backup_api_key: Optional[str] = None,
         model: Optional[str] = None,
         base_url: Optional[str] = None,
-        timeout_seconds: float = 30.0
+        timeout_seconds: Optional[float] = None
     ):
-        super().__init__(name="huggingface", timeout_seconds=timeout_seconds)
-        self.api_key = api_key if api_key is not None else (getattr(settings, "HUGGINGFACE_API_KEY", None) or os.getenv("HUGGINGFACE_API_KEY"))
-        self.backup_api_key = backup_api_key if backup_api_key is not None else (getattr(settings, "HUGGINGFACE_API_KEY_BACKUP", None) or os.getenv("HUGGINGFACE_API_KEY_BACKUP"))
-        self.model = model or getattr(settings, "LLM_MODEL", None) or "meta-llama/Llama-3.2-3B-Instruct"
-        raw_url = base_url or "https://api-inference.huggingface.co/models"
+        super().__init__(name="huggingface", timeout_seconds=timeout_seconds or settings.ai.LLM_TIMEOUT_SECONDS)
+        self.api_key = api_key if api_key is not None else settings.ai.HUGGINGFACE_API_KEY
+        self.backup_api_key = backup_api_key if backup_api_key is not None else settings.ai.HUGGINGFACE_API_KEY_BACKUP
+        self.model = model or settings.ai.LLM_MODEL or settings.ai.HUGGINGFACE_MODEL
+        raw_url = base_url or settings.ai.HUGGINGFACE_BASE_URL
         self.base_url = raw_url.rstrip("/")
 
     def _get_headers(self, key_override: Optional[str] = None) -> Dict[str, str]:
@@ -65,7 +65,7 @@ class HuggingFaceProvider(BaseLLMProvider):
 
         start = time.time()
         try:
-            with httpx.Client(timeout=5.0) as client:
+            with httpx.Client(timeout=settings.ai.LLM_HEALTH_TIMEOUT_SECONDS) as client:
                 res = client.get(
                     f"https://huggingface.co/api/models/{self.model}",
                     headers=self._get_headers()

@@ -24,6 +24,16 @@ from api.jobs_engine.connectors.jobicy import JobicyConnector
 from api.jobs_engine.connectors.workable import WorkableConnector
 from api.jobs_engine.registry import list_companies
 from api.ai.evidence import build_evidence_ledger
+from api.policy.matching import (
+    CANONICAL_SKILL_MAP,
+    ROLE_TAXONOMIES,
+    RELATED_TECH_DOMAINS,
+    TITLE_STOPWORDS,
+    SENIOR_TITLE_MARKERS,
+    JUNIOR_TITLE_MARKERS,
+    JobMatchPolicy,
+    DEFAULT_JOB_MATCH_POLICY,
+)
 
 class JobDiscoveryService:
     """Core orchestrator for multi-source job discovery, ingestion, verification, and AI matching."""
@@ -545,7 +555,8 @@ class JobDiscoveryService:
         profile_record: Optional[Dict[str, Any]] = None,
         preferences_record: Optional[Dict[str, Any]] = None,
         target_role: Optional[str] = None,
-        ledger: Optional[Any] = None
+        ledger: Optional[Any] = None,
+        policy: JobMatchPolicy = DEFAULT_JOB_MATCH_POLICY,
     ) -> Dict[str, Any]:
         """
         Calculates genuine, multi-dimensional evidence-grounded compatibility
@@ -581,23 +592,6 @@ class JobDiscoveryService:
             ledger = build_evidence_ledger(user_id="user_temp", resume_record={"document": resume_doc}, profile_record=profile_record)
 
         
-        # Skill normalization map
-        CANONICAL_SKILL_MAP = {
-            "postgres": "postgresql", "postgresql": "postgresql",
-            "react.js": "react", "reactjs": "react", "react": "react",
-            "k8s": "kubernetes", "kubernetes": "kubernetes",
-            "golang": "go", "go": "go",
-            "node": "node.js", "nodejs": "node.js", "node.js": "node.js",
-            "ts": "typescript", "typescript": "typescript",
-            "js": "javascript", "javascript": "javascript",
-            "py": "python", "python": "python",
-            "fastapi": "fastapi", "django": "django", "flask": "flask",
-            "aws": "aws", "gcp": "gcp", "azure": "azure",
-            "docker": "docker", "git": "git", "linux": "linux",
-            "pytorch": "pytorch", "tensorflow": "tensorflow",
-            "nextjs": "next.js", "next.js": "next.js"
-        }
-
         def norm_skill(s: str) -> str:
             raw = s.lower().strip(" .-_")
             return CANONICAL_SKILL_MAP.get(raw, raw)
@@ -632,16 +626,6 @@ class JobDiscoveryService:
 
         job_title_lower = (job.job_title or "").lower()
 
-        ROLE_TAXONOMIES = {
-            "software": ["software", "full-stack", "full stack", "fullstack", "backend", "frontend", "front-end", "web", "systems", "platform", "core", "api", "developer", "engineer"],
-            "ai_data": ["ai", "machine learning", "ml", "deep learning", "data scientist", "data engineer", "data analyst", "nlp", "computer vision", "llm", "neural", "applied ai", "codex"],
-            "cloud_devops": ["devops", "cloud", "infrastructure", "sre", "reliability", "platform engineer", "systems administrator", "kubernetes"],
-            "mobile": ["ios", "android", "mobile", "flutter", "swift", "react native"],
-            "sales_business": ["account executive", "sales", "enterprise sales", "account director", "business development", "bdr", "sdr", "customer success", "sales director", "commercial"],
-            "product": ["product manager", "pm", "product owner", "technical product manager"],
-            "management": ["engineering manager", "director of engineering", "vp of engineering", "cto", "lead engineer", "architect"]
-        }
-
         def detect_domain(text: str) -> str:
             for domain, kw_list in ROLE_TAXONOMIES.items():
                 if any(kw in text for kw in kw_list):
@@ -652,31 +636,31 @@ class JobDiscoveryService:
         cand_domain = detect_domain(all_candidate_roles_text)
 
         # Token overlap for title
-        job_tokens = set(re.findall(r'\b[a-z]{3,}\b', job_title_lower)) - {"and", "for", "the", "with"}
-        cand_tokens = set(re.findall(r'\b[a-z]{3,}\b', all_candidate_roles_text)) - {"and", "for", "the", "with"}
+        stopwords = set(TITLE_STOPWORDS)
+        job_tokens = set(re.findall(r'\b[a-z]{3,}\b', job_title_lower)) - stopwords
+        cand_tokens = set(re.findall(r'\b[a-z]{3,}\b', all_candidate_roles_text)) - stopwords
         common_tokens = job_tokens & cand_tokens
         token_overlap_ratio = len(common_tokens) / max(1, len(job_tokens))
 
-        if job_domain == cand_domain or (job_domain in ("software", "cloud_devops", "ai_data") and cand_domain in ("software", "cloud_devops", "ai_data")):
-            role_score = min(100, int(75 + (token_overlap_ratio * 25)))
+        if job_domain == cand_domain or (job_domain in RELATED_TECH_DOMAINS and cand_domain in RELATED_TECH_DOMAINS):
+            role_score = min(100, int(policy.role_aligned_base + (token_overlap_ratio * policy.role_aligned_overlap_scale)))
             role_status = "aligned"
             role_label = f"High alignment with {job.job_title}"
         elif job_domain == "sales_business" and cand_domain != "sales_business":
-            # Engineering candidate vs. Sales role
-            role_score = max(5, int(token_overlap_ratio * 30))
+            role_score = max(policy.role_unrelated_min, int(token_overlap_ratio * policy.role_unrelated_overlap_scale))
             role_status = "unrelated"
             role_label = "Unrelated role domain: Sales / Account Executive role vs Engineering candidate profile"
         elif cand_domain == "sales_business" and job_domain != "sales_business":
-            role_score = max(5, int(token_overlap_ratio * 30))
+            role_score = max(policy.role_unrelated_min, int(token_overlap_ratio * policy.role_unrelated_overlap_scale))
             role_status = "unrelated"
             role_label = "Role domain mismatch"
         else:
-            role_score = min(70, max(20, int(token_overlap_ratio * 70)))
+            role_score = min(policy.role_moderate_max, max(policy.role_moderate_min, int(token_overlap_ratio * policy.role_moderate_max)))
             role_status = "moderate"
             role_label = "Moderate role alignment"
 
         # -------------------------------------------------------------
-        # 2. Skill Compatibility (Weight: 40%)
+        # 2. Skill Compatibility
         # -------------------------------------------------------------
         req_skills = job.required_skills or []
         pref_skills = job.preferred_skills or []
@@ -685,8 +669,8 @@ class JobDiscoveryService:
         from api.jobs_engine.normalizer import extract_skills
         if not req_skills and job.description:
             extracted = extract_skills(job.description)
-            req_skills = extracted[:6]
-            pref_skills = extracted[6:10]
+            req_skills = extracted[:policy.inferred_req_skill_limit]
+            pref_skills = extracted[policy.inferred_req_skill_limit:policy.inferred_req_skill_limit + policy.inferred_pref_skill_limit]
 
         matched_req = []
         missing_req = []
@@ -711,18 +695,17 @@ class JobDiscoveryService:
         total_pref = len(pref_skills) or 1
         pref_ratio = len(matched_pref) / total_pref if pref_skills else 1.0
 
-        tech_bonus = min(15, len(matched_req) * 3)
-        skill_score = min(100, int((req_ratio * 70) + (pref_ratio * 15) + tech_bonus))
-
+        tech_bonus = min(policy.skill_tech_bonus_cap, len(matched_req) * policy.skill_tech_bonus_per_match)
+        skill_score = min(100, int((req_ratio * policy.skill_req_weight) + (pref_ratio * policy.skill_pref_weight) + tech_bonus))
 
         # -------------------------------------------------------------
-        # 3. Experience & Seniority Compatibility (Weight: 15%)
+        # 3. Experience & Seniority Compatibility
         # -------------------------------------------------------------
         job_exp_level = (job.experience_level or "mid").lower()
 
         # Assess candidate seniority from title and experience
-        is_senior_cand = any(w in all_candidate_roles_text for w in ["senior", "sr.", "staff", "principal", "lead", "architect", "head", "director"])
-        is_junior_cand = any(w in all_candidate_roles_text for w in ["intern", "student", "trainee", "fresher", "junior", "associate"]) and not is_senior_cand
+        is_senior_cand = any(w in all_candidate_roles_text for w in SENIOR_TITLE_MARKERS)
+        is_junior_cand = any(w in all_candidate_roles_text for w in JUNIOR_TITLE_MARKERS) and not is_senior_cand
         num_exp_roles = len(experience_roles)
 
         seniority_mismatch = False
@@ -732,33 +715,33 @@ class JobDiscoveryService:
             if is_senior_cand or num_exp_roles >= 3:
                 seniority_mismatch = True
                 mismatch_note = "Candidate background is senior/established; job is designed for interns or freshers."
-                exp_score = 45
+                exp_score = policy.exp_internship_mismatch_score
             else:
-                exp_score = 95
+                exp_score = policy.exp_internship_match_score
         elif job_exp_level in ("senior", "lead"):
             if is_junior_cand or (num_exp_roles <= 1 and not is_senior_cand):
                 seniority_mismatch = True
                 mismatch_note = "Job requires senior leadership experience; candidate profile indicates junior or entry-level."
-                exp_score = 40
+                exp_score = policy.exp_senior_mismatch_score
             elif is_senior_cand:
-                exp_score = 98
+                exp_score = policy.exp_senior_match_score
             else:
-                exp_score = 75
+                exp_score = policy.exp_senior_partial_score
         elif job_exp_level in ("0-2 yrs",):
             if is_senior_cand:
-                exp_score = 65
+                exp_score = policy.exp_entry_senior_score
             else:
-                exp_score = 95
-        else: # mid
-            exp_score = 90 if not is_junior_cand else 60
+                exp_score = policy.exp_entry_match_score
+        else:  # mid
+            exp_score = policy.exp_mid_match_score if not is_junior_cand else policy.exp_mid_junior_score
 
         # -------------------------------------------------------------
-        # 4. Education Compatibility (Weight: 5%)
+        # 4. Education Compatibility
         # -------------------------------------------------------------
-        edu_score = 90
+        edu_score = policy.edu_default_score
 
         # -------------------------------------------------------------
-        # 5. Candidate Preferences & Location Compatibility (Weight: 10%)
+        # 5. Candidate Preferences & Location Compatibility
         # -------------------------------------------------------------
         cand_loc = (resume_doc.get("header", {}).get("location") or (profile_record or {}).get("location") or "").lower()
         job_loc = (job.location or "").lower()
@@ -766,42 +749,42 @@ class JobDiscoveryService:
         is_remote_job = job.workplace_type == "remote"
 
         if is_remote_job:
-            pref_score = 100
+            pref_score = policy.pref_remote_score
             loc_label = "Remote vacancy — 100% workplace compatibility"
         elif cand_loc and (cand_loc in job_loc or job_loc in cand_loc or (job_country and job_country in cand_loc)):
-            pref_score = 95
+            pref_score = policy.pref_location_match_score
             loc_label = f"Location matched ({job.location})"
         else:
-            pref_score = 65
+            pref_score = policy.pref_onsite_fallback_score
             loc_label = f"On-site/Hybrid in {job.location}"
 
         # -------------------------------------------------------------
         # Final Composite Calculation
         # -------------------------------------------------------------
         composite = int(round(
-            (role_score * 0.30) +
-            (skill_score * 0.40) +
-            (exp_score * 0.15) +
-            (edu_score * 0.05) +
-            (pref_score * 0.10)
+            (role_score * policy.weight_role) +
+            (skill_score * policy.weight_skill) +
+            (exp_score * policy.weight_experience) +
+            (edu_score * policy.weight_education) +
+            (pref_score * policy.weight_preference)
         ))
 
         # Outstanding match boost when 100% required skills match and role is aligned
         if len(missing_req) == 0 and role_status == "aligned":
-            composite = max(80, composite)
+            composite = max(policy.aligned_full_req_floor, composite)
 
         # Severe penalty for completely unrelated roles (e.g. Sales Account Executive for Engineer)
         if role_status == "unrelated":
-            composite = min(35, composite)
+            composite = min(policy.unrelated_role_cap, composite)
 
-        final_match = max(10, min(98, composite))
+        final_match = max(policy.final_min_score, min(policy.final_max_score, composite))
 
         # Determine Match Strength
-        if final_match >= 80:
+        if final_match >= policy.strong_match_min:
             match_strength = "Strong Match"
-        elif final_match >= 65:
+        elif final_match >= policy.good_match_min:
             match_strength = "Good Match"
-        elif final_match >= 50:
+        elif final_match >= policy.moderate_match_min:
             match_strength = "Moderate Match"
         else:
             match_strength = "Low Match"

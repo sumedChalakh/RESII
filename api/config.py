@@ -1,6 +1,7 @@
 import os
+import re
 import logging
-from typing import List, Set, Optional, Dict, Any
+from typing import List, Set, Optional, Dict, Any, Tuple
 from pydantic import BaseModel, Field, model_validator
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -33,6 +34,28 @@ def _default_trusted_proxies() -> List[str]:
     return [p.strip().lower() for p in raw.split(",") if p.strip()]
 
 
+def _default_cors_origins() -> List[str]:
+    raw = os.getenv("CORS_ORIGINS")
+    if raw:
+        return [o.strip() for o in raw.split(",") if o.strip()]
+    api_url = os.getenv("API_URL", "http://localhost:8100")
+    frontend_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
+    marketing_url = os.getenv("MARKETING_URL", "http://localhost:3000")
+    brand_domain = os.getenv("BRAND_DOMAIN", "rezifi.com")
+    origins = [
+        frontend_url,
+        marketing_url,
+        api_url,
+        f"https://app.{brand_domain}",
+        f"https://{brand_domain}",
+    ]
+    for u in list(origins):
+        if "localhost" in u:
+            origins.append(u.replace("localhost", "127.0.0.1"))
+    # Preserve order while deduplicating
+    return list(dict.fromkeys(origins))
+
+
 class BrandingConfig(BaseModel):
     APP_NAME: str = Field(default_factory=lambda: os.getenv("APP_NAME", "Rezifi"))
     BRAND_DOMAIN: str = Field(default_factory=lambda: os.getenv("BRAND_DOMAIN", "rezifi.com"))
@@ -47,18 +70,24 @@ class SecurityConfig(BaseModel):
     CSRF_COOKIE_NAME: str = Field(default_factory=lambda: os.getenv("CSRF_COOKIE_NAME", "resii_csrf"))
     COOKIE_SECURE: Optional[bool] = None
     COOKIE_SAMESITE: str = Field(default_factory=lambda: os.getenv("COOKIE_SAMESITE", "lax"))
-    DEMO_MODE_ENABLED: bool = Field(default_factory=lambda: False if os.getenv("ENVIRONMENT") == "production" else (os.getenv("RESII_DEMO_MODE", "true").lower() == "true"))
+    DEMO_MODE_ENABLED: bool = Field(
+        default_factory=lambda: False if os.getenv("ENVIRONMENT") == "production" else (os.getenv("RESII_DEMO_MODE", "true").lower() == "true"),
+        json_schema_extra={"env_var": "RESII_DEMO_MODE", "description": "Enable development-only demo mode (prohibited in production)."},
+    )
     DEMO_USER_ID: str = Field(default_factory=lambda: os.getenv("DEMO_USER_ID", "usr_demo_101"))
     DEMO_USER_EMAIL: str = Field(default_factory=lambda: os.getenv("DEMO_USER_EMAIL", "demo@resii.com"))
     DEMO_USER_PASSWORD: Optional[str] = Field(default_factory=lambda: os.getenv("DEMO_USER_PASSWORD", None))
-    MIN_SECRET_LENGTH: int = 32
+    MIN_SECRET_LENGTH: int = Field(default=32, json_schema_extra={"env_var": None, "description": "Minimum cryptographic secret character length enforced at startup."})
 
 
 class SessionConfig(BaseModel):
     SESSION_MAX_AGE_SECONDS: int = Field(default_factory=lambda: int(os.getenv("SESSION_MAX_AGE_SECONDS", str(60 * 60 * 24 * 7))))
     SESSION_IDLE_TIMEOUT_SECONDS: int = Field(default_factory=lambda: int(os.getenv("SESSION_IDLE_TIMEOUT_SECONDS", str(60 * 60 * 24))))
     SESSION_PURGE_RETENTION_SECONDS: int = Field(default_factory=lambda: int(os.getenv("SESSION_PURGE_RETENTION_SECONDS", str(60 * 60 * 24 * 7))))
+    PAIRING_CODE_TTL_SECONDS: int = Field(default_factory=lambda: int(os.getenv("PAIRING_CODE_TTL_SECONDS", "300")))
     PAIRING_CODE_PURGE_RETENTION_SECONDS: int = Field(default_factory=lambda: int(os.getenv("PAIRING_CODE_PURGE_RETENTION_SECONDS", str(60 * 60 * 24))))
+    EXTENSION_TOKEN_TTL_SECONDS: int = Field(default_factory=lambda: int(os.getenv("EXTENSION_TOKEN_TTL_SECONDS", str(60 * 60 * 24 * 30))))
+    OAUTH_STATE_TTL_SECONDS: int = Field(default_factory=lambda: int(os.getenv("OAUTH_STATE_TTL_SECONDS", "600")))
 
 
 class RateLimitConfig(BaseModel):
@@ -68,9 +97,34 @@ class RateLimitConfig(BaseModel):
     RATE_LIMIT_PUBLIC_CHECKS: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_PUBLIC_CHECKS", "10/60s"))
     RATE_LIMIT_EXT_PAIR_EMAIL: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_EXT_PAIR_EMAIL", "5/60s"))
     RATE_LIMIT_EXT_PAIR_IP: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_EXT_PAIR_IP", "10/60s"))
+    RATE_LIMIT_BILLING_PROMO: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_BILLING_PROMO", "10/60s"))
     RATE_LIMIT_BACKEND: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_BACKEND", "memory"))
     RATE_LIMIT_FAIL_CLOSED: bool = Field(default_factory=lambda: os.getenv("RATE_LIMIT_FAIL_CLOSED", "true").lower() == "true")
+    RATE_LIMIT_GC_INTERVAL_SECONDS: int = Field(default_factory=lambda: int(os.getenv("RATE_LIMIT_GC_INTERVAL_SECONDS", "300")))
+    RATE_LIMIT_GC_MAX_AGE_SECONDS: float = Field(default_factory=lambda: float(os.getenv("RATE_LIMIT_GC_MAX_AGE_SECONDS", "600.0")))
     REDIS_URL: Optional[str] = Field(default_factory=lambda: os.getenv("REDIS_URL", None))
+
+    @staticmethod
+    def parse_spec(spec: str) -> Tuple[int, int]:
+        """Parse '<count>/<seconds>s' (e.g. '5/60s') into (limit, window_seconds)."""
+        match = re.fullmatch(r"\s*(\d+)\s*/\s*(\d+)\s*s?\s*", spec or "")
+        if not match:
+            raise ValueError(f"Invalid rate limit specification: {spec!r}")
+        limit, window = int(match.group(1)), int(match.group(2))
+        if limit <= 0 or window <= 0:
+            raise ValueError(f"Rate limit values must be positive: {spec!r}")
+        return limit, window
+
+    def get_pair(self, attr: str) -> Tuple[int, int]:
+        return self.parse_spec(getattr(self, attr))
+
+    @property
+    def BILLING_PROMO_MAX(self) -> int:
+        return self.parse_spec(self.RATE_LIMIT_BILLING_PROMO)[0]
+
+    @property
+    def BILLING_PROMO_WINDOW_SECONDS(self) -> int:
+        return self.parse_spec(self.RATE_LIMIT_BILLING_PROMO)[1]
 
 
 class BillingConfig(BaseModel):
@@ -83,11 +137,11 @@ class BillingConfig(BaseModel):
 
 class UploadConfig(BaseModel):
     MAX_UPLOAD_SIZE_BYTES: int = Field(default_factory=lambda: int(os.getenv("MAX_UPLOAD_SIZE_BYTES", str(10 * 1024 * 1024))))
-    DOCX_MAX_UNCOMPRESSED_SIZE_BYTES: int = 52428800  # 50 MB zip bomb defense
-    DOCX_MAX_COMPRESSION_RATIO: float = 100.0
-    DATA_DIR: str = Field(default_factory=lambda: os.getenv("RESII_DATA_DIR", DEFAULT_DATA_DIR))
-    STORAGE_DIR: Optional[str] = Field(default_factory=lambda: os.getenv("RESII_STORAGE_DIR", None))
-    BACKUP_DIR: Optional[str] = Field(default_factory=lambda: os.getenv("RESII_BACKUP_DIR", None))
+    DOCX_MAX_UNCOMPRESSED_SIZE_BYTES: int = Field(default_factory=lambda: int(os.getenv("DOCX_MAX_UNCOMPRESSED_SIZE_BYTES", "52428800")))
+    DOCX_MAX_COMPRESSION_RATIO: float = Field(default_factory=lambda: float(os.getenv("DOCX_MAX_COMPRESSION_RATIO", "100.0")))
+    DATA_DIR: str = Field(default_factory=lambda: os.getenv("RESII_DATA_DIR", DEFAULT_DATA_DIR), json_schema_extra={"env_var": "RESII_DATA_DIR"})
+    STORAGE_DIR: Optional[str] = Field(default_factory=lambda: os.getenv("RESII_STORAGE_DIR", None), json_schema_extra={"env_var": "RESII_STORAGE_DIR"})
+    BACKUP_DIR: Optional[str] = Field(default_factory=lambda: os.getenv("RESII_BACKUP_DIR", None), json_schema_extra={"env_var": "RESII_BACKUP_DIR"})
 
 
 class URLConfig(BaseModel):
@@ -96,8 +150,11 @@ class URLConfig(BaseModel):
     API_URL: str = Field(default_factory=lambda: os.getenv("API_URL", "http://localhost:8100"))
     FRONTEND_URL: str = Field(default_factory=lambda: os.getenv("FRONTEND_URL", "http://localhost:5173"))
     MARKETING_URL: str = Field(default_factory=lambda: os.getenv("MARKETING_URL", "http://localhost:3000"))
+    CORS_ORIGINS: List[str] = Field(default_factory=_default_cors_origins)
     TRUSTED_PROXIES: List[str] = Field(default_factory=_default_trusted_proxies)
     LOGO_PROVIDER_URL_TEMPLATE: Optional[str] = Field(default_factory=lambda: os.getenv("LOGO_PROVIDER_URL_TEMPLATE", None))
+    OAUTH_HTTP_TIMEOUT_SECONDS: float = Field(default_factory=lambda: float(os.getenv("OAUTH_HTTP_TIMEOUT_SECONDS", "15.0")))
+    GOOGLE_ID_TOKEN_CLOCK_SKEW_SECONDS: int = Field(default_factory=lambda: int(os.getenv("GOOGLE_ID_TOKEN_CLOCK_SKEW_SECONDS", "10")))
 
 
 class AIProviderConfig(BaseModel):
@@ -109,9 +166,21 @@ class AIProviderConfig(BaseModel):
     OPENROUTER_BASE_URL: str = Field(default_factory=lambda: os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"))
     HUGGINGFACE_API_KEY: Optional[str] = Field(default_factory=lambda: os.getenv("HUGGINGFACE_API_KEY", None))
     HUGGINGFACE_API_KEY_BACKUP: Optional[str] = Field(default_factory=lambda: os.getenv("HUGGINGFACE_API_KEY_BACKUP", None))
+    HUGGINGFACE_MODEL: str = Field(default_factory=lambda: os.getenv("HUGGINGFACE_MODEL", "meta-llama/Llama-3.2-3B-Instruct"))
+    HUGGINGFACE_BASE_URL: str = Field(default_factory=lambda: os.getenv("HUGGINGFACE_BASE_URL", "https://api-inference.huggingface.co/models"))
+    GEMINI_API_KEY: Optional[str] = Field(default_factory=lambda: os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"))
+    GEMINI_MODEL: str = Field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-2.5-flash"))
+    OPENAI_API_KEY: Optional[str] = Field(default_factory=lambda: os.getenv("OPENAI_API_KEY", None))
+    OPENAI_BASE_URL: str = Field(default_factory=lambda: os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1"))
+    OPENAI_MODEL: str = Field(default_factory=lambda: os.getenv("OPENAI_MODEL", "gpt-4o-mini"))
+    ANTHROPIC_API_KEY: Optional[str] = Field(default_factory=lambda: os.getenv("ANTHROPIC_API_KEY", None))
     FREEFLOW_API_URL: str = Field(default_factory=lambda: os.getenv("FREEFLOW_API_URL", "http://127.0.0.1:8000/v1"))
     OLLAMA_API_URL: str = Field(default_factory=lambda: os.getenv("OLLAMA_API_URL", "http://127.0.0.1:11434"))
+    OLLAMA_MODEL: str = Field(default_factory=lambda: os.getenv("OLLAMA_MODEL", "llama3.2"))
     LLM_TIMEOUT_SECONDS: float = Field(default_factory=lambda: float(os.getenv("LLM_TIMEOUT_SECONDS", "60.0")))
+    LLM_HEALTH_TIMEOUT_SECONDS: float = Field(default_factory=lambda: float(os.getenv("LLM_HEALTH_TIMEOUT_SECONDS", "5.0")))
+    LLM_LOCAL_HEALTH_TIMEOUT_SECONDS: float = Field(default_factory=lambda: float(os.getenv("LLM_LOCAL_HEALTH_TIMEOUT_SECONDS", "3.0")))
+    LLM_DEFAULT_MAX_TOKENS: int = Field(default_factory=lambda: int(os.getenv("LLM_DEFAULT_MAX_TOKENS", "2048")))
 
 
 class JobSyncConfig(BaseModel):
@@ -123,6 +192,15 @@ class JobSyncConfig(BaseModel):
     ADZUNA_APP_KEY: Optional[str] = Field(default_factory=lambda: os.getenv("ADZUNA_APP_KEY", None))
     ADZUNA_DEFAULT_COUNTRY: str = Field(default_factory=lambda: os.getenv("ADZUNA_DEFAULT_COUNTRY", "in"))
     ADZUNA_DEFAULT_QUERY: str = Field(default_factory=lambda: os.getenv("ADZUNA_DEFAULT_QUERY", "software engineer"))
+    REMOTIVE_SYNC_LIMIT: int = Field(default_factory=lambda: int(os.getenv("REMOTIVE_SYNC_LIMIT", "100")))
+    ARBEITNOW_SYNC_PAGES: int = Field(default_factory=lambda: int(os.getenv("ARBEITNOW_SYNC_PAGES", "1")))
+    JOBICY_SYNC_COUNT: int = Field(default_factory=lambda: int(os.getenv("JOBICY_SYNC_COUNT", "50")))
+    CONNECTOR_HEAD_TIMEOUT_SECONDS: float = Field(default_factory=lambda: float(os.getenv("CONNECTOR_HEAD_TIMEOUT_SECONDS", "8.0")))
+    CONNECTOR_REQUEST_TIMEOUT_SECONDS: float = Field(default_factory=lambda: float(os.getenv("CONNECTOR_REQUEST_TIMEOUT_SECONDS", "12.0")))
+    CONNECTOR_MAX_RETRIES: int = Field(default_factory=lambda: int(os.getenv("CONNECTOR_MAX_RETRIES", "2")))
+    JOB_FEED_UNFILTERED_POOL_LIMIT: int = Field(default_factory=lambda: int(os.getenv("JOB_FEED_UNFILTERED_POOL_LIMIT", "200")))
+    JOB_FEED_FILTERED_POOL_LIMIT: int = Field(default_factory=lambda: int(os.getenv("JOB_FEED_FILTERED_POOL_LIMIT", "100")))
+    TOP_MATCHES_PREVIEW_LIMIT: int = Field(default_factory=lambda: int(os.getenv("TOP_MATCHES_PREVIEW_LIMIT", "5")))
 
 
 class Settings(BaseModel):
@@ -286,6 +364,8 @@ class Settings(BaseModel):
     def CREDENTIAL_ENCRYPTION_KEY(self): self.security.CREDENTIAL_ENCRYPTION_KEY = os.getenv("CREDENTIAL_ENCRYPTION_KEY", None)
     @property
     def COOKIE_NAME(self) -> str: return self.security.SESSION_COOKIE_NAME
+    @property
+    def CSRF_COOKIE_NAME(self) -> str: return self.security.CSRF_COOKIE_NAME
     @property
     def COOKIE_SECURE(self) -> bool: return bool(self.security.COOKIE_SECURE)
     @COOKIE_SECURE.setter

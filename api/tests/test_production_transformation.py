@@ -50,7 +50,7 @@ def _create_test_auth_headers(user_id: str, email: str, role: str = "user"):
 
 def test_ai_provider_no_silent_mock_fallback_for_unknown():
     """Unrecognized or unconfigured AI provider must raise ProviderUnavailableError rather than silent mock fallback."""
-    with patch.dict(os.environ, {"LLM_PROVIDER": "unknown_llm_provider_xyz"}):
+    with patch.object(settings.ai, "LLM_PROVIDER", "unknown_llm_provider_xyz"):
         with pytest.raises(ProviderUnavailableError) as excinfo:
             get_provider(None)
         assert "not supported or recognized" in str(excinfo.value)
@@ -138,9 +138,8 @@ def test_billing_entitlements_default_free_tier():
 
 def test_google_docs_status_unconfigured():
     """GET /api/v3/resumes/{id}/google-docs returns unconfigured status when Google OAuth credentials missing."""
-    with patch.dict(os.environ, {}, clear=False):
-        if "GOOGLE_CLIENT_ID" in os.environ:
-            del os.environ["GOOGLE_CLIENT_ID"]
+    with patch.object(settings, "GOOGLE_CLIENT_ID", None), \
+         patch.object(settings, "GOOGLE_CLIENT_SECRET", None):
         headers = _create_test_auth_headers("usr_trans_05", "cand5@resii.dev")
         with SessionLocal() as db:
             if not db.query(ResumeModel).filter(ResumeModel.user_id == "usr_trans_05").first():
@@ -165,9 +164,8 @@ def test_google_docs_status_unconfigured():
 
 def test_google_drive_connect_fails_truthfully_when_unconfigured():
     """POST /api/account/google-drive/connect fails with 503 when Google OAuth credentials missing."""
-    with patch.dict(os.environ, {}, clear=False):
-        if "GOOGLE_CLIENT_ID" in os.environ:
-            del os.environ["GOOGLE_CLIENT_ID"]
+    with patch.object(settings, "GOOGLE_CLIENT_ID", None), \
+         patch.object(settings, "GOOGLE_CLIENT_SECRET", None):
         headers = _create_test_auth_headers("usr_trans_06", "cand6@resii.dev")
         r = client.post("/api/account/google-drive/connect", headers=headers)
         assert r.status_code == 503

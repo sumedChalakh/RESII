@@ -25,6 +25,7 @@ import api.repositories.resumes as resumes_repo
 from api.models import ResumeModel, ManagedFileModel, TailoredResumeModel, JobListingModel, JobApplicationModel
 from api.season import _compute_activity_based_season
 from api.storage import storage_manager
+from api.repositories.business_data import get_default_template_id
 
 router = APIRouter(prefix="/api/v3/resumes", tags=["resumes"])
 
@@ -48,7 +49,7 @@ class ResumeEntryProxy(MutableMapping):
             elif key in ("version",): return m.version
             elif key in ("is_primary",): return m.is_primary
             elif key in ("ats_score",): return m.ats_score
-            elif key in ("active_template", "template"): return m.active_template or "classic_spruce"
+            elif key in ("active_template", "template"): return m.active_template or get_default_template_id(db)
             elif key in ("template_meta",): return m.template_meta
             elif key in ("document", "document_tree"): return m.document
             elif key in ("updated_at",): return m.updated_at
@@ -151,7 +152,7 @@ class ResumesProxy(MutableMapping):
                     version=data.get("version", 1),
                     is_primary=data.get("is_primary", False),
                     ats_score=data.get("ats_score", 70),
-                    active_template=active_template or "classic_spruce",
+                    active_template=active_template or get_default_template_id(db),
                     template_meta=data.get("template_meta"),
                     document=document or {},
                     target_role=data.get("target_role"),
@@ -487,12 +488,12 @@ def get_dashboard_overview(user: UserSession = Depends(get_current_user_required
                 JobListingModel.job_title.ilike("%Engineer%"),
                 JobListingModel.job_title.ilike("%Intern%")
             )
-        ).order_by(JobListingModel.posted_at.desc()).limit(5).all()
+        ).order_by(JobListingModel.posted_at.desc()).limit(settings.jobs.TOP_MATCHES_PREVIEW_LIMIT).all()
 
         if not genuine_jobs:
             genuine_jobs = db.query(JobListingModel).filter(
                 JobListingModel.is_active == True
-            ).order_by(JobListingModel.posted_at.desc()).limit(5).all()
+            ).order_by(JobListingModel.posted_at.desc()).limit(settings.jobs.TOP_MATCHES_PREVIEW_LIMIT).all()
 
         top_matches = []
         for j in genuine_jobs:
@@ -772,9 +773,9 @@ def update_resume_document(
 
     # Regenerate PDF on disk so that /raw and PDF exports immediately reflect applied rewrites
     try:
-        active_tpl = resume_record.get("active_template") or "classic_spruce"
-        pdf_bytes = generate_pdf(new_doc, template_id=active_tpl)
         with SessionLocal() as db:
+            active_tpl = resume_record.get("active_template") or get_default_template_id(db)
+            pdf_bytes = generate_pdf(new_doc, template_id=active_tpl)
             mf = db.query(ManagedFileModel).filter(ManagedFileModel.resume_id == resume_id).first()
             if mf and mf.storage_path:
                 full_path = os.path.join(storage_manager.base_dir, mf.storage_path)
@@ -840,7 +841,9 @@ def get_resume_raw_file(
 
     # Fallback to generated if no original managed file exists
     doc_tree = resume_record.get("document", {})
-    pdf_bytes = generate_pdf(doc_tree, template_id=resume_record.get("active_template", "classic_spruce"))
+    with SessionLocal() as db_tpl:
+        default_tpl = get_default_template_id(db_tpl)
+    pdf_bytes = generate_pdf(doc_tree, template_id=resume_record.get("active_template") or default_tpl)
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
@@ -878,7 +881,8 @@ def export_resume_pdf(
                         }
                     )
 
-    active_template = resume_record.get("active_template", "classic_spruce")
+    with SessionLocal() as db_tpl:
+        active_template = resume_record.get("active_template") or get_default_template_id(db_tpl)
     doc_tree = resume_record.get("document", {})
     pdf_bytes = generate_pdf(doc_tree, template_id=active_template)
 
@@ -924,7 +928,8 @@ def export_resume_docx(
                         }
                     )
 
-    active_template = resume_record.get("active_template", "classic_spruce")
+    with SessionLocal() as db_tpl:
+        active_template = resume_record.get("active_template") or get_default_template_id(db_tpl)
     doc_tree = resume_record.get("document", {})
     docx_bytes = generate_docx(doc_tree, template_id=active_template)
 

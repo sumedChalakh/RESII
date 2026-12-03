@@ -7,15 +7,14 @@ from typing import Optional
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError, VerificationError, InvalidHash
 from fastapi import HTTPException
+from api.config import settings
 
 # Initialize Argon2 password hasher with secure defaults (Argon2id)
 _ph = PasswordHasher()
 
-# Defensive limits for DOCX archive validation
-MAX_DOCX_TOTAL_UNCOMPRESSED = 50 * 1024 * 1024   # 50 MB total decompressed
+# Structural archive bounds (size & compression ratio read dynamically from settings.uploads)
 MAX_DOCX_MEMBER_SIZE        = 20 * 1024 * 1024   # 20 MB max single member
 MAX_DOCX_MEMBER_COUNT       = 1000               # 1,000 members max
-MAX_DOCX_COMPRESSION_RATIO  = 100.0              # 100:1 max ratio for files > 100KB
 
 def hash_password(password: str) -> str:
     """Hash a password using Argon2id."""
@@ -161,17 +160,19 @@ def validate_docx_archive(content: bytes) -> None:
                             detail=f"Invalid DOCX package: Suspicious compression ratio in member '{name}' (Zip Bomb detected)."
                         )
                     ratio = uncompressed / compressed if compressed > 0 else 0
-                    if ratio > MAX_DOCX_COMPRESSION_RATIO:
+                    max_ratio = settings.uploads.DOCX_MAX_COMPRESSION_RATIO
+                    if ratio > max_ratio:
                         raise HTTPException(
                             status_code=400,
-                            detail=f"Invalid DOCX package: Compression ratio ({ratio:.1f}:1) in member '{name}' exceeds safety threshold of {int(MAX_DOCX_COMPRESSION_RATIO)}:1 (Zip Bomb detected)."
+                            detail=f"Invalid DOCX package: Compression ratio ({ratio:.1f}:1) in member '{name}' exceeds safety threshold of {int(max_ratio)}:1 (Zip Bomb detected)."
                         )
 
             # 5. Total decompressed size limit
-            if total_uncompressed > MAX_DOCX_TOTAL_UNCOMPRESSED:
+            max_total_uncompressed = settings.uploads.DOCX_MAX_UNCOMPRESSED_SIZE_BYTES
+            if total_uncompressed > max_total_uncompressed:
                 raise HTTPException(
                     status_code=400,
-                    detail=f"Invalid DOCX package: Total uncompressed archive size ({total_uncompressed // (1024*1024)} MB) exceeds {MAX_DOCX_TOTAL_UNCOMPRESSED // (1024*1024)} MB safety limit."
+                    detail=f"Invalid DOCX package: Total uncompressed archive size ({total_uncompressed // (1024*1024)} MB) exceeds {max_total_uncompressed // (1024*1024)} MB safety limit."
                 )
 
             # 6. Strict DOCX structural members requirement

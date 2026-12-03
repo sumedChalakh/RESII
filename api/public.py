@@ -1,8 +1,10 @@
 from fastapi import APIRouter, Response, Request, HTTPException, status
 import uuid
+from api.config import settings
 from api.rate_limiter import check_rate_limit
 from api.db import SessionLocal
 from api.models import PublicCheckModel
+from api.policy.ats import DEFAULT_PUBLIC_CHECKS_POLICY, PublicChecksPolicy
 
 router = APIRouter(prefix="/public", tags=["public"])
 
@@ -15,18 +17,20 @@ def visit_arrival():
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 @router.get("/checks/config")
-def checks_config():
+def checks_config(policy: PublicChecksPolicy = DEFAULT_PUBLIC_CHECKS_POLICY):
+    max_mb = settings.uploads.MAX_UPLOAD_SIZE_BYTES / (1024 * 1024)
     return {
-        "max_file_size_mb": 10,
-        "allowed_extensions": [".pdf", ".docx", ".txt"],
-        "supported_features": ["ats_scoring", "machine_read", "grammar_analysis", "keyword_targeting"],
-        "scoring_model_version": "v3.8-resii-ats"
+        "max_file_size_mb": int(max_mb) if max_mb.is_integer() else round(max_mb, 2),
+        "allowed_extensions": list(policy.allowed_extensions),
+        "supported_features": list(policy.supported_features),
+        "scoring_model_version": policy.scoring_model_version,
     }
 
 @router.post("/checks")
 def create_check(request: Request, payload: dict = None):
-    # Enforce rate limit: 10 public checks per minute per IP
-    check_rate_limit(request, "public_checks", limit=10, window_seconds=60)
+    policy = DEFAULT_PUBLIC_CHECKS_POLICY
+    limit, window_seconds = settings.rate_limits.get_pair("RATE_LIMIT_PUBLIC_CHECKS")
+    check_rate_limit(request, "public_checks", limit=limit, window_seconds=window_seconds)
 
     from datetime import datetime, timezone
     from api.llm_service import llm_service
@@ -45,16 +49,16 @@ def create_check(request: Request, payload: dict = None):
         ats_score = analysis["ats_score"]
         writing_score = analysis["writing_score"]
         format_score = analysis["format_score"]
-        skills_found = llm_service.extract_semantic_skills(raw_text)[:6]
+        skills_found = llm_service.extract_semantic_skills(raw_text)[:policy.skills_sample_limit]
         has_metrics = score_data.get("quantifiable_outcomes_found", False)
         verb_count = score_data.get("action_verb_count", 0)
 
-        keyword_score = min(100, int(round((len(skills_found) / 6.0) * 100)))
+        keyword_score = min(100, int(round((len(skills_found) / float(policy.skills_sample_limit)) * 100)))
         findings = [
             {
                 "category": "Writing & Impact",
                 "score": writing_score,
-                "status": "good" if writing_score >= 75 else "warning",
+                "status": "good" if writing_score >= policy.writing_good_threshold else "warning",
                 "message": (
                     f"Detected {verb_count} strong action verb(s) with quantifiable outcomes."
                     if has_metrics
@@ -64,27 +68,31 @@ def create_check(request: Request, payload: dict = None):
             {
                 "category": "Keyword Density",
                 "score": keyword_score,
-                "status": "good" if len(skills_found) >= 4 else "warning",
+                "status": "good" if len(skills_found) >= policy.keyword_good_min_count else "warning",
                 "message": f"Core skills identified: {', '.join(skills_found)}." if skills_found else "Few technical keywords detected.",
             },
             {
                 "category": "Formatting & Structure",
                 "score": format_score,
-                "status": "pass" if format_score >= 80 else "warning",
-                "message": "Structured contact details and sections parsed cleanly." if format_score >= 80 else "Missing contact fields or standard section headings.",
+                "status": "pass" if format_score >= policy.format_pass_threshold else "warning",
+                "message": "Structured contact details and sections parsed cleanly." if format_score >= policy.format_pass_threshold else "Missing contact fields or standard section headings.",
             },
         ]
 
         rewrites = []
-        for line in raw_text.splitlines()[:15]:
+        for line in raw_text.splitlines()[:policy.rewrite_scan_line_limit]:
             line = line.strip().lstrip("•-* ")
-            if len(line) > 25 and not line.isupper() and any(w in line.lower() for w in ["worked", "responsible", "helped", "assisted"]):
+            if (
+                len(line) > policy.rewrite_min_line_chars
+                and not line.isupper()
+                and any(w in line.lower() for w in policy.weak_bullet_markers)
+            ):
                 rewrites.append({
                     "original": line,
                     "improved": llm_service.generate_bullet_rewrite(line),
                     "category": "Action Impact",
                 })
-                if len(rewrites) >= 2:
+                if len(rewrites) >= policy.rewrite_max_items:
                     break
 
         headline = analysis.get("recruiter_summary") or "ATS analysis computed from resume structure and text."

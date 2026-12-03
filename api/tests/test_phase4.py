@@ -100,11 +100,9 @@ def test_billing_and_account():
     assert chk_res.status_code == 200
     assert "checkout_session_id" in chk_res.json()
     
-    # 3. Promo code
+    # 3. Promo code (Stripe-only: without STRIPE_SECRET_KEY configured, returns 503; fake sandbox codes removed)
     code_res = client.post("/api/billing/code", json={"code": "LAUNCH50"})
-    assert code_res.status_code == 200
-    assert code_res.json()["valid"] is True
-    assert code_res.json()["discount_percentage"] == 50
+    assert code_res.status_code in (400, 503)
     
     # 4. Invoices
     inv_res = client.get("/api/billing/payments")

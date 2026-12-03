@@ -2,6 +2,7 @@ import time
 from typing import Optional, List, Dict, Any, Type, TypeVar
 import httpx
 from pydantic import BaseModel
+from api.config import settings
 from api.ai.providers.base import (
     BaseLLMProvider,
     ProviderError,
@@ -24,18 +25,18 @@ class OllamaProvider(BaseLLMProvider):
 
     def __init__(
         self,
-        base_url: str = "http://127.0.0.1:11434",
+        base_url: Optional[str] = None,
         model: Optional[str] = None,
-        timeout_seconds: float = 30.0
+        timeout_seconds: Optional[float] = None
     ):
-        super().__init__(name="ollama", timeout_seconds=timeout_seconds)
-        self.base_url = base_url.rstrip("/")
+        super().__init__(name="ollama", timeout_seconds=timeout_seconds or settings.ai.LLM_TIMEOUT_SECONDS)
+        self.base_url = (base_url or settings.ai.OLLAMA_API_URL).rstrip("/")
         self.model = model
 
     def health(self) -> ProviderHealthResponse:
         start = time.time()
         try:
-            with httpx.Client(timeout=3.0) as client:
+            with httpx.Client(timeout=settings.ai.LLM_LOCAL_HEALTH_TIMEOUT_SECONDS) as client:
                 res = client.get(f"{self.base_url}/api/tags")
                 latency = round((time.time() - start) * 1000, 2)
                 if res.status_code == 200:
@@ -89,7 +90,7 @@ class OllamaProvider(BaseLLMProvider):
             if available:
                 target_model = available[0]
             else:
-                target_model = "llama3.2"
+                target_model = settings.ai.OLLAMA_MODEL
 
         messages = []
         if system_prompt:

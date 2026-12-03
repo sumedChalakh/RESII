@@ -1,7 +1,12 @@
+import os
+import sys
 import sqlite3
 import re
 from collections import defaultdict
 import datetime
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from api.config import settings
 
 def mask_email(email: str) -> str:
     if not email or "@" not in email:
@@ -49,9 +54,13 @@ def classify_users(db_path="data/resii.db"):
         lower_email = email.lower()
         domain = lower_email.split("@")[1] if "@" in lower_email else "unknown"
 
+        demo_email = settings.security.DEMO_USER_EMAIL.lower()
+        demo_uid = settings.security.DEMO_USER_ID
+        brand_dom = settings.branding.BRAND_DOMAIN.lower()
+
         # Categorize
-        if lower_email == "demo@resii.com" or uid == "usr_demo_101":
-            category = "Seed Demo Account (Alex Rivera)"
+        if lower_email == demo_email or uid == demo_uid:
+            category = "Seed Demo Account"
         elif domain in ("example.com", "test.com", "example.org"):
             if "load_" in lower_email or "burst_" in lower_email or "stress_" in lower_email:
                 category = "Synthetic: Load/Stress Test Accounts (@example.com/@test.com)"
@@ -59,8 +68,8 @@ def classify_users(db_path="data/resii.db"):
                 category = "Synthetic: Automated Test Suite Accounts (@example.com/@test.com)"
             else:
                 category = "Synthetic: Other Test Domain Accounts (@example.com)"
-        elif domain in ("resii.com", "rezifi.com") and lower_email != "demo@resii.com":
-            category = "Internal Team / Domain Accounts (@resii.com)"
+        elif domain in (brand_dom, "resii.com", "rezifi.com") and lower_email != demo_email:
+            category = f"Internal Team / Domain Accounts (@{brand_dom})"
         elif any(domain.endswith(d) for d in ("gmail.com", "yahoo.com", "outlook.com", "hotmail.com", "icloud.com", "proton.me", "protonmail.com")):
             # Real public email domain
             if re.search(r"^(test|mock|fake|sample|[0-9a-f]{8}_)", lower_email):

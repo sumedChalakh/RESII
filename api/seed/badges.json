@@ -1,0 +1,50 @@
+{
+  "version": "2026.1",
+  "badges": [
+    {
+      "id": "b_ats_perfection",
+      "name": "ATS Perfectionist",
+      "description": "Achieved a 95%+ ATS parse score on a candidate resume.",
+      "icon": "Target",
+      "criteria_metric": "max_ats_score",
+      "criteria_threshold": 95,
+      "sort_order": 1
+    },
+    {
+      "id": "b_interview_unlocked",
+      "name": "First Round Champion",
+      "description": "Advanced an application to the Technical Interview stage.",
+      "icon": "Sparkles",
+      "criteria_metric": "interviews_count",
+      "criteria_threshold": 1,
+      "sort_order": 2
+    },
+    {
+      "id": "b_tailor_pro",
+      "name": "Keyword Sorcerer",
+      "description": "Created tailored resumes for specific job descriptions.",
+      "icon": "Zap",
+      "criteria_metric": "tailored_resumes_count",
+      "criteria_threshold": 2,
+      "sort_order": 3
+    },
+    {
+      "id": "b_streak_master",
+      "name": "Consistency Titan",
+      "description": "Logged 5 or more active job applications.",
+      "icon": "Flame",
+      "criteria_metric": "total_apps_count",
+      "criteria_threshold": 5,
+      "sort_order": 4
+    },
+    {
+      "id": "b_offer_titan",
+      "name": "Signed & Delivered",
+      "description": "Logged an accepted job offer in Kanban.",
+      "icon": "Trophy",
+      "criteria_metric": "offers_count",
+      "criteria_threshold": 1,
+      "sort_order": 5
+    }
+  ]
+}

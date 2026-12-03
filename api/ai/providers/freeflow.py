@@ -2,6 +2,7 @@ import time
 from typing import Optional, List, Dict, Any, Type, TypeVar
 import httpx
 from pydantic import BaseModel
+from api.config import settings
 from api.ai.providers.base import (
     BaseLLMProvider,
     ProviderError,
@@ -25,13 +26,13 @@ class FreeFlowProvider(BaseLLMProvider):
 
     def __init__(
         self,
-        base_url: str = "http://127.0.0.1:8000/v1",
+        base_url: Optional[str] = None,
         api_key: Optional[str] = None,
         model: Optional[str] = None,
-        timeout_seconds: float = 30.0
+        timeout_seconds: Optional[float] = None
     ):
-        super().__init__(name="freeflow", timeout_seconds=timeout_seconds)
-        self.base_url = base_url.rstrip("/")
+        super().__init__(name="freeflow", timeout_seconds=timeout_seconds or settings.ai.LLM_TIMEOUT_SECONDS)
+        self.base_url = (base_url or settings.ai.FREEFLOW_API_URL).rstrip("/")
         self.api_key = api_key or "freeflow-local"
         self.model = model
 
@@ -47,7 +48,7 @@ class FreeFlowProvider(BaseLLMProvider):
     def health(self) -> ProviderHealthResponse:
         start = time.time()
         try:
-            with httpx.Client(timeout=3.0) as client:
+            with httpx.Client(timeout=settings.ai.LLM_LOCAL_HEALTH_TIMEOUT_SECONDS) as client:
                 res = client.get(f"{self.base_url}/models", headers=self._get_headers())
                 latency = round((time.time() - start) * 1000, 2)
                 if res.status_code == 200:

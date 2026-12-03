@@ -214,8 +214,8 @@ def update_preferences(req: UpdatePreferencesRequest, user: UserSession = Depend
 
 @router.get("/google-drive/status")
 def google_drive_status(user: UserSession = Depends(get_current_user_required)):
-    client_id = os.getenv("GOOGLE_CLIENT_ID")
-    client_secret = os.getenv("GOOGLE_CLIENT_SECRET")
+    client_id = settings.GOOGLE_CLIENT_ID
+    client_secret = settings.GOOGLE_CLIENT_SECRET
     is_configured = bool(client_id and client_secret)
 
     profile = _get_user_profile(user.id, user.email)
@@ -228,8 +228,8 @@ def google_drive_status(user: UserSession = Depends(get_current_user_required)):
 
 @router.post("/google-drive/connect")
 def google_drive_connect(user: UserSession = Depends(get_current_user_required)):
-    client_id = os.getenv("GOOGLE_CLIENT_ID")
-    client_secret = os.getenv("GOOGLE_CLIENT_SECRET")
+    client_id = settings.GOOGLE_CLIENT_ID
+    client_secret = settings.GOOGLE_CLIENT_SECRET
     if not (client_id and client_secret):
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

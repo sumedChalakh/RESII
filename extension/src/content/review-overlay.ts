@@ -1,5 +1,5 @@
 import { ClassifiedField, JobContext, ResumeOption, SidebarStep, TailorEditItem, ExtensionState } from '../shared/types';
-import { RESII_API_DEFAULT } from '../shared/constants';
+import { RESII_API_DEFAULT, RESII_APP_DEFAULT } from '../shared/constants';
 import { formFiller } from './form-filler';
 import { inPageAnimator } from './in-page-animator';
 
@@ -327,7 +327,7 @@ export class ReviewOverlay {
           </div>
         </div>
         <div style="display: flex; align-items: center; gap: 14px;">
-          <a href="http://localhost:5173" target="_blank" style="text-decoration: none; color: #475569; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 4px; transition: color 0.15s ease;">
+          <a href="${RESII_APP_DEFAULT}" target="_blank" style="text-decoration: none; color: #475569; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 4px; transition: color 0.15s ease;">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
               <polyline points="9 22 9 12 15 12 15 22"></polyline>
@@ -778,7 +778,7 @@ export class ReviewOverlay {
           <div style="font-weight: 700; font-size: 13px; color: #0f172a; margin-bottom: 8px;">
             RESII Account Status
           </div>
-          ${isConnected && candidateEmail !== 'demo@resii.com' ? `
+          ${isConnected ? `
             <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 10px 12px; margin-bottom: 10px;">
               <div style="color: #16a34a; font-weight: 700; font-size: 12px; margin-bottom: 2px;">
                 ✓ Connected to RESII
@@ -981,7 +981,7 @@ export class ReviewOverlay {
         }
       });
     } else if (resumeId) {
-      window.open(`http://127.0.0.1:8100/api/v3/resumes/${resumeId}/export/pdf`, '_blank');
+      window.open(`${RESII_API_DEFAULT}/api/v3/resumes/${resumeId}/export/pdf`, '_blank');
     }
   }
 

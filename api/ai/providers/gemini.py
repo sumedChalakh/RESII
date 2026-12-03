@@ -1,7 +1,7 @@
-import os
 import time
 from typing import Optional, List, Dict, Any, Type, TypeVar
 from pydantic import BaseModel
+from api.config import settings
 from api.ai.providers.base import (
     BaseLLMProvider,
     ProviderUnavailableError,
@@ -16,18 +16,17 @@ T = TypeVar("T", bound=BaseModel)
 class GeminiProvider(BaseLLMProvider):
     """
     Adapter for Google Gemini API via official google-generativeai SDK.
-    Supports gemini-1.5-flash, gemini-1.5-pro, gemini-2.0-flash with JSON mode.
     """
 
     def __init__(
         self,
         api_key: Optional[str] = None,
-        model: str = "gemini-1.5-flash",
-        timeout_seconds: float = 30.0
+        model: Optional[str] = None,
+        timeout_seconds: Optional[float] = None
     ):
-        super().__init__(name="gemini", timeout_seconds=timeout_seconds)
-        self.api_key = api_key or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
-        self.model = model
+        super().__init__(name="gemini", timeout_seconds=timeout_seconds or settings.ai.LLM_TIMEOUT_SECONDS)
+        self.api_key = api_key if api_key is not None else settings.ai.GEMINI_API_KEY
+        self.model = model or settings.ai.GEMINI_MODEL
         self._genai = None
 
     def _init_sdk(self):
@@ -78,9 +77,9 @@ class GeminiProvider(BaseLLMProvider):
             for m in self._genai.list_models():
                 if "generateContent" in getattr(m, "supported_generation_methods", []):
                     result.append(m.name.replace("models/", ""))
-            return result or ["gemini-1.5-flash", "gemini-1.5-pro"]
+            return result or [settings.ai.GEMINI_MODEL, "gemini-2.5-pro"]
         except Exception:
-            return ["gemini-1.5-flash", "gemini-1.5-pro"]
+            return [settings.ai.GEMINI_MODEL, "gemini-2.5-pro"]
 
     def generate(
         self,

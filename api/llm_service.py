@@ -1,6 +1,6 @@
-import os
 import re
 from typing import Dict, Any, List, Optional
+from api.config import settings
 from api.ai.providers.factory import get_provider
 from api.ai.providers.base import ProviderError
 
@@ -11,11 +11,12 @@ class LLMProvider:
     Delegates to RESII's real AI provider engine (FreeFlow AI, Ollama, Gemini, Mock).
     """
     def __init__(self, provider: Optional[str] = None):
-        self.provider = provider or os.getenv("LLM_PROVIDER", "freeflow")
+        self.provider = provider or settings.ai.LLM_PROVIDER
         self.api_key = (
-            os.getenv("OPENAI_API_KEY") or
-            os.getenv("ANTHROPIC_API_KEY") or
-            os.getenv("GEMINI_API_KEY")
+            settings.ai.OPENAI_API_KEY or
+            settings.ai.ANTHROPIC_API_KEY or
+            settings.ai.GEMINI_API_KEY or
+            settings.ai.OPENROUTER_API_KEY
         )
 
     def extract_semantic_skills(self, text: str) -> List[str]:

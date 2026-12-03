@@ -285,9 +285,9 @@ def get_jobs_feed(
             if sort_by == "best_match" and resume_doc:
                 # Rank top candidate pool for sub-second responsive loading
                 if not query:
-                    candidate_pool = q.order_by(JobListingModel.posted_at.desc()).limit(200).all()
+                    candidate_pool = q.order_by(JobListingModel.posted_at.desc()).limit(settings.jobs.JOB_FEED_UNFILTERED_POOL_LIMIT).all()
                 else:
-                    candidate_pool = q.order_by(JobListingModel.posted_at.desc()).limit(100).all()
+                    candidate_pool = q.order_by(JobListingModel.posted_at.desc()).limit(settings.jobs.JOB_FEED_FILTERED_POOL_LIMIT).all()
 
                 scored_jobs = [
                     _format_job_model(

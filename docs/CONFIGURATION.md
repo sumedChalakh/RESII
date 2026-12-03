@@ -1,0 +1,154 @@
+# Rezifi Configuration Reference
+
+> Auto-generated from `api/config.py` by `scripts/generate_config_docs.py`. Do not edit manually.
+
+Total configuration fields: **99**
+
+## Group: `branding`
+
+| Field Path | Env Variable | Type | Default | Required in Prod |
+| --- | --- | --- | --- | --- |
+| `branding.APP_NAME` | `APP_NAME` | `str` | `RESII API` | Yes (prod) |
+| `branding.BRAND_DOMAIN` | `BRAND_DOMAIN` | `str` | `rezifi.com` | Yes (prod) |
+| `branding.SUPPORT_EMAIL` | `SUPPORT_EMAIL` | `str` | `support@rezifi.com` | Yes (prod) |
+
+## Group: `security`
+
+| Field Path | Env Variable | Type | Default | Required in Prod |
+| --- | --- | --- | --- | --- |
+| `security.ENVIRONMENT` | `ENVIRONMENT` | `str` | `development` | No |
+| `security.SECRET_KEY` | `SECRET_KEY` | `Optional[str]` | `(masked)` | Yes (prod) |
+| `security.CREDENTIAL_ENCRYPTION_KEY` | `CREDENTIAL_ENCRYPTION_KEY` | `Optional[str]` | `(masked)` | Yes (prod) |
+| `security.SESSION_COOKIE_NAME` | `SESSION_COOKIE_NAME` | `str` | `resii_session` | No |
+| `security.CSRF_COOKIE_NAME` | `CSRF_COOKIE_NAME` | `str` | `resii_csrf` | No |
+| `security.COOKIE_SECURE` | `COOKIE_SECURE` | `Optional[bool]` | `None` | Yes (prod) |
+| `security.COOKIE_SAMESITE` | `COOKIE_SAMESITE` | `str` | `lax` | No |
+| `security.DEMO_MODE_ENABLED` | `RESII_DEMO_MODE` | `bool` | `True` | No |
+| `security.DEMO_USER_ID` | `DEMO_USER_ID` | `str` | `usr_demo_101` | No |
+| `security.DEMO_USER_EMAIL` | `DEMO_USER_EMAIL` | `str` | `demo@resii.com` | No |
+| `security.DEMO_USER_PASSWORD` | `DEMO_USER_PASSWORD` | `Optional[str]` | `(secret / unset by default)` | No |
+| `security.MIN_SECRET_LENGTH` | (internal invariant) | `int` | `(masked)` | No |
+
+## Group: `session`
+
+| Field Path | Env Variable | Type | Default | Required in Prod |
+| --- | --- | --- | --- | --- |
+| `session.SESSION_MAX_AGE_SECONDS` | `SESSION_MAX_AGE_SECONDS` | `int` | `604800` | No |
+| `session.SESSION_IDLE_TIMEOUT_SECONDS` | `SESSION_IDLE_TIMEOUT_SECONDS` | `int` | `86400` | No |
+| `session.SESSION_PURGE_RETENTION_SECONDS` | `SESSION_PURGE_RETENTION_SECONDS` | `int` | `604800` | No |
+| `session.PAIRING_CODE_TTL_SECONDS` | `PAIRING_CODE_TTL_SECONDS` | `int` | `300` | No |
+| `session.PAIRING_CODE_PURGE_RETENTION_SECONDS` | `PAIRING_CODE_PURGE_RETENTION_SECONDS` | `int` | `86400` | No |
+| `session.EXTENSION_TOKEN_TTL_SECONDS` | `EXTENSION_TOKEN_TTL_SECONDS` | `int` | `(masked)` | No |
+| `session.OAUTH_STATE_TTL_SECONDS` | `OAUTH_STATE_TTL_SECONDS` | `int` | `600` | No |
+
+## Group: `rate_limits`
+
+| Field Path | Env Variable | Type | Default | Required in Prod |
+| --- | --- | --- | --- | --- |
+| `rate_limits.RATE_LIMIT_LOGIN` | `RATE_LIMIT_LOGIN` | `str` | `5/60s` | No |
+| `rate_limits.RATE_LIMIT_REGISTER` | `RATE_LIMIT_REGISTER` | `str` | `5/60s` | No |
+| `rate_limits.RATE_LIMIT_DEMO_LOGIN` | `RATE_LIMIT_DEMO_LOGIN` | `str` | `10/60s` | No |
+| `rate_limits.RATE_LIMIT_PUBLIC_CHECKS` | `RATE_LIMIT_PUBLIC_CHECKS` | `str` | `10/60s` | No |
+| `rate_limits.RATE_LIMIT_EXT_PAIR_EMAIL` | `RATE_LIMIT_EXT_PAIR_EMAIL` | `str` | `5/60s` | No |
+| `rate_limits.RATE_LIMIT_EXT_PAIR_IP` | `RATE_LIMIT_EXT_PAIR_IP` | `str` | `10/60s` | No |
+| `rate_limits.RATE_LIMIT_BILLING_PROMO` | `RATE_LIMIT_BILLING_PROMO` | `str` | `10/60s` | No |
+| `rate_limits.RATE_LIMIT_BACKEND` | `RATE_LIMIT_BACKEND` | `str` | `memory` | No |
+| `rate_limits.RATE_LIMIT_FAIL_CLOSED` | `RATE_LIMIT_FAIL_CLOSED` | `bool` | `True` | No |
+| `rate_limits.RATE_LIMIT_GC_INTERVAL_SECONDS` | `RATE_LIMIT_GC_INTERVAL_SECONDS` | `int` | `300` | No |
+| `rate_limits.RATE_LIMIT_GC_MAX_AGE_SECONDS` | `RATE_LIMIT_GC_MAX_AGE_SECONDS` | `float` | `600.0` | No |
+| `rate_limits.REDIS_URL` | `REDIS_URL` | `Optional[str]` | `None` | No |
+
+## Group: `billing`
+
+| Field Path | Env Variable | Type | Default | Required in Prod |
+| --- | --- | --- | --- | --- |
+| `billing.STRIPE_SECRET_KEY` | `STRIPE_SECRET_KEY` | `Optional[str]` | `(secret / unset by default)` | No |
+| `billing.STRIPE_WEBHOOK_SECRET` | `STRIPE_WEBHOOK_SECRET` | `Optional[str]` | `(secret / unset by default)` | No |
+| `billing.STRIPE_PRICE_ID_PRO` | `STRIPE_PRICE_ID_PRO` | `Optional[str]` | `None` | No |
+| `billing.STRIPE_PRICE_ID_UNLIMITED` | `STRIPE_PRICE_ID_UNLIMITED` | `Optional[str]` | `None` | No |
+| `billing.PLAN_CACHE_TTL_SECONDS` | `PLAN_CACHE_TTL_SECONDS` | `int` | `300` | No |
+
+## Group: `uploads`
+
+| Field Path | Env Variable | Type | Default | Required in Prod |
+| --- | --- | --- | --- | --- |
+| `uploads.MAX_UPLOAD_SIZE_BYTES` | `MAX_UPLOAD_SIZE_BYTES` | `int` | `10485760` | No |
+| `uploads.DOCX_MAX_UNCOMPRESSED_SIZE_BYTES` | `DOCX_MAX_UNCOMPRESSED_SIZE_BYTES` | `int` | `52428800` | No |
+| `uploads.DOCX_MAX_COMPRESSION_RATIO` | `DOCX_MAX_COMPRESSION_RATIO` | `float` | `100.0` | No |
+| `uploads.DATA_DIR` | `RESII_DATA_DIR` | `str` | `./data` | No |
+| `uploads.STORAGE_DIR` | `RESII_STORAGE_DIR` | `Optional[str]` | `./data/uploads` | No |
+| `uploads.BACKUP_DIR` | `RESII_BACKUP_DIR` | `Optional[str]` | `./data/backups` | No |
+
+## Group: `urls`
+
+| Field Path | Env Variable | Type | Default | Required in Prod |
+| --- | --- | --- | --- | --- |
+| `urls.API_HOST` | `API_HOST` | `str` | `0.0.0.0` | No |
+| `urls.PORT` | `PORT` | `int` | `8100` | No |
+| `urls.API_URL` | `API_URL` | `str` | `http://localhost:8100` | No |
+| `urls.FRONTEND_URL` | `FRONTEND_URL` | `str` | `http://localhost:5173` | No |
+| `urls.MARKETING_URL` | `MARKETING_URL` | `str` | `http://localhost:3000` | No |
+| `urls.CORS_ORIGINS` | `CORS_ORIGINS` | `list[str]` | `http://localhost:5173, http://localhost:3000, http://localhost:8100, https://app.rezifi.com, https://rezifi.com, http://127.0.0.1:5173, http://127.0.0.1:3000, http://127.0.0.1:8100` | No |
+| `urls.TRUSTED_PROXIES` | `TRUSTED_PROXIES` | `list[str]` | `127.0.0.1, ::1, localhost` | No |
+| `urls.LOGO_PROVIDER_URL_TEMPLATE` | `LOGO_PROVIDER_URL_TEMPLATE` | `Optional[str]` | `None` | No |
+| `urls.OAUTH_HTTP_TIMEOUT_SECONDS` | `OAUTH_HTTP_TIMEOUT_SECONDS` | `float` | `15.0` | No |
+| `urls.GOOGLE_ID_TOKEN_CLOCK_SKEW_SECONDS` | `GOOGLE_ID_TOKEN_CLOCK_SKEW_SECONDS` | `int` | `(masked)` | No |
+
+## Group: `ai`
+
+| Field Path | Env Variable | Type | Default | Required in Prod |
+| --- | --- | --- | --- | --- |
+| `ai.LLM_PROVIDER` | `LLM_PROVIDER` | `str` | `freeflow` | No |
+| `ai.LLM_MODEL` | `LLM_MODEL` | `Optional[str]` | `` | No |
+| `ai.OPENROUTER_API_KEY` | `OPENROUTER_API_KEY` | `Optional[str]` | `(masked)` | No |
+| `ai.OPENROUTER_API_KEY_BACKUP` | `OPENROUTER_API_KEY_BACKUP` | `Optional[str]` | `(masked)` | No |
+| `ai.OPENROUTER_MODEL` | `OPENROUTER_MODEL` | `str` | `openrouter/free` | No |
+| `ai.OPENROUTER_BASE_URL` | `OPENROUTER_BASE_URL` | `str` | `https://openrouter.ai/api/v1` | No |
+| `ai.HUGGINGFACE_API_KEY` | `HUGGINGFACE_API_KEY` | `Optional[str]` | `(masked)` | No |
+| `ai.HUGGINGFACE_API_KEY_BACKUP` | `HUGGINGFACE_API_KEY_BACKUP` | `Optional[str]` | `(masked)` | No |
+| `ai.HUGGINGFACE_MODEL` | `HUGGINGFACE_MODEL` | `str` | `meta-llama/Llama-3.2-3B-Instruct` | No |
+| `ai.HUGGINGFACE_BASE_URL` | `HUGGINGFACE_BASE_URL` | `str` | `https://api-inference.huggingface.co/models` | No |
+| `ai.GEMINI_API_KEY` | `GEMINI_API_KEY` | `Optional[str]` | `(secret / unset by default)` | No |
+| `ai.GEMINI_MODEL` | `GEMINI_MODEL` | `str` | `gemini-2.5-flash` | No |
+| `ai.OPENAI_API_KEY` | `OPENAI_API_KEY` | `Optional[str]` | `(secret / unset by default)` | No |
+| `ai.OPENAI_BASE_URL` | `OPENAI_BASE_URL` | `str` | `https://api.openai.com/v1` | No |
+| `ai.OPENAI_MODEL` | `OPENAI_MODEL` | `str` | `gpt-4o-mini` | No |
+| `ai.ANTHROPIC_API_KEY` | `ANTHROPIC_API_KEY` | `Optional[str]` | `(secret / unset by default)` | No |
+| `ai.FREEFLOW_API_URL` | `FREEFLOW_API_URL` | `str` | `http://127.0.0.1:8000/v1` | No |
+| `ai.OLLAMA_API_URL` | `OLLAMA_API_URL` | `str` | `http://127.0.0.1:11434` | No |
+| `ai.OLLAMA_MODEL` | `OLLAMA_MODEL` | `str` | `llama3.2` | No |
+| `ai.LLM_TIMEOUT_SECONDS` | `LLM_TIMEOUT_SECONDS` | `float` | `60.0` | No |
+| `ai.LLM_HEALTH_TIMEOUT_SECONDS` | `LLM_HEALTH_TIMEOUT_SECONDS` | `float` | `5.0` | No |
+| `ai.LLM_LOCAL_HEALTH_TIMEOUT_SECONDS` | `LLM_LOCAL_HEALTH_TIMEOUT_SECONDS` | `float` | `3.0` | No |
+| `ai.LLM_DEFAULT_MAX_TOKENS` | `LLM_DEFAULT_MAX_TOKENS` | `int` | `(masked)` | No |
+
+## Group: `jobs`
+
+| Field Path | Env Variable | Type | Default | Required in Prod |
+| --- | --- | --- | --- | --- |
+| `jobs.JOB_SYNC_INTERVAL_HOURS` | `JOB_SYNC_INTERVAL_HOURS` | `int` | `24` | No |
+| `jobs.JOB_SYNC_LEASE_DURATION_SECONDS` | `JOB_SYNC_LEASE_DURATION_SECONDS` | `float` | `600.0` | No |
+| `jobs.MAINTENANCE_LEASE_DURATION_SECONDS` | `MAINTENANCE_LEASE_DURATION_SECONDS` | `float` | `3600.0` | No |
+| `jobs.MAINTENANCE_AUTO_DELETE_ORPHANS` | `MAINTENANCE_AUTO_DELETE_ORPHANS` | `bool` | `False` | No |
+| `jobs.ADZUNA_APP_ID` | `ADZUNA_APP_ID` | `Optional[str]` | `None` | No |
+| `jobs.ADZUNA_APP_KEY` | `ADZUNA_APP_KEY` | `Optional[str]` | `(secret / unset by default)` | No |
+| `jobs.ADZUNA_DEFAULT_COUNTRY` | `ADZUNA_DEFAULT_COUNTRY` | `str` | `in` | No |
+| `jobs.ADZUNA_DEFAULT_QUERY` | `ADZUNA_DEFAULT_QUERY` | `str` | `software engineer` | No |
+| `jobs.REMOTIVE_SYNC_LIMIT` | `REMOTIVE_SYNC_LIMIT` | `int` | `100` | No |
+| `jobs.ARBEITNOW_SYNC_PAGES` | `ARBEITNOW_SYNC_PAGES` | `int` | `1` | No |
+| `jobs.JOBICY_SYNC_COUNT` | `JOBICY_SYNC_COUNT` | `int` | `50` | No |
+| `jobs.CONNECTOR_HEAD_TIMEOUT_SECONDS` | `CONNECTOR_HEAD_TIMEOUT_SECONDS` | `float` | `8.0` | No |
+| `jobs.CONNECTOR_REQUEST_TIMEOUT_SECONDS` | `CONNECTOR_REQUEST_TIMEOUT_SECONDS` | `float` | `12.0` | No |
+| `jobs.CONNECTOR_MAX_RETRIES` | `CONNECTOR_MAX_RETRIES` | `int` | `2` | No |
+| `jobs.JOB_FEED_UNFILTERED_POOL_LIMIT` | `JOB_FEED_UNFILTERED_POOL_LIMIT` | `int` | `200` | No |
+| `jobs.JOB_FEED_FILTERED_POOL_LIMIT` | `JOB_FEED_FILTERED_POOL_LIMIT` | `int` | `100` | No |
+| `jobs.TOP_MATCHES_PREVIEW_LIMIT` | `TOP_MATCHES_PREVIEW_LIMIT` | `int` | `5` | No |
+
+## Group: `core`
+
+| Field Path | Env Variable | Type | Default | Required in Prod |
+| --- | --- | --- | --- | --- |
+| `DATABASE_URL` | `DATABASE_URL` | `Optional[str]` | `None` | No |
+| `GOOGLE_CLIENT_ID` | `GOOGLE_CLIENT_ID` | `Optional[str]` | `718739415039-4tqo8n20bmeqqt8dk18ij8vbgndd53mv.apps.googleusercontent.com` | No |
+| `GOOGLE_CLIENT_SECRET` | `GOOGLE_CLIENT_SECRET` | `Optional[str]` | `(masked)` | No |
+| `GOOGLE_REDIRECT_URI` | `GOOGLE_REDIRECT_URI` | `str` | `http://localhost:8100/api/v3/auth/google/callback` | No |

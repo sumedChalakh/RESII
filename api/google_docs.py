@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, Depends, status
 from pydantic import BaseModel
 from api.auth import get_current_user_required
+from api.config import settings
 from api.schemas import UserSession
 from api.ownership import require_owned_resume
 
@@ -21,8 +22,8 @@ def get_google_docs_status(
 ):
     actual_resume_id = resume.get("id") or getattr(resume, "id", resume_id)
 
-    client_id = os.getenv("GOOGLE_CLIENT_ID")
-    client_secret = os.getenv("GOOGLE_CLIENT_SECRET")
+    client_id = settings.GOOGLE_CLIENT_ID
+    client_secret = settings.GOOGLE_CLIENT_SECRET
     is_configured = bool(client_id and client_secret)
 
     if not is_configured:
@@ -55,8 +56,8 @@ def sync_to_google_docs(
     req: Optional[GoogleDocsSyncRequest] = None,
     user: UserSession = Depends(get_current_user_required)
 ):
-    client_id = os.getenv("GOOGLE_CLIENT_ID")
-    client_secret = os.getenv("GOOGLE_CLIENT_SECRET")
+    client_id = settings.GOOGLE_CLIENT_ID
+    client_secret = settings.GOOGLE_CLIENT_SECRET
     if not (client_id and client_secret):
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

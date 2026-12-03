@@ -35,19 +35,7 @@ app = FastAPI(
 # CORS configuration matching Rezifi's exposed headers specification
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        settings.FRONTEND_URL,
-        settings.MARKETING_URL,
-        settings.API_URL,
-        "http://localhost:8100",
-        "http://127.0.0.1:8100",
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "https://app.resii.com",
-        "https://resii.com"
-    ],
+    allow_origins=settings.urls.CORS_ORIGINS,
     allow_origin_regex=r"^(chrome-extension|moz-extension)://.*$",
     allow_credentials=True,
     allow_methods=["*"],
@@ -144,7 +132,11 @@ async def on_shutdown():
 
 @app.get("/api/config/public")
 def get_public_config():
-    """Returns non-secret runtime branding, environment, cookie, and billing plan metadata."""
+    """Returns non-secret runtime branding, environment, cookie, and DB-backed billing plan metadata."""
+    from api.db import SessionLocal
+    from api.repositories.business_data import get_plans
+    with SessionLocal() as db:
+        plans = get_plans(db)
     return {
         "app_name": settings.branding.APP_NAME,
         "brand_domain": settings.branding.BRAND_DOMAIN,
@@ -159,9 +151,8 @@ def get_public_config():
         "billing": {
             "stripe_configured": bool(settings.billing.STRIPE_SECRET_KEY),
             "plans": [
-                {"id": "free", "configured": True},
-                {"id": "pro", "configured": bool(settings.billing.STRIPE_PRICE_ID_PRO)},
-                {"id": "unlimited", "configured": bool(settings.billing.STRIPE_PRICE_ID_UNLIMITED)},
+                {"id": p["id"], "name": p["name"], "configured": p["id"] == "free" or bool(p["stripe_price_id"])}
+                for p in plans
             ],
         },
     }

@@ -85,9 +85,10 @@ def is_safe_external_url(url: str) -> Tuple[bool, str]:
 class BaseJobConnector(ABC):
     """Abstract base connector for external job boards and aggregators with per-hop SSRF validation."""
 
-    def __init__(self, timeout: float = 12.0, max_retries: int = 2):
-        self.timeout = timeout
-        self.max_retries = max_retries
+    def __init__(self, timeout: Optional[float] = None, max_retries: Optional[int] = None):
+        from api.config import settings
+        self.timeout = timeout if timeout is not None else settings.jobs.CONNECTOR_REQUEST_TIMEOUT_SECONDS
+        self.max_retries = max_retries if max_retries is not None else settings.jobs.CONNECTOR_MAX_RETRIES
 
     def _execute_bounded_request(
         self,
@@ -187,7 +188,8 @@ class BaseJobConnector(ABC):
             return False, 400, f"Blocked unsafe URL: {reason}"
 
         try:
-            resp = self._execute_bounded_request("HEAD", url, timeout=8.0)
+            from api.config import settings
+            resp = self._execute_bounded_request("HEAD", url, timeout=settings.jobs.CONNECTOR_HEAD_TIMEOUT_SECONDS)
             if resp.status_code in (404, 410):
                 return False, resp.status_code, "Job posting removed or expired (HTTP 404/410)"
             elif resp.status_code < 400:

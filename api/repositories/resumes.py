@@ -58,9 +58,10 @@ def list_resumes_by_user(db: Session, user_id: str) -> List[ResumeModel]:
 
 def create_resume(db: Session, data: Dict[str, Any]) -> ResumeModel:
     """Create and persist a new resume record."""
+    from api.repositories.business_data import get_default_template_id
     now = datetime.now(timezone.utc).isoformat()
     title = data.get("title") or data.get("name") or "Untitled Resume"
-    active_template = data.get("active_template") or data.get("template") or "classic_spruce"
+    active_template = data.get("active_template") or data.get("template") or get_default_template_id(db)
     document = data.get("document") if "document" in data else data.get("document_tree", {})
 
     user_id = data.get("user_id")

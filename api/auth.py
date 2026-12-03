@@ -40,11 +40,11 @@ def _set_auth_cookies(response: Response, session_id: str):
 
     # 2. Companion double-submit CSRF cookie (frontend readable)
     response.set_cookie(
-        key="resii_csrf",
+        key=settings.CSRF_COOKIE_NAME,
         value=csrf_token,
         httponly=False,
         secure=settings.COOKIE_SECURE,
-        samesite="lax",
+        samesite=settings.COOKIE_SAMESITE,
         max_age=settings.SESSION_MAX_AGE_SECONDS,
         path="/"
     )
@@ -155,11 +155,11 @@ def get_csrf_token(request: Request, response: Response):
     token = generate_csrf_token(token_seed, settings.SECRET_KEY)
 
     response.set_cookie(
-        key="resii_csrf",
+        key=settings.CSRF_COOKIE_NAME,
         value=token,
         httponly=False,
         secure=settings.COOKIE_SECURE,
-        samesite="lax",
+        samesite=settings.COOKIE_SAMESITE,
         max_age=settings.SESSION_MAX_AGE_SECONDS,
         path="/"
     )
@@ -187,8 +187,8 @@ def enabled_providers():
 
 @router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
 def register(reg_req: RegisterRequest, request: Request, response: Response):
-    # Enforce brute-force / flood rate limit: 5 requests per minute per IP
-    check_rate_limit(request, "auth_register", limit=5, window_seconds=60)
+    reg_limit, reg_win = settings.rate_limits.get_pair("RATE_LIMIT_REGISTER")
+    check_rate_limit(request, "auth_register", limit=reg_limit, window_seconds=reg_win)
 
     clean_email = reg_req.email.lower().strip()
     password = reg_req.password
@@ -322,8 +322,8 @@ def register(reg_req: RegisterRequest, request: Request, response: Response):
 
 @router.post("/login", response_model=AuthResponse)
 def login(login_req: LoginRequest, request: Request, response: Response):
-    # Enforce brute-force rate limit: 5 requests per minute per IP
-    check_rate_limit(request, "auth_login", limit=5, window_seconds=60)
+    login_limit, login_win = settings.rate_limits.get_pair("RATE_LIMIT_LOGIN")
+    check_rate_limit(request, "auth_login", limit=login_limit, window_seconds=login_win)
 
     email = login_req.email.lower()
     user_record = users_db.get(email)
@@ -377,8 +377,8 @@ def demo_login(request: Request, response: Response):
             detail="Demo login is disabled in this environment."
         )
 
-    # Rate limiting on demo login: 10 requests per minute
-    check_rate_limit(request, "auth_demo_login", limit=10, window_seconds=60)
+    demo_limit, demo_win = settings.rate_limits.get_pair("RATE_LIMIT_DEMO_LOGIN")
+    check_rate_limit(request, "auth_demo_login", limit=demo_limit, window_seconds=demo_win)
 
     # Rotate old session if present
     old_cookie = request.cookies.get(settings.COOKIE_NAME)
@@ -411,16 +411,17 @@ def logout(response: Response, request: Request):
         del active_sessions[session_id]
 
     response.delete_cookie(key=settings.COOKIE_NAME, path="/")
-    response.delete_cookie(key="resii_csrf", path="/")
+    response.delete_cookie(key=settings.CSRF_COOKIE_NAME, path="/")
     return {"status": "success", "message": "Logged out"}
 
 
-def purge_expired_sessions(db: Session, max_age_seconds: int = 7 * 86400) -> int:
+def purge_expired_sessions(db: Session, max_age_seconds: Optional[int] = None) -> int:
     """
     Purges revoked sessions and sessions inactive past max_age_seconds from the database.
     Safe to call periodically from a background scheduler.
     """
-    cutoff = time.time() - max_age_seconds
+    retention = max_age_seconds if max_age_seconds is not None else settings.SESSION_PURGE_RETENTION_SECONDS
+    cutoff = time.time() - retention
     deleted = db.query(SessionModel).filter(
         (SessionModel.revoked == True) | (SessionModel.last_active < cutoff)
     ).delete(synchronize_session=False)

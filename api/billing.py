@@ -10,6 +10,8 @@ from api.schemas import UserSession
 from api.db import SessionLocal
 from api.models import UserBillingModel
 from api.config import settings
+from api.rate_limiter import check_rate_limit
+from api.repositories.business_data import get_plan
 
 router = APIRouter(prefix="/api/billing", tags=["Billing"])
 
@@ -26,27 +28,19 @@ def _get_user_billing(user_id: str) -> Dict[str, Any]:
                 "quotas": copy.deepcopy(record.quotas or {})
             }
 
+        free_plan = get_plan(db, "free") or {"id": "free", "features": [], "quotas": {}}
         default_data = {
-            "tier": "free",
+            "tier": free_plan["id"],
             "status": "active",
             "renewal_date": None,
             "payment_method": "None",
-            "features": [
-                "1 Primary Resume",
-                "Unlimited ATS Score Checks",
-                "Basic Template Access",
-                "Job Feed Search"
-            ],
-            "quotas": {
-                "tailoring_runs_remaining": 3,
-                "auto_applies_used_this_week": 0,
-                "auto_applies_limit": 5
-            }
+            "features": list(free_plan["features"]),
+            "quotas": dict(free_plan["quotas"]),
         }
         try:
             db_record = UserBillingModel(
                 user_id=user_id,
-                tier="free",
+                tier=free_plan["id"],
                 status="active",
                 renewal_date=None,
                 payment_method="None",
@@ -127,12 +121,12 @@ def create_checkout_session(
             "message": "Development sandbox checkout initialized (no real charge processed)."
         }
 
-    # Verify price ID exists; fail fast with 503 if unconfigured
-    price_map = {
-        "pro": settings.STRIPE_PRICE_ID_PRO,
-        "unlimited": settings.STRIPE_PRICE_ID_UNLIMITED
-    }
-    price_id = price_map.get(req.tier.lower())
+    # Resolve plan & Stripe price ID from DB plan catalog (never duplicate price IDs in DB)
+    with SessionLocal() as db:
+        plan = get_plan(db, req.tier)
+    if not plan:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Unknown subscription tier '{req.tier}'.")
+    price_id = plan.get("stripe_price_id")
     if not price_id:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -179,39 +173,38 @@ def cancel_subscription(user: UserSession = Depends(get_current_user_required)):
 @router.post("/code")
 def redeem_promo_code(
     req: PromoCodeRequest,
+    request: Request,
     user: UserSession = Depends(get_current_user_required)
 ):
     """
-    Validates promotion codes via Stripe Promotion Codes API when configured.
-    Falls back to sandbox discount response in development/test mode.
+    Validates promotion codes strictly via Stripe Promotion Codes API.
+    Requires authentication and enforces rate limiting.
     """
+    check_rate_limit(request, "billing_promo", limit=settings.rate_limits.BILLING_PROMO_MAX, window_seconds=settings.rate_limits.BILLING_PROMO_WINDOW_SECONDS)
     stripe_key = settings.STRIPE_SECRET_KEY
-    if stripe_key:
-        try:
-            import stripe
-            stripe.api_key = stripe_key
-            promos = stripe.PromotionCode.list(code=req.code.strip(), active=True, limit=1)
-            if promos and promos.data:
-                promo = promos.data[0]
-                pct = promo.coupon.percent_off if promo.coupon else 0
-                return {
-                    "valid": True,
-                    "discount_percentage": pct or 0,
-                    "message": f"Stripe promo code '{req.code}' applied! {pct}% discount granted."
-                }
-            raise HTTPException(status_code=400, detail="Invalid or expired promo code.")
-        except HTTPException:
-            raise
-        except Exception as e:
-            raise HTTPException(status_code=400, detail=f"Invalid promo code: {str(e)}")
+    if not stripe_key:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Promo code redemption requires Stripe billing to be configured."
+        )
 
-    if settings.ENVIRONMENT != "production" and req.code.upper() in ["LAUNCH50", "CAREER2026", "RESIIFREE"]:
-        return {
-            "valid": True,
-            "discount_percentage": 50,
-            "message": f"Sandbox promo code '{req.code}' verified (Stripe unconfigured in dev)."
-        }
-    raise HTTPException(status_code=400, detail="Invalid or expired promo code.")
+    try:
+        import stripe
+        stripe.api_key = stripe_key
+        promos = stripe.PromotionCode.list(code=req.code.strip(), active=True, limit=1)
+        if promos and promos.data:
+            promo = promos.data[0]
+            pct = promo.coupon.percent_off if promo.coupon else 0
+            return {
+                "valid": True,
+                "discount_percentage": pct or 0,
+                "message": f"Stripe promo code '{req.code}' applied! {pct}% discount granted."
+            }
+        raise HTTPException(status_code=400, detail="Invalid or expired promo code.")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Invalid promo code: {str(e)}")
 
 @router.get("/payments")
 def get_payment_history(user: UserSession = Depends(get_current_user_required)):
@@ -226,8 +219,8 @@ async def stripe_webhook(request: Request, stripe_signature: Optional[str] = Hea
     """
     Handles Stripe subscription and payment webhooks with cryptographic signature verification.
     """
-    webhook_secret = os.getenv("STRIPE_WEBHOOK_SECRET")
-    stripe_key = os.getenv("STRIPE_SECRET_KEY")
+    webhook_secret = settings.STRIPE_WEBHOOK_SECRET
+    stripe_key = settings.STRIPE_SECRET_KEY
     if not webhook_secret or not stripe_key:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Stripe webhook is unconfigured.")
 

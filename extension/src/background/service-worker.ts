@@ -9,13 +9,7 @@ let currentState: ExtensionState = {
 
 // Initialize state from storage on startup
 chrome.storage?.local?.get(['resii_token', 'resii_user', 'resii_profile', 'resii_facts', 'resii_resumes'], (data) => {
-  // Evict legacy demo user session from storage
-  if (data?.resii_user?.email === 'demo@resii.com') {
-    chrome.storage?.local?.clear();
-    data = {};
-  }
-
-  if (data?.resii_token && data?.resii_user?.email !== 'demo@resii.com') {
+  if (data?.resii_token && data?.resii_user) {
     apiClient.setToken(data.resii_token);
     currentState = {
       isConnected: true,

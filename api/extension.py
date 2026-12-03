@@ -65,7 +65,8 @@ def generate_extension_pairing_code(user: UserSession = Depends(get_current_user
     code_hash = hashlib.sha256(raw_code.encode("utf-8")).hexdigest()
 
     now = time.time()
-    expires_at = now + 300.0
+    pairing_ttl = float(settings.session.PAIRING_CODE_TTL_SECONDS)
+    expires_at = now + pairing_ttl
 
     with SessionLocal() as db:
         # Invalidate previous unconsumed codes for this user
@@ -92,7 +93,7 @@ def generate_extension_pairing_code(user: UserSession = Depends(get_current_user
     return {
         "pairing_code": raw_code,
         "expires_at": expires_at,
-        "ttl_seconds": 300
+        "ttl_seconds": int(pairing_ttl)
     }
 
 
@@ -109,7 +110,7 @@ def quick_pair_extension(request: Request, user: UserSession = Depends(get_curre
 
     raw_token = f"rezifi_ext_{secrets.token_urlsafe(32)}"
     token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
-    expires_at = now + (30.0 * 86400.0)
+    expires_at = now + float(settings.session.EXTENSION_TOKEN_TTL_SECONDS)
     tok_id = f"ext_tok_{uuid.uuid4().hex[:12]}"
 
     with SessionLocal() as db:
@@ -166,16 +167,18 @@ def pair_extension(req: ExtensionPairRequest, request: Request):
     # 1. Account-level rate limiting if email provided
     if req.email:
         email_norm = req.email.strip().lower()
-        allowed_email, retry_after_email = limiter.is_allowed(f"ext_pair_email:{email_norm}", limit=5, window_seconds=60)
+        email_limit, email_win = settings.rate_limits.get_pair("RATE_LIMIT_EXT_PAIR_EMAIL")
+        allowed_email, retry_after_email = limiter.is_allowed(f"ext_pair_email:{email_norm}", limit=email_limit, window_seconds=email_win)
         if not allowed_email:
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 detail=f"Too many login attempts for this account. Please wait {retry_after_email} seconds."
             )
 
-    # 2. IP-based rate limiting via resolve_client_ip and InMemoryRateLimiter
+    # 2. IP-based rate limiting via resolve_client_ip and RateLimiterBackend
     client_ip = resolve_client_ip(request)
-    allowed, retry_after = limiter.is_allowed(f"ext_pair_ip:{client_ip}", limit=10, window_seconds=60)
+    ip_limit, ip_win = settings.rate_limits.get_pair("RATE_LIMIT_EXT_PAIR_IP")
+    allowed, retry_after = limiter.is_allowed(f"ext_pair_ip:{client_ip}", limit=ip_limit, window_seconds=ip_win)
     if not allowed:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -236,7 +239,7 @@ def pair_extension(req: ExtensionPairRequest, request: Request):
     # Generate high-entropy persistent extension credential (>= 256 bits entropy)
     raw_token = f"rezifi_ext_{secrets.token_urlsafe(32)}"
     token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
-    expires_at = now + (30.0 * 86400.0)  # 30 days validity
+    expires_at = now + float(settings.session.EXTENSION_TOKEN_TTL_SECONDS)
     tok_id = f"ext_tok_{uuid.uuid4().hex[:12]}"
 
     with SessionLocal() as db:
@@ -339,7 +342,7 @@ def rotate_extension_token(
     now = time.time()
     new_raw_token = f"rezifi_ext_{secrets.token_urlsafe(32)}"
     new_token_hash = hashlib.sha256(new_raw_token.encode("utf-8")).hexdigest()
-    expires_at = now + (30.0 * 86400.0)
+    expires_at = now + float(settings.session.EXTENSION_TOKEN_TTL_SECONDS)
 
     # Invalidate old session in active_sessions first (outside of db context to prevent nested locks)
     if old_token and old_token in active_sessions:

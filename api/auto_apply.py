@@ -33,16 +33,7 @@ def _get_user_prefs(user_id: str) -> Dict[str, Any]:
     with SessionLocal() as db:
         p = db.query(AutoApplyPreferenceModel).filter(AutoApplyPreferenceModel.user_id == user_id).first()
         if not p:
-            p = AutoApplyPreferenceModel(
-                user_id=user_id,
-                enabled=False,
-                target_roles=["Software Engineer"],
-                min_salary=120000,
-                remote_only=True,
-                min_match_threshold=85,
-                daily_submission_limit=5,
-                auto_review_tailoring=True
-            )
+            p = AutoApplyPreferenceModel(user_id=user_id, enabled=False)
             db.add(p)
             db.commit()
             db.refresh(p)

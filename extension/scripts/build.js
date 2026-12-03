@@ -34,8 +34,15 @@ const configuredApiUrl = (
   (isProd ? '' : 'http://127.0.0.1:8100')
 ).trim();
 
-if (isProd && !configuredApiUrl) {
-  throw new Error('Production extension build requires API_BASE_URL or API_URL to be explicitly set.');
+const configuredAppUrl = (
+  process.env.FRONTEND_URL ||
+  process.env.APP_URL ||
+  process.env.VITE_APP_URL ||
+  (isProd ? '' : 'http://localhost:5173')
+).trim();
+
+if (isProd && (!configuredApiUrl || !configuredAppUrl)) {
+  throw new Error('Production extension build requires API_BASE_URL/API_URL and FRONTEND_URL/APP_URL to be explicitly set.');
 }
 
 const apiOrigin = new URL(configuredApiUrl).origin;
@@ -87,18 +94,18 @@ const webDir = path.resolve(projectRoot, 'web');
 // 4. Bundle TypeScript modules via esbuild with env-injected API origin
 console.log(`[RESII Extension Build] Bundling with API origin ${apiOrigin} (prod=${isProd})...`);
 const esbuildCmd = `npx --prefix "${webDir}" esbuild`;
-const defineApiFlag = `--define:__RESII_API_URL__=${JSON.stringify(JSON.stringify(configuredApiUrl))}`;
+const defineFlags = `--define:__RESII_API_URL__=${JSON.stringify(JSON.stringify(configuredApiUrl))} --define:__RESII_APP_URL__=${JSON.stringify(JSON.stringify(configuredAppUrl))}`;
 
 execSync(
-  `${esbuildCmd} "${path.join(rootDir, 'src/background/service-worker.ts')}" --bundle --format=esm ${defineApiFlag} --outfile="${path.join(distDir, 'background/service-worker.js')}"`,
+  `${esbuildCmd} "${path.join(rootDir, 'src/background/service-worker.ts')}" --bundle --format=esm ${defineFlags} --outfile="${path.join(distDir, 'background/service-worker.js')}"`,
   { stdio: 'inherit', cwd: projectRoot }
 );
 execSync(
-  `${esbuildCmd} "${path.join(rootDir, 'src/content/index.ts')}" --bundle ${defineApiFlag} --outfile="${path.join(distDir, 'content/index.js')}"`,
+  `${esbuildCmd} "${path.join(rootDir, 'src/content/index.ts')}" --bundle ${defineFlags} --outfile="${path.join(distDir, 'content/index.js')}"`,
   { stdio: 'inherit', cwd: projectRoot }
 );
 execSync(
-  `${esbuildCmd} "${path.join(rootDir, 'src/popup/popup.ts')}" --bundle ${defineApiFlag} --outfile="${path.join(distDir, 'popup/popup.js')}"`,
+  `${esbuildCmd} "${path.join(rootDir, 'src/popup/popup.ts')}" --bundle ${defineFlags} --outfile="${path.join(distDir, 'popup/popup.js')}"`,
   { stdio: 'inherit', cwd: projectRoot }
 );
 

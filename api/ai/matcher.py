@@ -9,6 +9,7 @@ from api.ai.schemas import (
 from api.ai.evidence import format_evidence_for_prompt
 from api.ai.providers.base import BaseLLMProvider, ProviderError
 from api.ai.providers.factory import get_provider
+from api.policy.matching import HeuristicAIMatchPolicy, DEFAULT_AI_MATCH_POLICY
 
 SYSTEM_PROMPT = """You are an evidence-grounded resume matching and ATS evaluation engine.
 Compare the candidate's verified evidence ledger against the job description requirements.
@@ -24,7 +25,8 @@ NON-NEGOTIABLE GROUNDING RULES:
 
 def evaluate_match_heuristically(
     ledger: CandidateEvidenceLedger,
-    analysis: JobDescriptionAnalysis
+    analysis: JobDescriptionAnalysis,
+    policy: HeuristicAIMatchPolicy = DEFAULT_AI_MATCH_POLICY,
 ) -> ResumeMatchReport:
     """
     Deterministic evidence-grounded matcher.
@@ -58,8 +60,8 @@ def evaluate_match_heuristically(
                 requirement=req,
                 requirement_type="required_skill",
                 status="matched",
-                candidate_claim_ids=matching_claim_ids[:3],
-                evidence_quote=quote[:180],
+                candidate_claim_ids=matching_claim_ids[:policy.req_claim_limit],
+                evidence_quote=quote[:policy.quote_preview_chars],
                 explanation=f"Candidate verified proficiency in '{req}' via {len(matching_claim_ids)} documented claim(s)."
             ))
         else:
@@ -71,8 +73,8 @@ def evaluate_match_heuristically(
                     requirement=req,
                     requirement_type="required_skill",
                     status="partial",
-                    candidate_claim_ids=partial_hits[:2],
-                    evidence_quote=quote[:180],
+                    candidate_claim_ids=partial_hits[:policy.partial_claim_limit],
+                    evidence_quote=quote[:policy.quote_preview_chars],
                     explanation=f"Related background detected, but explicit '{req}' expertise is unconfirmed."
                 ))
             else:
@@ -91,8 +93,8 @@ def evaluate_match_heuristically(
                 requirement=pref,
                 requirement_type="preferred_skill",
                 status="matched",
-                candidate_claim_ids=matching_claim_ids[:2],
-                evidence_quote=quote[:180],
+                candidate_claim_ids=matching_claim_ids[:policy.pref_claim_limit],
+                evidence_quote=quote[:policy.quote_preview_chars],
                 explanation=f"Candidate demonstrates preferred capability in '{pref}'."
             ))
         else:
@@ -107,18 +109,24 @@ def evaluate_match_heuristically(
 
     # Experience depth based on claims length and verified items
     exp_claims = [c for c in ledger.claims if c.claim_type in ("experience", "achievement")]
-    exp_score = min(98, 60 + (len(exp_claims) * 3))
+    exp_score = min(policy.exp_max_score, policy.exp_base_score + (len(exp_claims) * policy.exp_points_per_claim))
 
     tech_overlap = len(set(s.lower() for s in analysis.technology_stack) & set(candidate_skills_lower.keys()))
     total_tech = len(analysis.technology_stack) or 1
     tech_score = int((tech_overlap / total_tech) * 100)
 
-    seniority_score = 85
-    if analysis.seniority == "Senior" and len(exp_claims) >= 4:
-        seniority_score = 92
+    seniority_score = policy.seniority_base_score
+    if analysis.seniority == "Senior" and len(exp_claims) >= policy.seniority_senior_min_claims:
+        seniority_score = policy.seniority_senior_boost_score
 
-    overall = int((req_score * 0.40) + (tech_score * 0.25) + (exp_score * 0.15) + (seniority_score * 0.10) + (pref_score * 0.10))
-    overall = max(20, min(98, overall))
+    overall = int(
+        (req_score * policy.weight_required_skills)
+        + (tech_score * policy.weight_tech_stack)
+        + (exp_score * policy.weight_experience)
+        + (seniority_score * policy.weight_seniority)
+        + (pref_score * policy.weight_preferred_skills)
+    )
+    overall = max(policy.overall_min_score, min(policy.overall_max_score, overall))
 
     explanation = (
         f"Match score of {overall}% based on {req_hits}/{total_req} required skills confirmed by candidate evidence. "
@@ -138,7 +146,7 @@ def evaluate_match_heuristically(
         missing_requirements=missing_reqs,
         partially_supported_requirements=partial_reqs,
         skill_gaps=skill_gaps,
-        confidence=0.92,
+        confidence=policy.confidence,
         explanation=explanation,
         provider_used="heuristic_fallback",
         model_used=None,

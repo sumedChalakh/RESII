@@ -114,18 +114,38 @@ def should_scan_file(rel_path: str) -> bool:
 
 def classify_finding(category: str, value: Any, context: str, file_path: str) -> str:
     """
-    Classify finding into exactly one bucket:
-    CONFIG, DB, CONSTANT, TEST-ONLY / FALSE POSITIVE, DEMO/SEED
+    Classify finding into its architectural bucket:
+    - Authoritative config/policy/seed/template layers: CONFIG_SSOT, POLICY, SEED_DATA, MIGRATION, ENV_TEMPLATE
+    - Test-only verification harnesses: TEST-ONLY / FALSE POSITIVE
+    - Unmigrated inline literals in application code: CONFIG, DEMO/SEED, DB, CONSTANT
     """
     file_norm = file_path.replace("\\", "/")
     val_str = str(value)
     val_lower = val_str.lower()
     ctx_lower = context.lower()
 
+    # 0. Authoritative centralized layers & non-production harnesses
+    if file_norm == "api/config.py":
+        return "CONFIG_SSOT"
+    if file_norm.startswith("api/policy/"):
+        return "POLICY"
+    if file_norm.startswith("api/seed/") or file_norm == "api/db.py":
+        return "SEED_DATA"
+    if file_norm.startswith("api/migrations/"):
+        return "MIGRATION"
+    if file_norm.endswith(".env.example") or file_norm == "scripts/init_env.py":
+        return "ENV_TEMPLATE"
+    if file_norm.startswith("infra/") or file_norm in {"docker-compose.yml", "api/Dockerfile", "web/nginx.conf", "web/vite.config.ts", "extension/scripts/build.js"}:
+        return "INFRA_CONFIG"
+    if os.path.basename(file_norm).startswith(("test_", "verify_", "reproduce_", "inspect_hygiene")):
+        return "TEST-ONLY / FALSE POSITIVE"
+
     # 1. Demo / Seed
     if any(k in val_lower for k in ["usr_demo_101", "demo@resii.com", "demo123", "resii-demo-2026"]):
         return "DEMO/SEED"
     if val_lower == "demo" and ("code" in ctx_lower or "pair" in ctx_lower):
+        return "DEMO/SEED"
+    if file_norm == "api/db.py" and ("seed_demo" in ctx_lower or "alex" in ctx_lower or "alexrivera" in val_lower):
         return "DEMO/SEED"
 
     # 2. Gamification / Season / XP (DB / Business Data)
@@ -153,10 +173,18 @@ def classify_finding(category: str, value: Any, context: str, file_path: str) ->
     if any(conn in val_lower for conn in CONNECTOR_SLUGS) and any(c in ctx_lower for c in ["connector", "ats", "platform", "board", "job"]):
         return "DB"
 
-    # 5. Invariant constants
+    # 5. Invariant constants (including SQLAlchemy DDL column definitions, math units & UI SVG namespace)
     if val_lower in TRUE_INVARIANTS or val_lower.strip("-_:") in TRUE_INVARIANTS:
         return "CONSTANT"
     if "api/constants.py" in file_norm:
+        return "CONSTANT"
+    if file_norm == "api/models.py" and any(col_kw in ctx_lower for col_kw in ["column(", "string(", "default=", "primary_key"]):
+        return "CONSTANT"
+    if "http://www.w3.org/2000/svg" in val_lower:
+        return "CONSTANT"
+    if category == "NUMERIC_LIMIT" and val_str in {"1024", "3600", "86400"}:
+        return "CONSTANT"
+    if category == "NUMERIC_LIMIT" and val_str == "100" and any(op in ctx_lower for op in ["* 100", "/ 100", "min(100", "100.0"]):
         return "CONSTANT"
     # HTTP status codes only when NOT in gamification/limit context
     if category == "NUMERIC_LIMIT" and val_str in {"200", "201", "204", "400", "401", "403", "404", "422", "500"}:
@@ -165,8 +193,10 @@ def classify_finding(category: str, value: Any, context: str, file_path: str) ->
     if val_str in {"0", "1", "-1"}:
         return "CONSTANT"
 
-    # 6. False positives / standard metadata
+    # 6. False positives / test-only mock adapters / third-party browser host manifests
     if any(k in file_norm for k in ["package-lock.json", "tsconfig", ".git"]):
+        return "TEST-ONLY / FALSE POSITIVE"
+    if file_norm == "api/ai/providers/mock.py":
         return "TEST-ONLY / FALSE POSITIVE"
 
     # 7. ATS scoring weights & verbs

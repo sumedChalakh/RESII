@@ -76,5 +76,36 @@ class ATSRubricPolicy:
     layout_tightened_single_page_max_lines: int = 46
     layout_lines_per_page: int = 40
 
+    # Fallback skills count & recruiter summary tone thresholds
+    skills_fallback_with_section: int = 14
+    skills_fallback_without_section: int = 6
+    recruiter_strong_writing_min: int = 85
+    recruiter_strong_metric_min: int = 3
+    recruiter_baseline_writing_min: int = 70
+
 
 DEFAULT_ATS_POLICY = ATSRubricPolicy()
+
+
+@dataclass(frozen=True)
+class PublicChecksPolicy:
+    policy_version: str = POLICY_VERSION
+    scoring_model_version: str = "v3.8-resii-ats"
+    allowed_extensions: Tuple[str, ...] = (".pdf", ".docx", ".txt")
+    supported_features: Tuple[str, ...] = (
+        "ats_scoring",
+        "machine_read",
+        "grammar_analysis",
+        "keyword_targeting",
+    )
+    weak_bullet_markers: Tuple[str, ...] = ("worked", "responsible", "helped", "assisted")
+    skills_sample_limit: int = 6
+    writing_good_threshold: int = 75
+    keyword_good_min_count: int = 4
+    format_pass_threshold: int = 80
+    rewrite_scan_line_limit: int = 15
+    rewrite_min_line_chars: int = 25
+    rewrite_max_items: int = 2
+
+
+DEFAULT_PUBLIC_CHECKS_POLICY = PublicChecksPolicy()

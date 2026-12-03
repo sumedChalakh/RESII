@@ -168,7 +168,10 @@ def compute_ats_detailed_analysis(
             years_est = "1–2 yr"
 
     # Skills count fallback
-    skills_count = max(len(skills_set), 14 if "skills" in full_text_corpus else 6)
+    skills_count = max(
+        len(skills_set),
+        policy.skills_fallback_with_section if "skills" in full_text_corpus else policy.skills_fallback_without_section,
+    )
 
     # 3. Genuine Mathematical Writing Score (0-100)
     if total_bullets > 0:
@@ -210,12 +213,12 @@ def compute_ats_detailed_analysis(
     ats_score = int(round(policy.writing_weight * writing_score + policy.format_weight * format_score))
 
     # 6. Recruiter Assessment Commentary
-    if writing_score >= 85 and metric_bullets >= 3:
+    if writing_score >= policy.recruiter_strong_writing_min and metric_bullets >= policy.recruiter_strong_metric_min:
         recruiter_tone = (
             f"Solid technical profile in {field}. Action verbs and quantifiable achievements "
             f"({metric_bullets} quantified metrics found) immediately signal measurable business value to hiring managers."
         )
-    elif writing_score >= 70:
+    elif writing_score >= policy.recruiter_baseline_writing_min:
         recruiter_tone = (
             f"Strong technical competence in {field} across {roles_count} roles. "
             f"Good baseline structure; adding 2 more quantified metrics and tightening early summary bullets will significantly increase recruiter response rates."

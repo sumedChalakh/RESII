@@ -3,37 +3,37 @@ from typing import Dict, Any, List
 import docx
 from docx.shared import Pt, Mm, RGBColor, Inches
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from api.db import SessionLocal
+from api.repositories.business_data import get_template_spec
+from api.policy.layout import DEFAULT_DOCX_LAYOUT_POLICY, DOCXLayoutPolicy
 
-TEMPLATES_DOCX_STYLE = {
-    "classic_spruce": {
-        "accent": RGBColor(15, 76, 58), # #0f4c3a
-        "margin_mm": 18
-    },
-    "modern_tech": {
-        "accent": RGBColor(67, 56, 202), # #4338ca
-        "margin_mm": 16
-    },
-    "executive_serif": {
-        "accent": RGBColor(30, 41, 59), # #1e293b
-        "margin_mm": 20
-    },
-    "minimal_mono": {
-        "accent": RGBColor(13, 148, 136), # #0d9488
-        "margin_mm": 15
-    },
-    "creative_bold": {
-        "accent": RGBColor(225, 29, 72), # #e11d48
-        "margin_mm": 17
+
+def _load_docx_template_style(template_id: str, policy: DOCXLayoutPolicy) -> Dict[str, Any]:
+    with SessionLocal() as db:
+        spec = get_template_spec(db, template_id) or get_template_spec(db, policy.default_template_id)
+    if spec:
+        r, g, b = spec["docx_accent_rgb"]
+        return {
+            "accent": RGBColor(int(r), int(g), int(b)),
+            "margin_mm": int(spec["docx_margin_mm"]),
+        }
+    r, g, b = policy.fallback_accent_rgb
+    return {
+        "accent": RGBColor(int(r), int(g), int(b)),
+        "margin_mm": policy.default_margin_mm,
     }
-}
 
 
-def generate_docx(document: Dict[str, Any], template_id: str = "classic_spruce") -> bytes:
+def generate_docx(
+    document: Dict[str, Any],
+    template_id: str = DEFAULT_DOCX_LAYOUT_POLICY.default_template_id,
+    policy: DOCXLayoutPolicy = DEFAULT_DOCX_LAYOUT_POLICY,
+) -> bytes:
     """
     Renders the structured document tree into a genuine DOCX document using python-docx.
     Configures document margins, headings with template accent colors, role blocks, and bullet lists.
     """
-    style = TEMPLATES_DOCX_STYLE.get(template_id, TEMPLATES_DOCX_STYLE["classic_spruce"])
+    style = _load_docx_template_style(template_id, policy)
     accent_rgb = style["accent"]
     margin_mm = style["margin_mm"]
 
@@ -57,21 +57,21 @@ def generate_docx(document: Dict[str, Any], template_id: str = "classic_spruce")
     # 1. Candidate Name (Heading 1)
     h1 = doc.add_paragraph()
     h1.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    h1.paragraph_format.space_before = Pt(0)
-    h1.paragraph_format.space_after = Pt(2)
+    h1.paragraph_format.space_before = Pt(policy.name_space_before_pt)
+    h1.paragraph_format.space_after = Pt(policy.name_space_after_pt)
     run_name = h1.add_run(candidate_name)
-    run_name.font.size = Pt(20)
+    run_name.font.size = Pt(policy.name_font_pt)
     run_name.bold = True
-    run_name.font.color.rgb = RGBColor(25, 25, 25)
+    run_name.font.color.rgb = RGBColor(*policy.name_color_rgb)
 
     # 2. Professional Headline / Title
     if headline:
         p_title = doc.add_paragraph()
         p_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        p_title.paragraph_format.space_before = Pt(0)
-        p_title.paragraph_format.space_after = Pt(4)
+        p_title.paragraph_format.space_before = Pt(policy.headline_space_before_pt)
+        p_title.paragraph_format.space_after = Pt(policy.headline_space_after_pt)
         run_title = p_title.add_run(headline)
-        run_title.font.size = Pt(11)
+        run_title.font.size = Pt(policy.headline_font_pt)
         run_title.italic = True
         run_title.font.color.rgb = accent_rgb
 
@@ -83,27 +83,27 @@ def generate_docx(document: Dict[str, Any], template_id: str = "classic_spruce")
         contact_parts.append(phone)
     if location:
         contact_parts.append(location)
-    for lk in links[:2]:
+    for lk in links[:policy.contact_max_links]:
         contact_parts.append(lk)
 
     if contact_parts:
         p_contact = doc.add_paragraph()
         p_contact.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        p_contact.paragraph_format.space_before = Pt(0)
-        p_contact.paragraph_format.space_after = Pt(10)
+        p_contact.paragraph_format.space_before = Pt(policy.contact_space_before_pt)
+        p_contact.paragraph_format.space_after = Pt(policy.contact_space_after_pt)
         run_contact = p_contact.add_run("  •  ".join(contact_parts))
-        run_contact.font.size = Pt(9.5)
-        run_contact.font.color.rgb = RGBColor(90, 90, 90)
+        run_contact.font.size = Pt(policy.contact_font_pt)
+        run_contact.font.color.rgb = RGBColor(*policy.contact_color_rgb)
 
     # 4. Sections
     sections = document.get("sections", [])
     for sec in sections:
         sec_title = sec.get("title", "").strip().upper()
         h2 = doc.add_paragraph()
-        h2.paragraph_format.space_before = Pt(10)
-        h2.paragraph_format.space_after = Pt(3)
+        h2.paragraph_format.space_before = Pt(policy.section_space_before_pt)
+        h2.paragraph_format.space_after = Pt(policy.section_space_after_pt)
         run_sec = h2.add_run(sec_title)
-        run_sec.font.size = Pt(11.5)
+        run_sec.font.size = Pt(policy.section_font_pt)
         run_sec.bold = True
         run_sec.font.color.rgb = accent_rgb
 
@@ -116,27 +116,27 @@ def generate_docx(document: Dict[str, Any], template_id: str = "classic_spruce")
             has_header = bool(role or company or period)
             if has_header:
                 p_blk = doc.add_paragraph()
-                p_blk.paragraph_format.space_before = Pt(4)
-                p_blk.paragraph_format.space_after = Pt(2)
+                p_blk.paragraph_format.space_before = Pt(policy.block_space_before_pt)
+                p_blk.paragraph_format.space_after = Pt(policy.block_space_after_pt)
 
                 if role:
                     r_role = p_blk.add_run(role)
                     r_role.bold = True
-                    r_role.font.size = Pt(10)
-                    r_role.font.color.rgb = RGBColor(25, 25, 25)
+                    r_role.font.size = Pt(policy.role_font_pt)
+                    r_role.font.color.rgb = RGBColor(*policy.role_color_rgb)
 
                 if company:
                     sep = " — " if role else ""
                     r_comp = p_blk.add_run(f"{sep}{company}")
-                    r_comp.font.size = Pt(10)
-                    r_comp.font.color.rgb = RGBColor(50, 50, 50)
+                    r_comp.font.size = Pt(policy.company_font_pt)
+                    r_comp.font.color.rgb = RGBColor(*policy.company_color_rgb)
 
                 right_parts = [p for p in [period, location] if p]
                 if right_parts:
                     r_meta = p_blk.add_run(f"  |  {' | '.join(right_parts)}")
                     r_meta.italic = True
-                    r_meta.font.size = Pt(9)
-                    r_meta.font.color.rgb = RGBColor(100, 100, 100)
+                    r_meta.font.size = Pt(policy.meta_font_pt)
+                    r_meta.font.color.rgb = RGBColor(*policy.meta_color_rgb)
 
             for line_item in blk.get("lines", []):
                 bullet_raw = line_item.get("text", "").strip()
@@ -144,11 +144,11 @@ def generate_docx(document: Dict[str, Any], template_id: str = "classic_spruce")
                     continue
 
                 p_bullet = doc.add_paragraph(style='List Bullet')
-                p_bullet.paragraph_format.space_before = Pt(1)
-                p_bullet.paragraph_format.space_after = Pt(1)
+                p_bullet.paragraph_format.space_before = Pt(policy.bullet_space_before_pt)
+                p_bullet.paragraph_format.space_after = Pt(policy.bullet_space_after_pt)
                 r_bullet = p_bullet.add_run(bullet_raw)
-                r_bullet.font.size = Pt(9.5)
-                r_bullet.font.color.rgb = RGBColor(40, 40, 40)
+                r_bullet.font.size = Pt(policy.bullet_font_pt)
+                r_bullet.font.color.rgb = RGBColor(*policy.bullet_color_rgb)
 
     buffer = io.BytesIO()
     doc.save(buffer)

@@ -3,6 +3,7 @@ import uuid
 import datetime
 from typing import Optional, Tuple, List, Dict, Any
 from sqlalchemy.orm import Session
+from api.config import settings
 from api.models import CompanyRegistryModel
 from api.jobs_engine.connectors.base import is_safe_external_url
 
@@ -84,7 +85,7 @@ def register_company(
         website_url=website_url,
         country=country,
         status="active",
-        sync_frequency_hours=24,
+        sync_frequency_hours=settings.JOB_SYNC_INTERVAL_HOURS,
         is_active=True,
         created_at=now_iso,
         updated_at=now_iso
