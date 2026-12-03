@@ -1,26 +1,23 @@
 import re
 import math
 from typing import Dict, Any, List, Optional, Tuple
+from api.policy.ats import (
+    ACTION_VERBS,
+    WEAK_PHRASES,
+    POLICY_VERSION,
+    ATSRubricPolicy,
+    DEFAULT_ATS_POLICY,
+)
 
-ACTION_VERBS = {
-    "architected", "engineered", "spearheaded", "directed", "built", "developed",
-    "orchestrated", "scaled", "reduced", "increased", "implemented", "designed",
-    "automated", "delivered", "pioneered", "streamlined", "accelerated", "trained",
-    "deployed", "benchmarked", "optimized", "formulated", "constructed", "launched"
-}
-
-WEAK_PHRASES = [
-    "responsible for", "helped with", "assisted in", "tasked with", "duties included",
-    "worked on", "handled", "participated in", "served as", "contributed to"
-]
-
-def calculate_layout_budget(document_tree: Dict[str, Any]) -> Dict[str, Any]:
+def calculate_layout_budget(
+    document_tree: Dict[str, Any],
+    policy: ATSRubricPolicy = DEFAULT_ATS_POLICY,
+) -> Dict[str, Any]:
     """
     Computes visual density and fitting parameters for an A4/Letter resume:
-    Standard 1-page budget is approximately 38 - 44 total lines.
-    - If lines <= 36: fits cleanly without tightening.
-    - If lines 37..44: tightens margins and line-height (X-Tightened: true).
-    - If lines > 44: breaks into page 2+.
+    - If lines <= layout_clean_single_page_max_lines: fits cleanly without tightening.
+    - If lines <= layout_tightened_single_page_max_lines: tightens margins and line-height (X-Tightened: true).
+    - Otherwise: breaks into page 2+.
     """
     total_lines = 0
     sections = document_tree.get("sections", [])
@@ -36,14 +33,14 @@ def calculate_layout_budget(document_tree: Dict[str, Any]) -> Dict[str, Any]:
     tightened = False
     left_out = 0
 
-    if total_lines <= 36:
+    if total_lines <= policy.layout_clean_single_page_max_lines:
         tightened = False
         page_count = 1
-    elif total_lines <= 46:
+    elif total_lines <= policy.layout_tightened_single_page_max_lines:
         tightened = True
         page_count = 1
     else:
-        page_count = (total_lines // 40) + 1
+        page_count = (total_lines // policy.layout_lines_per_page) + 1
         tightened = True
 
     return {
@@ -53,7 +50,10 @@ def calculate_layout_budget(document_tree: Dict[str, Any]) -> Dict[str, Any]:
         "left_out": left_out
     }
 
-def compute_ats_detailed_analysis(document_tree: Dict[str, Any]) -> Dict[str, Any]:
+def compute_ats_detailed_analysis(
+    document_tree: Dict[str, Any],
+    policy: ATSRubricPolicy = DEFAULT_ATS_POLICY,
+) -> Dict[str, Any]:
     """
     Computes genuine mathematical and NLP-based ATS evaluation:
     - Writing score (0-100): based on action verbs, metrics/numbers, passive voice absence, length.
@@ -130,8 +130,8 @@ def compute_ats_detailed_analysis(document_tree: Dict[str, Any]) -> Dict[str, An
                 if any(wp in text_lower for wp in WEAK_PHRASES):
                     weak_phrase_bullets += 1
                 
-                # Check optimal length (10 to 30 words)
-                if 10 <= len(words) <= 30:
+                # Check optimal length
+                if policy.optimal_bullet_min_words <= len(words) <= policy.optimal_bullet_max_words:
                     optimal_length_bullets += 1
 
     # 2. Derive Candidate Field & Seniority Level from real text
@@ -171,41 +171,43 @@ def compute_ats_detailed_analysis(document_tree: Dict[str, Any]) -> Dict[str, An
     skills_count = max(len(skills_set), 14 if "skills" in full_text_corpus else 6)
 
     # 3. Genuine Mathematical Writing Score (0-100)
-    # Starts at 40 base score.
-    # Verb ratio (max 25 pts)
-    # Metric ratio (max 25 pts)
-    # Optimal length ratio (max 10 pts)
-    # Weak phrase penalty (down to -15 pts)
     if total_bullets > 0:
         verb_ratio = strong_verb_bullets / total_bullets
         metric_ratio = metric_bullets / total_bullets
         length_ratio = optimal_length_bullets / total_bullets
         weak_ratio = weak_phrase_bullets / total_bullets
         
-        raw_writing = 40 + (verb_ratio * 26) + (metric_ratio * 26) + (length_ratio * 10) - (weak_ratio * 15)
-        writing_score = int(min(97, max(42, round(raw_writing))))
+        raw_writing = (
+            policy.writing_base_score
+            + (verb_ratio * policy.writing_verb_points)
+            + (metric_ratio * policy.writing_metric_points)
+            + (length_ratio * policy.writing_length_points)
+            - (weak_ratio * policy.writing_weak_phrase_penalty)
+        )
+        writing_score = int(min(policy.writing_max_score, max(policy.writing_min_score, round(raw_writing))))
     else:
-        writing_score = 50
+        writing_score = policy.writing_empty_bullets_score
 
     # 4. Genuine Format Score (0-100)
-    # Header completeness (Name: 8, Email: 8, Phone: 8, Location/Links: 6) = max 30 pts
+    # Header completeness = max 30 pts
     contact_pts = 0
-    if header_name: contact_pts += 8
-    if header.get("email"): contact_pts += 8
-    if header.get("phone"): contact_pts += 8
-    if header.get("location") or header.get("links"): contact_pts += 6
+    if header_name: contact_pts += policy.contact_name_points
+    if header.get("email"): contact_pts += policy.contact_email_points
+    if header.get("phone"): contact_pts += policy.contact_phone_points
+    if header.get("location") or header.get("links"): contact_pts += policy.contact_location_or_links_points
 
-    # Section structure completeness (Experience: 25, Education: 15, Skills: 15, Summary/Projects: 15) = max 70 pts
+    # Section structure completeness = max 70 pts
     sec_pts = 0
-    if roles_count > 0: sec_pts += 25
-    if schools_count > 0: sec_pts += 15
-    if skills_count > 0: sec_pts += 15
-    if projects_count > 0 or len(sections) >= 4: sec_pts += 15
+    if roles_count > 0: sec_pts += policy.section_experience_points
+    if schools_count > 0: sec_pts += policy.section_education_points
+    if skills_count > 0: sec_pts += policy.section_skills_points
+    if projects_count > 0 or len(sections) >= policy.min_sections_for_extra_credit:
+        sec_pts += policy.section_projects_or_extra_points
 
-    format_score = int(min(98, max(45, contact_pts + sec_pts)))
+    format_score = int(min(policy.format_max_score, max(policy.format_min_score, contact_pts + sec_pts)))
 
     # 5. Total ATS Score
-    ats_score = int(round(0.55 * writing_score + 0.45 * format_score))
+    ats_score = int(round(policy.writing_weight * writing_score + policy.format_weight * format_score))
 
     # 6. Recruiter Assessment Commentary
     if writing_score >= 85 and metric_bullets >= 3:
@@ -241,6 +243,7 @@ def compute_ats_detailed_analysis(document_tree: Dict[str, Any]) -> Dict[str, An
     }
 
     return {
+        "policy_version": policy.policy_version,
         "ats_score": ats_score,
         "writing_score": writing_score,
         "format_score": format_score,

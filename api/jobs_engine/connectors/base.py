@@ -7,43 +7,16 @@ import httpx
 from abc import ABC, abstractmethod
 from typing import Dict, Any, List, Optional, Tuple
 
+from api.constants import (
+    ALLOWED_PORTS,
+    ALLOWED_SCHEMES,
+    MAX_REDIRECTS,
+    BLOCKED_IP_NETWORKS,
+    SSRF_BLOCKED_HOSTNAMES,
+    SSRF_BLOCKED_HOSTNAME_SUFFIXES,
+)
+
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36 RESII-Career-Engine/1.0"
-ALLOWED_PORTS = {80, 443}
-ALLOWED_SCHEMES = {"http", "https"}
-MAX_REDIRECTS = 5
-
-BLOCKED_IP_NETWORKS = [
-    # IPv4 Blocked & Reserved Networks
-    ipaddress.ip_network("0.0.0.0/8"),          # Current network (RFC 1122)
-    ipaddress.ip_network("10.0.0.0/8"),         # Private RFC 1918
-    ipaddress.ip_network("100.64.0.0/10"),       # Shared address space / CGNAT (RFC 6598)
-    ipaddress.ip_network("127.0.0.0/8"),        # Loopback (RFC 1122)
-    ipaddress.ip_network("169.254.0.0/16"),     # Link-local / Cloud metadata (RFC 3927)
-    ipaddress.ip_network("172.16.0.0/12"),      # Private RFC 1918
-    ipaddress.ip_network("192.0.0.0/24"),       # IETF Protocol Assignments (RFC 6890)
-    ipaddress.ip_network("192.0.2.0/24"),       # Documentation TEST-NET-1 (RFC 5737)
-    ipaddress.ip_network("192.88.99.0/24"),     # 6to4 Relay Anycast (RFC 7526)
-    ipaddress.ip_network("192.168.0.0/16"),     # Private RFC 1918
-    ipaddress.ip_network("198.18.0.0/15"),      # Network Device Benchmark (RFC 2544)
-    ipaddress.ip_network("198.51.100.0/24"),    # Documentation TEST-NET-2 (RFC 5737)
-    ipaddress.ip_network("203.0.113.0/24"),     # Documentation TEST-NET-3 (RFC 5737)
-    ipaddress.ip_network("224.0.0.0/4"),        # Multicast (RFC 5771)
-    ipaddress.ip_network("240.0.0.0/4"),        # Reserved for future use (RFC 1112)
-    ipaddress.ip_network("255.255.255.255/32"), # Broadcast
-
-    # IPv6 Blocked & Reserved Networks
-    ipaddress.ip_network("::/128"),             # Unspecified
-    ipaddress.ip_network("::1/128"),            # Loopback
-    ipaddress.ip_network("::ffff:0:0/96"),      # IPv4-mapped IPv6
-    ipaddress.ip_network("64:ff9b::/96"),       # IPv4-IPv6 translation
-    ipaddress.ip_network("100::/64"),           # Discard-only prefix
-    ipaddress.ip_network("2001::/23"),          # IETF Protocol Assignments
-    ipaddress.ip_network("2001:db8::/32"),      # Documentation
-    ipaddress.ip_network("2002::/16"),          # 6to4
-    ipaddress.ip_network("fc00::/7"),           # Unique local (ULA)
-    ipaddress.ip_network("fe80::/10"),          # Link-local
-    ipaddress.ip_network("ff00::/8"),           # Multicast
-]
 
 def is_safe_external_url(url: str) -> Tuple[bool, str]:
     """
@@ -74,11 +47,8 @@ def is_safe_external_url(url: str) -> Tuple[bool, str]:
 
     host_lower = host.lower().strip("[]")
     if (
-        host_lower in ("localhost", "127.0.0.1", "0.0.0.0", "::1", "metadata.google.internal")
-        or host_lower.endswith(".local")
-        or host_lower.endswith(".internal")
-        or host_lower.endswith(".arpa")
-        or host_lower.endswith(".localhost")
+        host_lower in SSRF_BLOCKED_HOSTNAMES
+        or host_lower.endswith(SSRF_BLOCKED_HOSTNAME_SUFFIXES)
     ):
         return False, "Access to private or local network resources is strictly forbidden"
 
