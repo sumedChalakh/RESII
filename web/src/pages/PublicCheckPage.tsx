@@ -10,12 +10,16 @@ export const PublicCheckPage: React.FC = () => {
 
   useEffect(() => {
     fetch(`/public/checks/${checkId || 'demo'}`)
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error('Check not found');
+        return res.json();
+      })
       .then((d) => {
         setData(d);
         setLoading(false);
       })
       .catch(() => {
+        setData(null);
         setLoading(false);
       });
   }, [checkId]);
@@ -29,15 +33,36 @@ export const PublicCheckPage: React.FC = () => {
     );
   }
 
-  const check = data || {
-    id: checkId,
-    ats_score: 78,
-    target_score: 95,
-    filename: 'Sample_Resume.pdf',
-    headline: 'Strong engineering foundation, but missing quantitative impact & ATS keywords.',
-    findings: [],
-    suggested_rewrites: []
-  };
+  if (!data || data.ats_score === undefined) {
+    return (
+      <div style={{ maxWidth: 640, margin: '60px auto', textAlign: 'center', padding: '40px 24px', background: 'var(--color-surface)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)' }}>
+        <FileText size={36} color="var(--color-muted)" />
+        <h2 style={{ fontSize: 22, fontWeight: 700, marginTop: 14 }}>ATS Check Result Not Found</h2>
+        <p style={{ fontSize: 14, color: 'var(--color-muted)', marginBottom: 20 }}>
+          This check ID does not exist or has expired. Upload or paste your resume to run a fresh ATS analysis.
+        </p>
+        <Link
+          to="/login"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 8,
+            background: 'var(--color-primary)',
+            color: '#fff',
+            padding: '10px 20px',
+            borderRadius: 'var(--radius-md)',
+            fontWeight: 600,
+            textDecoration: 'none'
+          }}
+        >
+          <span>Run a New Resume Check</span>
+          <ArrowRight size={16} />
+        </Link>
+      </div>
+    );
+  }
+
+  const check = data;
 
   return (
     <div style={{ maxWidth: 960, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 32 }}>
@@ -86,7 +111,7 @@ export const PublicCheckPage: React.FC = () => {
             {check.ats_score}
           </div>
           <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-lavender)', marginTop: 4 }}>
-            ATS SCORE (Target: {check.target_score}+)
+            ATS SCORE{check.target_score ? ` (Target: ${check.target_score}+)` : ''}
           </div>
         </div>
       </div>

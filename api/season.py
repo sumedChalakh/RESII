@@ -119,7 +119,7 @@ def _compute_activity_based_season(db, user_id: str) -> Dict[str, Any]:
         "current_xp": xp,
         "xp_to_next_level": next_level_xp,
         "tier": tier,
-        "streak_days": min(14, max(1, total_apps_count + tailored_resumes_count)),
+        "streak_days": min(14, total_apps_count + tailored_resumes_count),
         "weekly_goal": {
             "target_applications": target_apps,
             "completed_applications": weekly_apps_count,
@@ -186,44 +186,31 @@ def mark_season_seen(
 @router.get("/elsewhere")
 def get_leaderboard(user: Optional[UserSession] = Depends(get_current_user_optional)):
     """
-    Truthful leaderboard: displays candidate's verified milestone progress.
-    Community leaderboards are populated exclusively from verified opted-in candidates.
+    Truthful leaderboard: returns only verified authenticated user progress
+    or an empty list if unauthenticated / no participants exist.
     """
-    with SessionLocal() as db:
-        user_xp = 0
-        user_apps = 0
-        user_level = 1
-        if user:
-            data = _compute_activity_based_season(db, user.id)
-            user_xp = data.get("current_xp", 0)
-            user_level = data.get("current_level", 1)
-            user_apps = data.get("verified_metrics", {}).get("total_applications", 0)
+    if not user:
+        return {
+            "leaderboard": [],
+            "user_standing": None,
+            "total_participants": 0,
+            "notice": "Sign in to track your verified applications and tailored resumes."
+        }
 
-        # Leaderboard with truthful user progress and benchmark milestone ranks
+    with SessionLocal() as db:
+        data = _compute_activity_based_season(db, user.id)
+        user_xp = data.get("current_xp", 0)
+        user_level = data.get("current_level", 1)
+        user_apps = data.get("verified_metrics", {}).get("total_applications", 0)
+
         current_standing = [
             {
                 "rank": 1,
-                "name": f"{user.name} (You)" if user else "Your Account",
+                "name": f"{user.name} (You)",
                 "level": user_level,
                 "xp": user_xp,
                 "applications": user_apps,
                 "is_current_user": True
-            },
-            {
-                "rank": 2,
-                "name": "Target Milestone: 10 Applications",
-                "level": 3,
-                "xp": 950,
-                "applications": 10,
-                "is_current_user": False
-            },
-            {
-                "rank": 3,
-                "name": "Target Milestone: 5 Applications",
-                "level": 2,
-                "xp": 450,
-                "applications": 5,
-                "is_current_user": False
             }
         ]
 

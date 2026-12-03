@@ -44,18 +44,25 @@ def test_public_telemetry_arrival_204():
     assert response.status_code == 204
 
 def test_public_checks_creation_and_retrieval():
-    """Verify public ATS check creation and retrieval."""
-    res = client.post("/public/checks", json={"filename": "test_resume.pdf"})
+    """Verify public ATS check creation (with text and empty) and retrieval."""
+    res = client.post("/public/checks", json={
+        "filename": "test_resume.pdf",
+        "text": "Senior Engineer\nArchitected high-scale services reducing latency by 45% across 10k nodes."
+    })
     assert res.status_code == 200
     check = res.json()
     assert "id" in check
-    assert check["ats_score"] == 78
-    assert len(check["suggested_rewrites"]) > 0
+    assert 0 < check["ats_score"] <= 100
+    assert len(check["findings"]) > 0
 
     # Retrieve check
     get_res = client.get(f"/public/checks/{check['id']}")
     assert get_res.status_code == 200
     assert get_res.json()["id"] == check["id"]
+
+    # Non-existent check returns 404 (no fabricated fallback)
+    missing_res = client.get("/public/checks/chk_does_not_exist")
+    assert missing_res.status_code == 404
 
 def test_logout_clears_session():
     """Verify logout invalidates session."""

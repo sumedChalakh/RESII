@@ -184,8 +184,7 @@ def generate_tailoring_plan(
     matched = [k for k in job_keywords if k.lower() in candidate_skills_lower]
     missing = [k for k in job_keywords if k.lower() not in candidate_skills_lower]
 
-    match_rate = int((len(matched) / max(len(job_keywords), 1)) * 100)
-    match_rate = max(35, min(96, match_rate + 20))
+    match_rate = int(round((len(matched) / len(job_keywords)) * 100)) if job_keywords else 0
 
     p = provider or get_provider()
     provider_used = "heuristic_fallback"

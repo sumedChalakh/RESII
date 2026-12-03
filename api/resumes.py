@@ -391,7 +391,7 @@ def get_dashboard_overview(user: UserSession = Depends(get_current_user_required
                 "title": r.title,
                 "format": r.original_format or "pdf",
                 "is_primary": bool(r.is_primary),
-                "ats_score": r.ats_score or 75,
+                "ats_score": r.ats_score if r.ats_score is not None else compute_ats_score(r.document or {}),
                 "updated_at": r.updated_at,
                 "created_at": r.created_at,
                 "page_count": r.original_page_count or 1
@@ -403,7 +403,7 @@ def get_dashboard_overview(user: UserSession = Depends(get_current_user_required
         if pri:
             doc = pri.document or {}
             layout = calculate_layout_budget(doc)
-            ats = max(70, pri.ats_score or compute_ats_score(doc))
+            ats = pri.ats_score if pri.ats_score is not None else compute_ats_score(doc)
             
             # Format and title styling
             raw_title = pri.title

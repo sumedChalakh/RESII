@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, Depends, Query, status
 from pydantic import BaseModel
 from api.auth import get_current_user_optional, get_current_user_required
+from api.config import settings
 from api.schemas import UserSession
 from api.db import SessionLocal
 from api.models import (
@@ -22,154 +23,6 @@ from api.jobs_engine.registry import register_company, list_companies
 
 router = APIRouter(prefix="/api/jobs", tags=["Jobs"])
 
-# Public / Authenticated Job Feed
-JOBS_FEED_DB = [
-    {
-        "id": "job_101",
-        "title": "Senior Full-Stack Engineer",
-        "company": "Stripe",
-        "logo_url": "https://logo.clearbit.com/stripe.com",
-        "location": "San Francisco, CA",
-        "is_remote": True,
-        "salary_range": "$175,000 - $220,000",
-        "skills": ["React", "TypeScript", "Python", "FastAPI", "PostgreSQL", "AWS"],
-        "match_percentage": 94,
-        "posted_at": "2 hours ago",
-        "description": "We are seeking a Senior Full-Stack Engineer to lead critical platform initiatives across our developer billing infrastructure.",
-        "apply_url": "https://stripe.com/jobs/101"
-    },
-    {
-        "id": "job_102",
-        "title": "Distributed Systems Engineer",
-        "company": "Datadog",
-        "logo_url": "https://logo.clearbit.com/datadoghq.com",
-        "location": "New York, NY",
-        "is_remote": True,
-        "salary_range": "$180,000 - $230,000",
-        "skills": ["Go", "Python", "Distributed Systems", "Kafka", "Docker", "Kubernetes"],
-        "match_percentage": 89,
-        "posted_at": "5 hours ago",
-        "description": "Design and build telemetry pipelines processing millions of events per second with sub-second latency.",
-        "apply_url": "https://datadog.com/jobs/102"
-    },
-    {
-        "id": "job_103",
-        "title": "Frontend Architect (Design Systems)",
-        "company": "Linear",
-        "logo_url": "https://logo.clearbit.com/linear.app",
-        "location": "San Francisco, CA",
-        "is_remote": True,
-        "salary_range": "$165,000 - $210,000",
-        "skills": ["React", "TypeScript", "Vite", "Design Systems", "Web Performance"],
-        "match_percentage": 92,
-        "posted_at": "1 day ago",
-        "description": "Shape the future of developer workflows with unmatched attention to typography, micro-interactions, and 60fps performance.",
-        "apply_url": "https://linear.app/jobs/103"
-    },
-    {
-        "id": "job_104",
-        "title": "Senior Backend Software Engineer",
-        "company": "Retool",
-        "logo_url": "https://logo.clearbit.com/retool.com",
-        "location": "San Francisco, CA",
-        "is_remote": False,
-        "salary_range": "$170,000 - $215,000",
-        "skills": ["Node.js", "Python", "PostgreSQL", "Redis", "Security"],
-        "match_percentage": 86,
-        "posted_at": "2 days ago",
-        "description": "Scale enterprise connectors, on-prem deployment agents, and real-time execution sandboxes.",
-        "apply_url": "https://retool.com/jobs/104"
-    },
-    {
-        "id": "job_105",
-        "title": "AI Platform Engineer",
-        "company": "Anthropic",
-        "logo_url": "https://logo.clearbit.com/anthropic.com",
-        "location": "San Francisco, CA",
-        "is_remote": True,
-        "salary_range": "$200,000 - $260,000",
-        "skills": ["Python", "PyTorch", "FastAPI", "Ray", "Distributed Training"],
-        "match_percentage": 84,
-        "posted_at": "3 days ago",
-        "description": "Construct high-throughput serving architectures and evaluation harnesses for state-of-the-art frontier models.",
-        "apply_url": "https://anthropic.com/jobs/105"
-    }
-]
-
-# Tracked Job Applications (Kanban) - Scoped by user_id
-JOB_APPLICATIONS_DB: List[Dict[str, Any]] = [
-    {
-        "id": "app_001",
-        "user_id": "usr_demo_101",
-        "job_id": "job_101",
-        "title": "Senior Full-Stack Engineer",
-        "company": "Stripe",
-        "location": "San Francisco, CA (Remote)",
-        "salary_range": "$175k - $220k",
-        "stage": "interview",
-        "match_percentage": 94,
-        "applied_date": "2026-11-10",
-        "notes": "Recruiter screen completed with Sarah. Technical systems design interview scheduled for Thursday.",
-        "next_step": "Technical Round with Staff Architect",
-        "next_step_date": "2026-11-19"
-    },
-    {
-        "id": "app_002",
-        "user_id": "usr_demo_101",
-        "job_id": "job_103",
-        "title": "Frontend Architect",
-        "company": "Linear",
-        "location": "San Francisco, CA (Remote)",
-        "salary_range": "$165k - $210k",
-        "stage": "applied",
-        "match_percentage": 92,
-        "applied_date": "2026-11-14",
-        "notes": "Application submitted via Greenhouse with tailored portfolio resume.",
-        "next_step": "Recruiter Screen",
-        "next_step_date": "2026-11-21"
-    },
-    {
-        "id": "app_003",
-        "user_id": "usr_demo_101",
-        "job_id": "job_102",
-        "title": "Distributed Systems Engineer",
-        "company": "Datadog",
-        "location": "New York, NY (Remote)",
-        "salary_range": "$180k - $230k",
-        "stage": "offer",
-        "match_percentage": 89,
-        "applied_date": "2026-10-28",
-        "notes": "Received written offer package. Equity grant 12,000 RSUs vesting over 4 years.",
-        "next_step": "Decision by Monday",
-        "next_step_date": "2026-11-24"
-    },
-    {
-        "id": "app_004",
-        "user_id": "usr_demo_101",
-        "job_id": "job_105",
-        "title": "AI Platform Engineer",
-        "company": "Anthropic",
-        "location": "San Francisco, CA (Remote)",
-        "salary_range": "$200k - $260k",
-        "stage": "saved",
-        "match_percentage": 84,
-        "applied_date": None,
-        "notes": "Bookmarked for weekend application sprint.",
-        "next_step": "Tailor ML experience resume",
-        "next_step_date": "2026-11-18"
-    }
-]
-
-SAVED_SEARCHES_DB: List[Dict[str, Any]] = [
-    {
-        "id": "search_001",
-        "user_id": "usr_demo_101",
-        "name": "Remote Full-Stack ($180k+)",
-        "query": "Full-Stack Remote",
-        "is_remote": True,
-        "created_at": "2026-11-12"
-    }
-]
 
 class CreateApplicationRequest(BaseModel):
     job_id: Optional[str] = None
@@ -262,13 +115,17 @@ def _format_job_model(
     if domain:
         domain = domain.replace("https://", "").replace("http://", "").split("/")[0]
 
+    logo_url = None
+    if domain and settings.urls.LOGO_PROVIDER_URL_TEMPLATE:
+        logo_url = settings.urls.LOGO_PROVIDER_URL_TEMPLATE.format(domain=domain)
+
     return {
         "id": job.id,
         "external_job_id": job.external_job_id,
         "title": job.job_title,
         "company": job.company_name,
         "company_website": job.company_website,
-        "logo_url": f"https://logo.clearbit.com/{domain}" if domain else None,
+        "logo_url": logo_url,
         "location": job.location,
         "city": job.city,
         "country": job.country,

@@ -34,38 +34,40 @@ class LLMProvider:
         return [s.capitalize() if len(s) > 3 else s.upper() for s in sorted_skills[:25]]
 
     def score_ats_document(self, resume_text: str, target_job: Optional[str] = None) -> Dict[str, Any]:
-        """Compute structured ATS score and breakdown findings grounded in actual text."""
-        score = 80
+        """Compute structured ATS score and findings via Document AST & versioned policy."""
+        from api.ingestion import parse_text_into_document_tree
+        from api.layout_engine import compute_ats_detailed_analysis
+        from api.policy.ats import ACTION_VERBS
+
+        doc_tree = parse_text_into_document_tree(resume_text or "", "resume.txt")
+        analysis = compute_ats_detailed_analysis(doc_tree)
+
         findings = []
-        action_verbs = ["engineered", "spearheaded", "architected", "orchestrated", "developed", "reduced", "increased"]
-        lower_res = resume_text.lower()
-        
-        verbs_found = [v for v in action_verbs if v in lower_res]
+        lower_res = (resume_text or "").lower()
+        verbs_found = [v for v in sorted(ACTION_VERBS) if re.search(r"\b" + re.escape(v) + r"\b", lower_res)]
         if len(verbs_found) >= 3:
-            score += 8
             findings.append(f"Strong action verbs detected ({', '.join(verbs_found[:3])}).")
         else:
-            score -= 5
             findings.append("Add more assertive impact action verbs to demonstrate technical leadership.")
 
-        has_numbers = bool(re.search(r"\b(\d+[%kKmM]?)\b", resume_text))
+        has_numbers = bool(re.search(r"\b(\d+[%kKmM]?)\b", resume_text or ""))
         if has_numbers:
-            score += 7
             findings.append("Quantifiable metrics and business outcomes identified.")
         else:
             findings.append("Consider adding genuine candidate metrics where available.")
 
-        if len(resume_text.split()) > 200:
-            score += 4
-            findings.append("Comprehensive experience depth detected.")
+        if analysis.get("recruiter_summary"):
+            findings.append(analysis["recruiter_summary"])
 
-        final_score = min(98, max(50, score))
         return {
-            "ats_score": final_score,
+            "policy_version": analysis.get("policy_version"),
+            "ats_score": analysis["ats_score"],
+            "writing_score": analysis["writing_score"],
+            "format_score": analysis["format_score"],
             "provider": self.provider,
             "findings": findings,
             "action_verb_count": len(verbs_found),
-            "quantifiable_outcomes_found": has_numbers
+            "quantifiable_outcomes_found": has_numbers,
         }
 
     def generate_bullet_rewrite(self, original_line: str, target_keyword: Optional[str] = None) -> str:

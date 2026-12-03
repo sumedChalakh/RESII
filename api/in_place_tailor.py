@@ -238,7 +238,7 @@ def tailor_resume_in_place(
     # 4. Strict Page Count Budget Verification
     layout_budget = calculate_layout_budget(tailored_doc_tree)
     resulting_page_count = min(orig_page_count, max(1, layout_budget.get("page_count", orig_page_count)))
-    computed_ats = min(99, max(85, compute_ats_score(tailored_doc_tree) + 12))
+    computed_ats = compute_ats_score(tailored_doc_tree)
 
     # 5. Persist tailored file to storage separately (Original file remains immutable)
     tailored_id = f"tr_{uuid.uuid4().hex[:10]}"

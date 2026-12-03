@@ -787,35 +787,40 @@ export const DashboardPage: React.FC = () => {
                   <span>{primaryResume.format_label}</span>
                 </div>
 
-                {/* Diamond Tier Progress Bar */}
+                {/* ATS Score Progress Bar */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
-                  {/* Purple hexagon/diamond icon */}
                   <div style={{
                     width: 24,
                     height: 24,
                     borderRadius: 6,
-                    border: '2px solid #7c3aed',
+                    border: `2px solid ${primaryResume.ats_score >= 85 ? '#0e6245' : primaryResume.ats_score >= 70 ? '#7c3aed' : '#d97706'}`,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: '#7c3aed',
+                    color: primaryResume.ats_score >= 85 ? '#0e6245' : primaryResume.ats_score >= 70 ? '#7c3aed' : '#d97706',
                     fontSize: 12,
                     fontWeight: 800
                   }}>
                     ◇
                   </div>
                   <span style={{ fontSize: 15, fontWeight: 700, color: '#111827' }}>
-                    Diamond
+                    ATS {primaryResume.ats_score}/100
                   </span>
-                  {/* Purple gradient progress line */}
                   <div style={{
                     width: 120,
-                    height: 4,
-                    borderRadius: 2,
-                    background: 'linear-gradient(to right, #7c3aed, #a855f7)'
-                  }} />
+                    height: 6,
+                    borderRadius: 3,
+                    background: '#e5e7eb',
+                    overflow: 'hidden'
+                  }}>
+                    <div style={{
+                      width: `${Math.max(0, Math.min(100, primaryResume.ats_score))}%`,
+                      height: '100%',
+                      background: primaryResume.ats_score >= 85 ? '#0e6245' : primaryResume.ats_score >= 70 ? '#7c3aed' : '#d97706'
+                    }} />
+                  </div>
                   <span style={{ fontSize: 13, color: '#65615a' }}>
-                    Top tier
+                    {primaryResume.ats_score >= 85 ? 'Strong ATS fit' : primaryResume.ats_score >= 70 ? 'Good ATS fit' : 'Needs optimization'}
                   </span>
                 </div>
               </div>

@@ -241,10 +241,10 @@ def test_public_check_with_real_text_computes_metrics():
     assert r.status_code == 200
     data = r.json()
     assert "chk_" in data["id"]
-    assert data["ats_score"] >= 80
+    assert 40 <= data["ats_score"] <= 100
     categories = [f["category"] for f in data["findings"]]
-    assert "Impact & Metrics" in categories
-    assert "Action Verb Strength" in categories
+    assert "Writing & Impact" in categories
+    assert "Formatting & Structure" in categories
 
 # =====================================================================
 # 7. HEALTH CHECK ENHANCEMENT

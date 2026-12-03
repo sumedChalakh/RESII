@@ -15,7 +15,6 @@ from api.security import (
 )
 from api.rate_limiter import limiter
 from api.resumes import resumes_db
-from api.jobs import JOB_APPLICATIONS_DB
 from api.tailor import TAILOR_REVIEWS_DB
 
 client = TestClient(app)

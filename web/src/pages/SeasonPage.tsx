@@ -171,7 +171,11 @@ export const SeasonPage: React.FC = () => {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {leaderboard.map((u) => {
+            {leaderboard.length === 0 ? (
+              <div style={{ padding: '24px 16px', textAlign: 'center', color: 'var(--color-muted)', fontSize: 14 }}>
+                No leaderboard activity recorded yet. Log applications or tailor resumes to build your Season 03 standing.
+              </div>
+            ) : leaderboard.map((u) => {
               const isUser = u.name.includes('(You)');
               return (
                 <div

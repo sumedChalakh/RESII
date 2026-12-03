@@ -12,6 +12,7 @@ from api.schemas import UserSession
 import api.repositories.resumes as resumes_repo
 from api.resumes import RESUMES_DB
 from api.ownership import get_owned_resume_or_404
+from api.layout_engine import compute_ats_score
 from api.db import SessionLocal
 from api.models import (
     TailorReviewModel,
@@ -518,7 +519,7 @@ def apply_tailoring(req: ApplyTailoringRequest, user: UserSession = Depends(get_
         "id": new_resume_id,
         "user_id": user.id,
         "title": tailored_title,
-        "ats_score": min(98, source_resume.get("ats_score", 85) + 6),
+        "ats_score": compute_ats_score(new_doc),
         "target_role": job_t or "Software Engineer",
         "target_company": comp_n or "Target",
         "version": 1,

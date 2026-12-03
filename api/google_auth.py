@@ -388,18 +388,17 @@ async def google_oauth_callback(
                 )
                 db.add(prefs)
 
-                # Initialize season & billing
+                # Initialize season & billing with genuine free-tier defaults
                 season = UserSeasonModel(
                     user_id=user_id,
                     season_data={
-                        "season_number": 1,
-                        "title": "Season 1: Career Launch",
-                        "ends_in_days": 30,
+                        "season_number": 3,
+                        "title": "Season 3: The Offer Hunt",
                         "current_level": 1,
-                        "current_xp": 100,
-                        "xp_to_next_level": 500,
-                        "streak_days": 1,
-                        "weekly_goal": {"target_applications": 5, "completed_applications": 0, "target_tailored_resumes": 2, "completed_tailored_resumes": 0},
+                        "current_xp": 0,
+                        "xp_to_next_level": 400,
+                        "streak_days": 0,
+                        "weekly_goal": {"target_applications": 10, "completed_applications": 0, "target_tailored_resumes": 4, "completed_tailored_resumes": 0},
                         "badges": []
                     }
                 )
@@ -409,8 +408,17 @@ async def google_oauth_callback(
                     user_id=user_id,
                     tier="free",
                     status="active",
-                    features=["Unlimited Free Applies", "Basic ATS Check"],
-                    quotas={"tailoring_runs_remaining": "Unlimited", "auto_applies_limit": 50}
+                    features=[
+                        "1 Primary Resume",
+                        "Unlimited ATS Score Checks",
+                        "Basic Template Access",
+                        "Job Feed Search"
+                    ],
+                    quotas={
+                        "tailoring_runs_remaining": 3,
+                        "auto_applies_used_this_week": 0,
+                        "auto_applies_limit": 5
+                    }
                 )
                 db.add(billing)
 

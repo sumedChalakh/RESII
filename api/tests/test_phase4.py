@@ -86,7 +86,8 @@ def test_season_gamification():
     # 4. Leaderboard
     lead_res = client.get("/api/season/elsewhere")
     assert lead_res.status_code == 200
-    assert len(lead_res.json()["leaderboard"]) >= 3
+    assert len(lead_res.json()["leaderboard"]) == 1
+    assert lead_res.json()["leaderboard"][0]["is_current_user"] is True
 
 def test_billing_and_account():
     # 1. Entitlements
