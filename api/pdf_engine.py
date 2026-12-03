@@ -113,7 +113,7 @@ def generate_pdf(document: Dict[str, Any], template_id: str = "authentic_origina
             current_y = 16.0
 
     header = document.get("header", {})
-    candidate_name = header.get("name", "SUMED CHALAKH").strip().upper()
+    candidate_name = header.get("name", "CANDIDATE NAME").strip().upper()
     headline = header.get("title", "").strip()
     email = header.get("email", "").strip()
     phone = header.get("phone", "").strip()

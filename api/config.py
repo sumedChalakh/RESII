@@ -245,11 +245,6 @@ class Settings(BaseModel):
                 env_val = os.getenv("COOKIE_SECURE")
                 self.security.COOKIE_SECURE = env_val.lower() == "true" if env_val is not None else False
 
-        # In dev, provide a fallback secret only if None to allow dev scripts without .env
-        if not self.security.SECRET_KEY:
-            if self.security.ENVIRONMENT != "production":
-                self.security.SECRET_KEY = "resii_super_secret_development_session_key_2026"
-
         # In production, default demo mode to False unless explicitly configured
         if self.security.ENVIRONMENT == "production" and "RESII_DEMO_MODE" not in os.environ:
             self.security.DEMO_MODE_ENABLED = False
@@ -282,7 +277,7 @@ class Settings(BaseModel):
     @SECRET_KEY.setter
     def SECRET_KEY(self, val: str): self.security.SECRET_KEY = val
     @SECRET_KEY.deleter
-    def SECRET_KEY(self): self.security.SECRET_KEY = os.getenv("SECRET_KEY", "resii_super_secret_development_session_key_2026")
+    def SECRET_KEY(self): self.security.SECRET_KEY = os.getenv("SECRET_KEY", None)
     @property
     def CREDENTIAL_ENCRYPTION_KEY(self) -> Optional[str]: return self.security.CREDENTIAL_ENCRYPTION_KEY
     @CREDENTIAL_ENCRYPTION_KEY.setter
@@ -440,8 +435,18 @@ def validate_production_config(s: Settings = settings):
             raise RuntimeError(
                 "Production deployment cannot use localhost as BRAND_DOMAIN."
             )
+
+        for model_val in (s.ai.LLM_MODEL, s.ai.OPENROUTER_MODEL):
+            if model_val and ("gemini-1.5-" in model_val or ":free" in model_val or model_val == "openrouter/free"):
+                cfg_logger.warning(
+                    f"[Config Deprecation Warning] Model '{model_val}' uses a stale or free-tier identifier; configure an explicit production model."
+                )
     else:
-        if s.SECRET_KEY in KNOWN_DEFAULT_SECRETS or len(s.SECRET_KEY) < s.MIN_SECRET_LENGTH:
-            cfg_logger.warning("[Security Warning] Using default or weak SECRET_KEY in development mode.")
+        if not s.SECRET_KEY or s.SECRET_KEY in KNOWN_DEFAULT_SECRETS or len(s.SECRET_KEY) < s.MIN_SECRET_LENGTH:
+            raise RuntimeError(
+                f"SECRET_KEY is not configured or too weak (min {s.MIN_SECRET_LENGTH} chars). Run 'python scripts/init_env.py' to generate .env."
+            )
         if not s.CREDENTIAL_ENCRYPTION_KEY or s.CREDENTIAL_ENCRYPTION_KEY in KNOWN_DEFAULT_SECRETS or len(s.CREDENTIAL_ENCRYPTION_KEY) < s.MIN_SECRET_LENGTH:
-            cfg_logger.warning("[Security Warning] Using default or unconfigured CREDENTIAL_ENCRYPTION_KEY in development mode.")
+            raise RuntimeError(
+                f"CREDENTIAL_ENCRYPTION_KEY is not configured or too weak (min {s.MIN_SECRET_LENGTH} chars). Run 'python scripts/init_env.py' to generate .env."
+            )

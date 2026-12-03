@@ -7,6 +7,7 @@ from api.auth import get_current_user_required
 from api.schemas import UserSession
 from api.db import SessionLocal
 from api.models import UserProfileModel, UserPreferenceModel, UserModel
+from api.config import settings
 
 router = APIRouter(prefix="/api/account", tags=["Account"])
 
@@ -96,7 +97,7 @@ def _save_user_profile(user_id: str, profile_data: Dict[str, Any]) -> None:
                 db_record = UserProfileModel(
                     user_id=user_id,
                     name=profile_data.get("name", "User"),
-                    email=profile_data.get("email", "user@resii.com"),
+                    email=profile_data.get("email", ""),
                     title=profile_data.get("title"),
                     location=profile_data.get("location"),
                     bio=profile_data.get("bio"),
@@ -236,7 +237,7 @@ def google_drive_connect(user: UserSession = Depends(get_current_user_required))
         )
 
     # In production with OAuth credentials, return the consent URL
-    redirect_uri = f"{os.getenv('FRONTEND_URL', 'http://localhost:5173')}/account/google-callback"
+    redirect_uri = f"{settings.FRONTEND_URL}/account/google-callback"
     auth_url = (
         f"https://accounts.google.com/o/oauth2/v2/auth?"
         f"client_id={client_id}&"

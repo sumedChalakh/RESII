@@ -74,6 +74,17 @@ def test_validate_production_config_guards():
         validate_production_config(s5)
     assert "BRAND_DOMAIN" in str(exc.value)
 
+    # 6. Development mode ALSO refuses to start if SECRET_KEY or CREDENTIAL_ENCRYPTION_KEY is missing
+    s6 = Settings(security={"ENVIRONMENT": "development", "SECRET_KEY": "", "CREDENTIAL_ENCRYPTION_KEY": "b"*32})
+    with pytest.raises(RuntimeError) as exc:
+        validate_production_config(s6)
+    assert "SECRET_KEY" in str(exc.value)
+
+    s7 = Settings(security={"ENVIRONMENT": "development", "SECRET_KEY": "a"*32, "CREDENTIAL_ENCRYPTION_KEY": ""})
+    with pytest.raises(RuntimeError) as exc:
+        validate_production_config(s7)
+    assert "CREDENTIAL_ENCRYPTION_KEY" in str(exc.value)
+
 
 def test_rotate_secret_key_re_encrypts_credentials():
     """Verify scripts/rotate_secret_key.py successfully migrates stored API keys."""

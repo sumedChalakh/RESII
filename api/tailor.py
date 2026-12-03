@@ -125,19 +125,19 @@ def _get_user_ai_config(db, user_id: str) -> AIProviderConfig:
     api_key_backup = None
 
     if prov == "openrouter":
-        model = model or getattr(settings, "OPENROUTER_MODEL", "deepseek/deepseek-r1:free")
-        base_url = getattr(settings, "OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
-        api_key = getattr(settings, "OPENROUTER_API_KEY", None)
-        api_key_backup = getattr(settings, "OPENROUTER_API_KEY_BACKUP", None)
+        model = model or settings.OPENROUTER_MODEL
+        base_url = settings.OPENROUTER_BASE_URL
+        api_key = settings.OPENROUTER_API_KEY
+        api_key_backup = settings.OPENROUTER_API_KEY_BACKUP
     elif prov == "huggingface":
-        api_key = getattr(settings, "HUGGINGFACE_API_KEY", None)
-        api_key_backup = getattr(settings, "HUGGINGFACE_API_KEY_BACKUP", None)
+        api_key = settings.HUGGINGFACE_API_KEY
+        api_key_backup = settings.HUGGINGFACE_API_KEY_BACKUP
     elif prov in ("openai", "openai_compatible"):
         api_key = getattr(settings, "OPENAI_API_KEY", None)
     elif prov == "gemini":
         api_key = getattr(settings, "GEMINI_API_KEY", None)
     elif prov == "freeflow":
-        base_url = getattr(settings, "FREEFLOW_API_URL", "http://127.0.0.1:8000/v1")
+        base_url = settings.FREEFLOW_API_URL
 
     return AIProviderConfig(
         provider=prov,

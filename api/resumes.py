@@ -640,7 +640,7 @@ def ai_rewrite_bullet(
 
     try:
         from api.ai.providers.openrouter import OpenRouterProvider
-        model_name = getattr(settings, "OPENROUTER_MODEL", "openrouter/free")
+        model_name = settings.OPENROUTER_MODEL
         provider = OpenRouterProvider(model=model_name)
         ai_resp = provider.generate(
             prompt=user_prompt,

@@ -1,4 +1,5 @@
 import { ClassifiedField, JobContext, ResumeOption, SidebarStep, TailorEditItem, ExtensionState } from '../shared/types';
+import { RESII_API_DEFAULT } from '../shared/constants';
 import { formFiller } from './form-filler';
 import { inPageAnimator } from './in-page-animator';
 
@@ -309,7 +310,7 @@ export class ReviewOverlay {
 
     if (!this.jobContext) return;
 
-    const candidateName = this.cachedState?.profile?.name || this.cachedState?.user?.name || 'Sumed Chalakh';
+    const candidateName = this.cachedState?.profile?.name || this.cachedState?.user?.name || 'Candidate';
     const candidateInitial = candidateName.charAt(0).toUpperCase();
 
     // Top Header (RESII, Home, Avatar)
@@ -426,7 +427,7 @@ export class ReviewOverlay {
    */
   private renderRezifiFillStep(): string {
     const activeResume = this.resumes.find((r) => r.id === this.selectedResumeId) || this.resumes[0];
-    const resumeFileName = activeResume?.title ? `${activeResume.title}.pdf` : 'SUMED_CHALAKH_DATA_ANALYST_RESUME.pdf';
+    const resumeFileName = activeResume?.title ? `${activeResume.title}.pdf` : 'Candidate_Resume.pdf';
     const eligibleFields = this.currentFields.filter((f) => f.approved && !f.requiresUserInput && f.proposedValue);
 
     // MODE 2: ACTIVELY FILLING
@@ -791,7 +792,7 @@ export class ReviewOverlay {
             </div>
           ` : `
             <button id="btn-quick-connect" style="width: 100%; background: #16a34a; color: white; border: none; padding: 10px 14px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;">
-              ⚡ Connect to Sumed Chalakh
+              ⚡ Connect Account
             </button>
           `}
         </div>
@@ -817,7 +818,7 @@ export class ReviewOverlay {
   // STEP 1: TAILOR (For Job Posting / Description Pages)
   private renderTailorStep(): string {
     const activeResume = this.resumes.find((r) => r.id === this.selectedResumeId) || this.resumes[0];
-    const resumeTitle = activeResume?.title || 'Sumed Chalakh Resume';
+    const resumeTitle = activeResume?.title || 'Primary Resume';
     const atsScore = activeResume?.ats_score || 88;
 
     return `
@@ -908,7 +909,7 @@ export class ReviewOverlay {
           this.updateContent(doc);
         }
       } else {
-        alert('Active resume: ' + (this.resumes[0]?.title || 'SUMED_CHALAKH_DATA_ANALYST_RESUME.pdf'));
+        alert('Active resume: ' + (this.resumes[0]?.title || 'Candidate_Resume.pdf'));
       }
     });
 
@@ -969,14 +970,14 @@ export class ReviewOverlay {
           const blobUrl = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = blobUrl;
-          a.download = res.data.filename || 'SUMED_CHALAKH_DATA_ANALYST_RESUME.pdf';
+          a.download = res.data.filename || 'Candidate_Resume.pdf';
           document.body.appendChild(a);
           a.click();
           a.remove();
           setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
         } else {
           // Direct fallback to server export URL
-          window.open(`http://127.0.0.1:8100/api/v3/resumes/${resumeId}/export/pdf`, '_blank');
+          window.open(`${RESII_API_DEFAULT}/api/v3/resumes/${resumeId}/export/pdf`, '_blank');
         }
       });
     } else if (resumeId) {

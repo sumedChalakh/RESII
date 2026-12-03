@@ -33,8 +33,8 @@ export const Navbar: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const userName = user?.name || 'Sumed Chalakh';
-  const initial = userName.trim()[0]?.toUpperCase() || 'S';
+  const userName = user?.name || 'Candidate';
+  const initial = userName.trim()[0]?.toUpperCase() || 'C';
 
   return (
     <header style={{

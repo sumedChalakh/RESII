@@ -54,7 +54,7 @@ def render_authentic_resume_pdf(doc_tree: Dict[str, Any]) -> bytes:
 
     # 1. Candidate Name (Header)
     header = doc_tree.get("header", {})
-    name = header.get("name", "SUMED CHALAKH").strip().upper()
+    name = header.get("name", "CANDIDATE NAME").strip().upper()
     name_size = 18.0
     name_w = fitz.get_text_length(name, fontname=f_bold, fontsize=name_size)
     name_x = (page_width - name_w) / 2.0

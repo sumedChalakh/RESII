@@ -206,7 +206,7 @@ export const AccountPage: React.FC = () => {
               <input
                 type="email"
                 disabled
-                value={user?.email || 'demo@resii.com'}
+                value={user?.email || ''}
                 style={{ width: '100%', padding: '8px 12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', background: 'var(--color-surface-elevated)', color: 'var(--color-muted)', boxSizing: 'border-box' }}
               />
             </div>

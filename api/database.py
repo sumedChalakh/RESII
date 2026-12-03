@@ -2,6 +2,7 @@ import time
 from collections.abc import MutableMapping
 from typing import Dict, Any, Optional, List, Iterator
 from api.db import SessionLocal
+from api.config import settings
 from api.models import UserModel, SessionModel
 from api.security import hash_password
 
@@ -258,11 +259,11 @@ def secrets_token():
 active_sessions = ActiveSessionsProxy()
 users_db = UsersProxy()
 
-# Static / seed definitions
-DEMO_PASSWORD_HASH = hash_password("demo123")
+# Demo seed definitions (sourced strictly from settings; no hardcoded password fallback)
+DEMO_PASSWORD_HASH = hash_password(settings.security.DEMO_USER_PASSWORD) if settings.security.DEMO_USER_PASSWORD else ""
 DEMO_USER = {
-    "id": "usr_demo_101",
-    "email": "demo@resii.com",
+    "id": settings.security.DEMO_USER_ID,
+    "email": settings.security.DEMO_USER_EMAIL,
     "name": "Alex Rivera",
     "role": "user",
     "avatar_url": None,

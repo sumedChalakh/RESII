@@ -35,19 +35,19 @@ class OpenRouterProvider(BaseLLMProvider):
         timeout_seconds: float = 30.0
     ):
         super().__init__(name="openrouter", timeout_seconds=timeout_seconds)
-        self.api_key = api_key if api_key is not None else (getattr(settings, "OPENROUTER_API_KEY", None) or os.getenv("OPENROUTER_API_KEY"))
-        self.backup_api_key = backup_api_key if backup_api_key is not None else (getattr(settings, "OPENROUTER_API_KEY_BACKUP", None) or os.getenv("OPENROUTER_API_KEY_BACKUP"))
-        self.model = model or getattr(settings, "OPENROUTER_MODEL", "deepseek/deepseek-r1:free")
-        raw_url = base_url or getattr(settings, "OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
+        self.api_key = api_key if api_key is not None else (settings.OPENROUTER_API_KEY or os.getenv("OPENROUTER_API_KEY"))
+        self.backup_api_key = backup_api_key if backup_api_key is not None else (settings.OPENROUTER_API_KEY_BACKUP or os.getenv("OPENROUTER_API_KEY_BACKUP"))
+        self.model = model or settings.OPENROUTER_MODEL
+        raw_url = base_url or settings.OPENROUTER_BASE_URL
         self.base_url = raw_url.rstrip("/")
 
     def _get_headers(self, key_override: Optional[str] = None) -> Dict[str, str]:
         key = key_override or self.api_key
         headers = {
             "Content-Type": "application/json",
-            "User-Agent": "RESII-AI-Engine/1.0",
-            "HTTP-Referer": "https://resii.com",
-            "X-Title": "RESII Career Platform"
+            "User-Agent": f"{settings.APP_NAME}-AI-Engine/1.0",
+            "HTTP-Referer": settings.FRONTEND_URL,
+            "X-Title": settings.APP_NAME
         }
         if key:
             headers["Authorization"] = f"Bearer {key.strip()}"

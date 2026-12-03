@@ -22,6 +22,7 @@ os.environ["ENVIRONMENT"] = "development"
 os.environ["RESII_DEMO_MODE"] = "true"
 os.environ["SECRET_KEY"] = "test_secret_key_at_least_32_characters_long_for_hmac!"
 os.environ["CREDENTIAL_ENCRYPTION_KEY"] = "test_encryption_key_at_least_32_characters_aes!"
+os.environ.setdefault("DEMO_USER_PASSWORD", "demo123")
 
 # 2. Import api modules and verify isolation guard
 from api.config import settings, BASE_DIR

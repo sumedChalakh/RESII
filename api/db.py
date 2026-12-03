@@ -100,25 +100,31 @@ TECHNICAL SKILLS
 def seed_demo_data(db: Session):
     """
     Idempotent development / demo seeder.
-    Creates demo user, resumes, applications, and account state.
-    Strictly skipped in production environments or if RESII_DEMO_MODE is False.
+    Creates demo user, resumes, applications, and account state from configuration.
+    Strictly skipped in production environments, if RESII_DEMO_MODE is False,
+    or if DEMO_USER_PASSWORD is not configured.
     """
     if settings.ENVIRONMENT == "production" or not settings.RESII_DEMO_MODE:
+        return
+    demo_uid = settings.security.DEMO_USER_ID
+    demo_email = settings.security.DEMO_USER_EMAIL
+    demo_password = settings.security.DEMO_USER_PASSWORD
+    if not demo_password:
         return
 
     # Check if demo user already exists
     try:
-        demo_user = db.query(UserModel).filter(UserModel.id == "usr_demo_101").first()
+        demo_user = db.query(UserModel).filter(UserModel.id == demo_uid).first()
         if not demo_user:
             demo_user = UserModel(
-                id="usr_demo_101",
-                email="demo@resii.com",
+                id=demo_uid,
+                email=demo_email,
                 name="Alex Rivera",
                 role="user",
                 avatar_url=None,
                 created_at="2026-01-15T08:00:00Z",
                 entitlements=["free", "ats_check", "resume_edit", "job_search", "tailor", "auto_apply", "season_pro"],
-                password_hash=hash_password("demo123")
+                password_hash=hash_password(demo_password)
             )
             db.add(demo_user)
             db.flush()
@@ -131,7 +137,7 @@ def seed_demo_data(db: Session):
         demo_doc = parse_text_into_document_tree(DEMO_RESUME_TEXT, "Alex_Rivera_Resume.pdf")
         primary_resume = ResumeModel(
             id="primary",
-            user_id="usr_demo_101",
+            user_id=demo_uid,
             title="Senior Software Engineer",
             version=4,
             is_primary=True,
@@ -157,7 +163,7 @@ def seed_demo_data(db: Session):
         stripe_doc = parse_text_into_document_tree(DEMO_RESUME_TEXT, "Stripe_Resume.pdf")
         stripe_resume = ResumeModel(
             id="rez_stripe_01",
-            user_id="usr_demo_101",
+            user_id=demo_uid,
             title="Senior Backend Engineer (Stripe)",
             version=2,
             is_primary=False,
@@ -172,12 +178,12 @@ def seed_demo_data(db: Session):
         db.add(stripe_resume)
 
     # Seed demo profile
-    profile = db.query(UserProfileModel).filter(UserProfileModel.user_id == "usr_demo_101").first()
+    profile = db.query(UserProfileModel).filter(UserProfileModel.user_id == demo_uid).first()
     if not profile:
         profile = UserProfileModel(
-            user_id="usr_demo_101",
+            user_id=demo_uid,
             name="Alex Rivera",
-            email="demo@resii.com",
+            email=demo_email,
             title="Senior Full-Stack Engineer",
             location="San Francisco, CA",
             bio="Specializing in high-throughput distributed architectures, React 18 frontend systems, and performance tuning.",
@@ -189,10 +195,10 @@ def seed_demo_data(db: Session):
         db.add(profile)
 
     # Seed demo preferences
-    user_prefs = db.query(UserPreferenceModel).filter(UserPreferenceModel.user_id == "usr_demo_101").first()
+    user_prefs = db.query(UserPreferenceModel).filter(UserPreferenceModel.user_id == demo_uid).first()
     if not user_prefs:
         user_prefs = UserPreferenceModel(
-            user_id="usr_demo_101",
+            user_id=demo_uid,
             email_job_alerts=True,
             email_weekly_digest=True,
             marketing_emails=False,
@@ -202,10 +208,10 @@ def seed_demo_data(db: Session):
         db.add(user_prefs)
 
     # Seed demo candidate facts
-    facts = db.query(CandidateFactsModel).filter(CandidateFactsModel.user_id == "usr_demo_101").first()
+    facts = db.query(CandidateFactsModel).filter(CandidateFactsModel.user_id == demo_uid).first()
     if not facts:
         facts = CandidateFactsModel(
-            user_id="usr_demo_101",
+            user_id=demo_uid,
             facts={
                 "work_authorization": "Authorized to work in the US (Citizen / Permanent Resident)",
                 "requires_sponsorship": "No",
@@ -221,10 +227,10 @@ def seed_demo_data(db: Session):
         db.add(facts)
 
     # Seed demo auto-apply preferences
-    auto_prefs = db.query(AutoApplyPreferenceModel).filter(AutoApplyPreferenceModel.user_id == "usr_demo_101").first()
+    auto_prefs = db.query(AutoApplyPreferenceModel).filter(AutoApplyPreferenceModel.user_id == demo_uid).first()
     if not auto_prefs:
         auto_prefs = AutoApplyPreferenceModel(
-            user_id="usr_demo_101",
+            user_id=demo_uid,
             enabled=True,
             target_roles=["Senior Full-Stack Engineer", "Staff Software Engineer", "Backend Architect"],
             min_salary=170000,
@@ -236,10 +242,10 @@ def seed_demo_data(db: Session):
         db.add(auto_prefs)
 
     # Seed demo season
-    season = db.query(UserSeasonModel).filter(UserSeasonModel.user_id == "usr_demo_101").first()
+    season = db.query(UserSeasonModel).filter(UserSeasonModel.user_id == demo_uid).first()
     if not season:
         season = UserSeasonModel(
-            user_id="usr_demo_101",
+            user_id=demo_uid,
             season_data={
                 "season_number": 3,
                 "title": "Season 3: The Offer Hunt",
@@ -266,10 +272,10 @@ def seed_demo_data(db: Session):
         db.add(season)
 
     # Seed demo billing
-    billing = db.query(UserBillingModel).filter(UserBillingModel.user_id == "usr_demo_101").first()
+    billing = db.query(UserBillingModel).filter(UserBillingModel.user_id == demo_uid).first()
     if not billing:
         billing = UserBillingModel(
-            user_id="usr_demo_101",
+            user_id=demo_uid,
             tier="pro",
             status="active",
             renewal_date="2026-12-16",
@@ -295,12 +301,12 @@ def seed_demo_data(db: Session):
         db.add(billing)
 
     # Seed demo job applications
-    app_count = db.query(JobApplicationModel).filter(JobApplicationModel.user_id == "usr_demo_101").count()
+    app_count = db.query(JobApplicationModel).filter(JobApplicationModel.user_id == demo_uid).count()
     if app_count == 0:
         demo_apps = [
             JobApplicationModel(
                 id="app_001",
-                user_id="usr_demo_101",
+                user_id=demo_uid,
                 job_id="job_101",
                 title="Senior Full-Stack Engineer",
                 company="Stripe",
@@ -316,7 +322,7 @@ def seed_demo_data(db: Session):
             ),
             JobApplicationModel(
                 id="app_002",
-                user_id="usr_demo_101",
+                user_id=demo_uid,
                 job_id="job_103",
                 title="Frontend Architect",
                 company="Linear",
@@ -332,7 +338,7 @@ def seed_demo_data(db: Session):
             ),
             JobApplicationModel(
                 id="app_003",
-                user_id="usr_demo_101",
+                user_id=demo_uid,
                 job_id="job_102",
                 title="Distributed Systems Engineer",
                 company="Datadog",

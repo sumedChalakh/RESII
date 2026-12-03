@@ -1,6 +1,14 @@
+export function getCsrfCookieName(): string {
+  if (typeof window !== 'undefined' && (window as any).__RESII_CSRF_COOKIE_NAME__) {
+    return (window as any).__RESII_CSRF_COOKIE_NAME__;
+  }
+  return (import.meta as any).env?.VITE_CSRF_COOKIE_NAME || 'resii_csrf';
+}
+
 export function getCsrfToken(): string | null {
   if (typeof document === 'undefined') return null;
-  const match = document.cookie.match(/(?:^|;\s*)resii_csrf=([^;]+)/);
+  const cookieName = getCsrfCookieName().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = document.cookie.match(new RegExp(`(?:^|;\\s*)${cookieName}=([^;]+)`));
   return match ? decodeURIComponent(match[1]) : null;
 }
 

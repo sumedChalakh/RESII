@@ -10,15 +10,21 @@ services:
     ports:
       - "8100:8100"
     environment:
-      - ENVIRONMENT=production
-      - API_HOST=0.0.0.0
-      - PORT=8100
+      - ENVIRONMENT=${ENVIRONMENT:-production}
+      - API_HOST=${API_HOST:-0.0.0.0}
+      - PORT=${PORT:-8100}
       - RESII_DATA_DIR=/app/data
       - RESII_STORAGE_DIR=/app/data/uploads
       - RESII_BACKUP_DIR=/app/data/backups
-      - DATABASE_URL=sqlite:////app/data/resii.db
-      - FRONTEND_URL=http://localhost:5173
-      - COOKIE_SECURE=true
+      - DATABASE_URL=${DATABASE_URL:-sqlite:////app/data/resii.db}
+      - FRONTEND_URL=${FRONTEND_URL:?Set FRONTEND_URL in env}
+      - MARKETING_URL=${MARKETING_URL:-}
+      - APP_NAME=${APP_NAME:?Set APP_NAME in env}
+      - BRAND_DOMAIN=${BRAND_DOMAIN:?Set BRAND_DOMAIN in env}
+      - SUPPORT_EMAIL=${SUPPORT_EMAIL:?Set SUPPORT_EMAIL in env}
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in env}
+      - CREDENTIAL_ENCRYPTION_KEY=${CREDENTIAL_ENCRYPTION_KEY:?Set CREDENTIAL_ENCRYPTION_KEY in env}
+      - COOKIE_SECURE=${COOKIE_SECURE:-true}
     volumes:
       - resii_data:/app/data
     healthcheck:
