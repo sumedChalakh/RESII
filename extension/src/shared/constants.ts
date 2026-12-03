@@ -1,4 +1,6 @@
-export const RESII_API_DEFAULT = 'http://127.0.0.1:8100';
+declare const __RESII_API_URL__: string | undefined;
+export const RESII_API_DEFAULT =
+  typeof __RESII_API_URL__ !== 'undefined' ? __RESII_API_URL__ : 'http://127.0.0.1:8100';
 
 export const SENSITIVE_KEYWORDS = [
   'gender',

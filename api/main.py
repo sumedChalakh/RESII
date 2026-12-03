@@ -142,6 +142,31 @@ async def on_shutdown():
     from api.jobs_engine.scheduler import stop_scheduler_task
     await stop_scheduler_task()
 
+@app.get("/api/config/public")
+def get_public_config():
+    """Returns non-secret runtime branding, environment, cookie, and billing plan metadata."""
+    return {
+        "app_name": settings.branding.APP_NAME,
+        "brand_domain": settings.branding.BRAND_DOMAIN,
+        "support_email": settings.branding.SUPPORT_EMAIL,
+        "environment": settings.security.ENVIRONMENT,
+        "demo_mode_enabled": bool(settings.security.DEMO_MODE_ENABLED and settings.security.ENVIRONMENT != "production"),
+        "session_cookie_name": settings.security.SESSION_COOKIE_NAME,
+        "csrf_cookie_name": settings.security.CSRF_COOKIE_NAME,
+        "api_url": settings.urls.API_URL,
+        "frontend_url": settings.urls.FRONTEND_URL,
+        "marketing_url": settings.urls.MARKETING_URL,
+        "billing": {
+            "stripe_configured": bool(settings.billing.STRIPE_SECRET_KEY),
+            "plans": [
+                {"id": "free", "configured": True},
+                {"id": "pro", "configured": bool(settings.billing.STRIPE_PRICE_ID_PRO)},
+                {"id": "unlimited", "configured": bool(settings.billing.STRIPE_PRICE_ID_UNLIMITED)},
+            ],
+        },
+    }
+
+
 @app.get("/api/health")
 def health():
     db_ok = False

@@ -26,14 +26,15 @@ services:
     ports:
       - "8100:8100"
     environment:
-      - ENVIRONMENT=development
-      - PORT=8100
-      - API_URL=http://api.resii.local:8100
-      - FRONTEND_URL=http://app.resii.local:5173
-      - MARKETING_URL=http://resii.local:3000
-      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/resii_db
-      - REDIS_URL=redis://redis:6379/0
-      - SECRET_KEY=resii_super_secret_development_session_key_2026
+      - ENVIRONMENT=${ENVIRONMENT:-development}
+      - PORT=${PORT:-8100}
+      - API_URL=${API_URL:-http://api.resii.local:8100}
+      - FRONTEND_URL=${FRONTEND_URL:-http://app.resii.local:5173}
+      - MARKETING_URL=${MARKETING_URL:-http://resii.local:3000}
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in env}@postgres:5432/${POSTGRES_DB:-resii_db}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in env}
+      - CREDENTIAL_ENCRYPTION_KEY=${CREDENTIAL_ENCRYPTION_KEY:?Set CREDENTIAL_ENCRYPTION_KEY in env}
     depends_on:
       - postgres
       - redis
@@ -65,9 +66,9 @@ services:
     container_name: resii-postgres
     restart: unless-stopped
     environment:
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=postgres
-      - POSTGRES_DB=resii_db
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in env}
+      - POSTGRES_DB=${POSTGRES_DB:-resii_db}
     ports:
       - "5432:5432"
     volumes:

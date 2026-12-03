@@ -40,11 +40,7 @@
         "https://jobs.ashbyhq.com/*",
         "https://*.bamboohr.com/*",
         "https://apply.workable.com/*",
-        "https://*.taleo.net/*",
-        "https://*/*",
-        "http://127.0.0.1/*",
-        "http://localhost/*",
-        "file:///*"
+        "https://*.taleo.net/*"
       ],
       "js": ["content/index.js"],
       "run_at": "document_idle"
@@ -56,9 +52,8 @@
     "scripting",
     "tabs"
   ],
-  "host_permissions": [
-    "http://127.0.0.1:8100/*",
-    "http://localhost:8100/*",
+  "host_permissions": [],
+  "optional_host_permissions": [
     "https://*/*"
   ]
 }

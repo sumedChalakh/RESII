@@ -9,7 +9,7 @@ let currentState: ExtensionState = {
 
 // Initialize state from storage on startup
 chrome.storage?.local?.get(['resii_token', 'resii_user', 'resii_profile', 'resii_facts', 'resii_resumes'], (data) => {
-  // Evict legacy demo user and re-pair with authentic candidate account (Sumed Chalakh)
+  // Evict legacy demo user session from storage
   if (data?.resii_user?.email === 'demo@resii.com') {
     chrome.storage?.local?.clear();
     data = {};
@@ -28,7 +28,7 @@ chrome.storage?.local?.get(['resii_token', 'resii_user', 'resii_profile', 'resii
     // Refresh in background
     syncCandidateData();
   } else {
-    // Attempt automatic quick-pair with authentic local RESII candidate (Sumed Chalakh)
+    // Attempt session-authenticated quick-pair with local RESII web session
     apiClient.quickPair().then((result) => {
       currentState.isConnected = true;
       currentState.token = result.token;
@@ -169,6 +169,43 @@ chrome.tabs?.onRemoved?.addListener((tabId) => {
     if (session.tabId === tabId) {
       activeScanLedger.delete(scanId);
     }
+  }
+});
+
+export async function registerOptionalHostContentScripts(origins: string[]): Promise<void> {
+  if (!chrome.scripting?.registerContentScripts || !Array.isArray(origins) || origins.length === 0) {
+    return;
+  }
+  const safeMatches = origins.filter((o) => typeof o === 'string' && o.startsWith('https://'));
+  if (safeMatches.length === 0) return;
+
+  const scriptId = 'resii-optional-ats-generic';
+  try {
+    const existing = await chrome.scripting.getRegisteredContentScripts?.({ ids: [scriptId] });
+    if (existing && existing.length > 0) {
+      const merged = Array.from(new Set([...(existing[0].matches || []), ...safeMatches]));
+      await chrome.scripting.updateContentScripts([{
+        id: scriptId,
+        matches: merged,
+        js: ['content/index.js'],
+        runAt: 'document_idle',
+      }]);
+    } else {
+      await chrome.scripting.registerContentScripts([{
+        id: scriptId,
+        matches: safeMatches,
+        js: ['content/index.js'],
+        runAt: 'document_idle',
+      }]);
+    }
+  } catch (err) {
+    console.warn('[RESII] Dynamic content script registration skipped:', err);
+  }
+}
+
+chrome.permissions?.onAdded?.addListener((permissions: { origins?: string[] }) => {
+  if (permissions?.origins?.length) {
+    registerOptionalHostContentScripts(permissions.origins);
   }
 });
 

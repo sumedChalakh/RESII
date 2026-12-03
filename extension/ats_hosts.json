@@ -1,0 +1,31 @@
+{
+  "ats_matches": [
+    "https://*.csod.com/*",
+    "https://*.icims.com/*",
+    "https://boards.greenhouse.io/*",
+    "https://job-boards.greenhouse.io/*",
+    "https://jobs.lever.co/*",
+    "https://*.myworkdayjobs.com/*",
+    "https://*.linkedin.com/jobs/*",
+    "https://careers.google.com/*",
+    "https://*.google.com/about/careers/*",
+    "https://careers.microsoft.com/*",
+    "https://jobs.careers.microsoft.com/*",
+    "https://docs.google.com/forms/*",
+    "https://forms.gle/*",
+    "https://forms.office.com/*",
+    "https://*.forms.office.com/*",
+    "https://forms.microsoft.com/*",
+    "https://*.smartrecruiters.com/*",
+    "https://jobs.smartrecruiters.com/*",
+    "https://jobs.ashbyhq.com/*",
+    "https://*.bamboohr.com/*",
+    "https://apply.workable.com/*",
+    "https://*.taleo.net/*"
+  ],
+  "dev_matches": [
+    "http://127.0.0.1/*",
+    "http://localhost/*",
+    "file:///*"
+  ]
+}

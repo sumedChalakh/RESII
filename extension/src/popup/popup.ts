@@ -107,7 +107,7 @@ function renderConnected(state: ExtensionState) {
   const connPill = document.getElementById('connection-pill');
   if (connPill) {
     connPill.className = 'pill connected';
-    connPill.textContent = 'Connected (8100)';
+    connPill.textContent = 'Connected';
   }
 
   document.getElementById('pairing-section')?.classList.add('hidden');

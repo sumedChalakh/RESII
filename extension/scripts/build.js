@@ -19,39 +19,64 @@ function copyFile(src, dest) {
   fs.copyFileSync(src, dest);
 }
 
-function copyDir(src, dest) {
-  ensureDir(dest);
-  const entries = fs.readdirSync(src, { withFileTypes: true });
-  for (const entry of entries) {
-    const srcPath = path.join(src, entry.name);
-    const destPath = path.join(dest, entry.name);
-    if (entry.isDirectory()) {
-      copyDir(srcPath, destPath);
-    } else {
-      copyFile(srcPath, destPath);
-    }
-  }
-}
-
 console.log('[RESII Extension Build] Assembling distribution bundle...');
-
 ensureDir(distDir);
 
-// 1. Copy manifest.json
-copyFile(path.join(rootDir, 'manifest.json'), path.join(distDir, 'manifest.json'));
+const isProd =
+  process.env.NODE_ENV === 'production' ||
+  process.env.RESII_ENV === 'production' ||
+  process.env.ENVIRONMENT === 'production';
+
+const configuredApiUrl = (
+  process.env.API_BASE_URL ||
+  process.env.API_URL ||
+  process.env.VITE_API_URL ||
+  (isProd ? '' : 'http://127.0.0.1:8100')
+).trim();
+
+if (isProd && !configuredApiUrl) {
+  throw new Error('Production extension build requires API_BASE_URL or API_URL to be explicitly set.');
+}
+
+const apiOrigin = new URL(configuredApiUrl).origin;
+if (isProd && (apiOrigin.includes('localhost') || apiOrigin.includes('127.0.0.1'))) {
+  throw new Error(`Production extension build cannot target local origin: ${apiOrigin}`);
+}
+
+// 1. Assemble manifest.json dynamically from manifest.json + ats_hosts.json
+const baseManifest = JSON.parse(fs.readFileSync(path.join(rootDir, 'manifest.json'), 'utf8'));
+const atsHosts = JSON.parse(fs.readFileSync(path.join(rootDir, 'ats_hosts.json'), 'utf8'));
+
+const contentMatches = [...atsHosts.ats_matches];
+if (!isProd && Array.isArray(atsHosts.dev_matches)) {
+  contentMatches.push(...atsHosts.dev_matches);
+}
+baseManifest.content_scripts[0].matches = contentMatches;
+
+const hostPermissions = [`${apiOrigin}/*`];
+if (!isProd && apiOrigin.startsWith('http://127.0.0.1:')) {
+  const port = new URL(apiOrigin).port;
+  hostPermissions.push(`http://localhost:${port}/*`);
+}
+baseManifest.host_permissions = hostPermissions;
+baseManifest.optional_host_permissions = ['https://*/*'];
+
+fs.writeFileSync(path.join(distDir, 'manifest.json'), JSON.stringify(baseManifest, null, 2));
 
 // 2. Copy popup assets
 copyFile(path.join(rootDir, 'src', 'popup', 'index.html'), path.join(distDir, 'popup', 'index.html'));
 copyFile(path.join(rootDir, 'src', 'popup', 'popup.css'), path.join(distDir, 'popup', 'popup.css'));
 
-// 3. Create dummy icons if they don't exist
+// 3. Create placeholder icons if missing
 const iconsDir = path.join(distDir, 'icons');
 ensureDir(iconsDir);
 for (const size of [16, 48, 128]) {
   const iconPath = path.join(iconsDir, `icon${size}.png`);
   if (!fs.existsSync(iconPath)) {
-    // 1x1 transparent PNG buffer
-    const dummyPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    const dummyPng = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      'base64'
+    );
     fs.writeFileSync(iconPath, dummyPng);
   }
 }
@@ -59,11 +84,22 @@ for (const size of [16, 48, 128]) {
 const projectRoot = path.resolve(rootDir, '..');
 const webDir = path.resolve(projectRoot, 'web');
 
-// 4. Bundle TypeScript modules via esbuild for seamless MV3 ES module resolution
-console.log('[RESII Extension Build] Compiling and bundling TypeScript modules with esbuild...');
+// 4. Bundle TypeScript modules via esbuild with env-injected API origin
+console.log(`[RESII Extension Build] Bundling with API origin ${apiOrigin} (prod=${isProd})...`);
 const esbuildCmd = `npx --prefix "${webDir}" esbuild`;
-execSync(`${esbuildCmd} "${path.join(rootDir, 'src/background/service-worker.ts')}" --bundle --format=esm --outfile="${path.join(distDir, 'background/service-worker.js')}"`, { stdio: 'inherit', cwd: projectRoot });
-execSync(`${esbuildCmd} "${path.join(rootDir, 'src/content/index.ts')}" --bundle --outfile="${path.join(distDir, 'content/index.js')}"`, { stdio: 'inherit', cwd: projectRoot });
-execSync(`${esbuildCmd} "${path.join(rootDir, 'src/popup/popup.ts')}" --bundle --outfile="${path.join(distDir, 'popup/popup.js')}"`, { stdio: 'inherit', cwd: projectRoot });
+const defineApiFlag = `--define:__RESII_API_URL__=${JSON.stringify(JSON.stringify(configuredApiUrl))}`;
+
+execSync(
+  `${esbuildCmd} "${path.join(rootDir, 'src/background/service-worker.ts')}" --bundle --format=esm ${defineApiFlag} --outfile="${path.join(distDir, 'background/service-worker.js')}"`,
+  { stdio: 'inherit', cwd: projectRoot }
+);
+execSync(
+  `${esbuildCmd} "${path.join(rootDir, 'src/content/index.ts')}" --bundle ${defineApiFlag} --outfile="${path.join(distDir, 'content/index.js')}"`,
+  { stdio: 'inherit', cwd: projectRoot }
+);
+execSync(
+  `${esbuildCmd} "${path.join(rootDir, 'src/popup/popup.ts')}" --bundle ${defineApiFlag} --outfile="${path.join(distDir, 'popup/popup.js')}"`,
+  { stdio: 'inherit', cwd: projectRoot }
+);
 
 console.log('[RESII Extension Build] Bundle ready in extension/dist/');
