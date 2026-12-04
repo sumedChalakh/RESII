@@ -274,10 +274,9 @@ class TestInferenceTransparency:
             "skills": ["Python", "Docker"]
         }
 
-        resp = client.post(
+        resp = TestClient(app, cookies={"resii_session": cookie}).post(
             "/api/v3/tailor/read-words",
             json={"job_description": "We need Python and Docker developer.", "resume_id": f"res_{uid}"},
-            cookies={"resii_session": cookie},
             headers={"X-CSRF-Token": csrf}
         )
         assert resp.status_code == 200
@@ -344,14 +343,13 @@ class TestSecureKeyPersistence:
         raw_api_key = "sk-live-production-secret-9999"
 
         # 1. Update config with real key (both PUT and POST supported)
-        post_resp = client.put(
+        post_resp = TestClient(app, cookies={"resii_session": cookie}).put(
             "/api/v3/tailor/providers/config",
             json={
                 "provider": "openai_compatible",
                 "model": "gpt-4o",
                 "api_key": raw_api_key
             },
-            cookies={"resii_session": cookie},
             headers={"X-CSRF-Token": csrf}
         )
         assert post_resp.status_code == 200
@@ -370,9 +368,8 @@ class TestSecureKeyPersistence:
             assert decrypt_credential(db_row.api_key_encrypted) == raw_api_key
 
         # 2. GET config via endpoint: verifies plaintext is NEVER returned
-        get_resp = client.get(
-            "/api/v3/tailor/providers/config",
-            cookies={"resii_session": cookie}
+        get_resp = TestClient(app, cookies={"resii_session": cookie}).get(
+            "/api/v3/tailor/providers/config"
         )
         assert get_resp.status_code == 200
         get_data = get_resp.json()
@@ -382,14 +379,13 @@ class TestSecureKeyPersistence:
         assert raw_api_key not in str(get_data)
 
         # 3. Submit update with masked key (UI preserves existing without re-typing)
-        update_resp = client.put(
+        update_resp = TestClient(app, cookies={"resii_session": cookie}).put(
             "/api/v3/tailor/providers/config",
             json={
                 "provider": "openai_compatible",
                 "model": "gpt-4o-mini",
                 "api_key": "sk-l...9999"  # Masked value sent back
             },
-            cookies={"resii_session": cookie},
             headers={"X-CSRF-Token": csrf}
         )
         assert update_resp.status_code == 200
@@ -400,14 +396,13 @@ class TestSecureKeyPersistence:
             assert decrypt_credential(db_row.api_key_encrypted) == raw_api_key
 
         # 4. Clear key with __CLEAR__
-        clear_resp = client.put(
+        clear_resp = TestClient(app, cookies={"resii_session": cookie}).put(
             "/api/v3/tailor/providers/config",
             json={
                 "provider": "openai_compatible",
                 "model": "gpt-4o-mini",
                 "api_key": "__CLEAR__"
             },
-            cookies={"resii_session": cookie},
             headers={"X-CSRF-Token": csrf}
         )
         assert clear_resp.status_code == 200

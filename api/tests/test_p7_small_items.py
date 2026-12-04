@@ -354,4 +354,25 @@ def test_single_port_source_consistency():
     assert "WEB_PORT" in vite_txt
 
 
+def test_no_per_request_cookies_in_tests():
+    """Item I: prevent reintroducing deprecated per-request cookies= kwargs on HTTP client calls."""
+    import ast
+    import os
+
+    tests_dir = os.path.dirname(os.path.abspath(__file__))
+    http_verbs = {"get", "post", "put", "delete", "patch", "options", "head"}
+    offenders = []
+    for fn in sorted(os.listdir(tests_dir)):
+        if not fn.endswith(".py"):
+            continue
+        fp = os.path.join(tests_dir, fn)
+        txt = open(fp, "r", encoding="utf-8").read()
+        tree = ast.parse(txt, filename=fp)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in http_verbs:
+                if any(kw.arg == "cookies" for kw in node.keywords):
+                    offenders.append(f"{fn}:{node.lineno}")
+    assert not offenders, f"Per-request cookies= calls found: {offenders}"
+
+
 

@@ -376,10 +376,9 @@ def test_document_version_increments():
         },
         "version": 1
     }
-    res = client.put(
+    res = TestClient(app, cookies={settings.COOKIE_NAME: cookie}).put(
         f"/api/v3/resumes/{resume_id}/document",
         json=update_payload,
-        cookies={settings.COOKIE_NAME: cookie},
         headers={"x-csrf-token": csrf}
     )
     assert res.status_code == 200
@@ -418,10 +417,9 @@ def test_stale_document_update_returns_409():
         "document": {"header": {"name": "Stale Name", "title": "Engineer", "contacts": []}, "sections": []},
         "version": 4
     }
-    res = client.put(
+    res = TestClient(app, cookies={settings.COOKIE_NAME: cookie}).put(
         f"/api/v3/resumes/{resume_id}/document",
         json=stale_payload,
-        cookies={settings.COOKIE_NAME: cookie},
         headers={"x-csrf-token": csrf}
     )
     assert res.status_code == 409
@@ -449,20 +447,18 @@ def test_concurrent_update_conflict_handling():
     }
 
     # First client updates from v1 -> succeeds to v2
-    res1 = client.put(
+    res1 = TestClient(app, cookies={settings.COOKIE_NAME: cookie}).put(
         f"/api/v3/resumes/{resume_id}/document",
         json={"document": {"header": {"name": "Winner Update", "title": "Engineer", "contacts": []}, "sections": []}, "version": 1},
-        cookies={settings.COOKIE_NAME: cookie},
         headers={"x-csrf-token": csrf}
     )
     assert res1.status_code == 200
     assert res1.json()["version"] == 2
 
     # Second client also submits from v1 (stale) -> 409 Conflict
-    res2 = client.put(
+    res2 = TestClient(app, cookies={settings.COOKIE_NAME: cookie}).put(
         f"/api/v3/resumes/{resume_id}/document",
         json={"document": {"header": {"name": "Late Update", "title": "Engineer", "contacts": []}, "sections": []}, "version": 1},
-        cookies={settings.COOKIE_NAME: cookie},
         headers={"x-csrf-token": csrf}
     )
     assert res2.status_code == 409
@@ -489,17 +485,15 @@ def test_user_ownership_isolation():
     }
 
     # User B attempts to access User A's resume
-    res = client.get(
-        f"/api/v3/resumes/{resume_a_id}",
-        cookies={settings.COOKIE_NAME: cookie_b}
+    res = TestClient(app, cookies={settings.COOKIE_NAME: cookie_b}).get(
+        f"/api/v3/resumes/{resume_a_id}"
     )
     assert res.status_code == 404
 
     # User B attempts to edit User A's resume
-    res = client.put(
+    res = TestClient(app, cookies={settings.COOKIE_NAME: cookie_b}).put(
         f"/api/v3/resumes/{resume_a_id}/document",
         json={"document": {"header": {"name": "Hacked", "title": "None", "contacts": []}, "sections": []}, "version": 1},
-        cookies={settings.COOKIE_NAME: cookie_b},
         headers={"x-csrf-token": csrf_b}
     )
     assert res.status_code == 404
@@ -525,10 +519,9 @@ def test_job_and_application_record_persistence():
         "applied_date": "2026-11-19",
         "notes": "Applied via referral"
     }
-    res = client.post(
+    res = TestClient(app, cookies={settings.COOKIE_NAME: cookie}).post(
         "/api/jobs/applications",
         json=app_payload,
-        cookies={settings.COOKIE_NAME: cookie},
         headers={"x-csrf-token": csrf}
     )
     assert res.status_code == 200
@@ -565,10 +558,9 @@ def test_template_preference_persistence():
     }
 
     # Switch template via API
-    res = client.post(
+    res = TestClient(app, cookies={settings.COOKIE_NAME: cookie}).post(
         "/api/v3/templates/switch",
         json={"resume_id": resume_id, "template_id": "modern_tech"},
-        cookies={settings.COOKIE_NAME: cookie},
         headers={"x-csrf-token": csrf}
     )
     assert res.status_code == 200
@@ -760,18 +752,16 @@ def test_phase6b2_security_regression():
     )
 
     # CSRF protection: state-changing POST without CSRF token must be rejected (403)
-    res_no_csrf = client.post(
+    res_no_csrf = TestClient(app, cookies={settings.COOKIE_NAME: cookie}).post(
         "/api/jobs/applications",
-        json={"title": "Engineer", "company": "Acme"},
-        cookies={settings.COOKIE_NAME: cookie}
+        json={"title": "Engineer", "company": "Acme"}
     )
     assert res_no_csrf.status_code == 403
 
     # CSRF protection with token succeeds
-    res_with_csrf = client.post(
+    res_with_csrf = TestClient(app, cookies={settings.COOKIE_NAME: cookie}).post(
         "/api/jobs/applications",
         json={"title": "Engineer", "company": "Acme"},
-        cookies={settings.COOKIE_NAME: cookie},
         headers={"x-csrf-token": csrf}
     )
     assert res_with_csrf.status_code == 200
@@ -828,9 +818,8 @@ def test_phase6c_pdf_docx_export_regression():
     }
 
     # Test PDF Export
-    pdf_res = client.get(
-        f"/api/v3/resumes/{resume_id}/export/pdf",
-        cookies={settings.COOKIE_NAME: cookie}
+    pdf_res = TestClient(app, cookies={settings.COOKIE_NAME: cookie}).get(
+        f"/api/v3/resumes/{resume_id}/export/pdf"
     )
     assert pdf_res.status_code == 200
     assert pdf_res.headers["content-type"] == "application/pdf"
@@ -838,9 +827,8 @@ def test_phase6c_pdf_docx_export_regression():
     assert b"Marcus" in pdf_res.content or len(pdf_res.content) > 1000
 
     # Test DOCX Export
-    docx_res = client.get(
-        f"/api/v3/resumes/{resume_id}/export/docx",
-        cookies={settings.COOKIE_NAME: cookie}
+    docx_res = TestClient(app, cookies={settings.COOKIE_NAME: cookie}).get(
+        f"/api/v3/resumes/{resume_id}/export/docx"
     )
     assert docx_res.status_code == 200
     assert docx_res.headers["content-type"] == "application/vnd.openxmlformats-officedocument.wordprocessingml.document"

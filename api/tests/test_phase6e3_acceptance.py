@@ -139,20 +139,18 @@ class TestSecurityAcceptance:
         raw_key = "sk-live-production-secret-abc999"
 
         # Initial save with raw key
-        resp1 = client.put(
+        resp1 = TestClient(app, cookies={"resii_session": cookie}).put(
             "/api/v3/tailor/providers/config",
             json={"provider": "openai_compatible", "model": "gpt-4o", "api_key": raw_key},
-            cookies={"resii_session": cookie},
             headers={"X-CSRF-Token": csrf}
         )
         assert resp1.status_code == 200
         redacted = resp1.json()["api_key_redacted"]
 
         # Subsequent save submitting the masked value returned by UI
-        resp2 = client.put(
+        resp2 = TestClient(app, cookies={"resii_session": cookie}).put(
             "/api/v3/tailor/providers/config",
             json={"provider": "openai_compatible", "model": "gpt-4o-mini", "api_key": redacted},
-            cookies={"resii_session": cookie},
             headers={"X-CSRF-Token": csrf}
         )
         assert resp2.status_code == 200
@@ -257,10 +255,9 @@ TECHNICAL SKILLS
 • Frameworks & Tools: Docker, PostgreSQL, pytest, scikit-learn, Git, Linux
 """
         # Ingest synthetic resume via upload endpoint
-        ingest_resp = client.post(
+        ingest_resp = TestClient(app, cookies={"resii_session": cookie}).post(
             "/api/v3/resumes/upload",
             files={"file": ("Elena_Rostova_Resume.txt", synthetic_resume_text.encode("utf-8"), "text/plain")},
-            cookies={"resii_session": cookie},
             headers={"X-CSRF-Token": csrf}
         )
         assert ingest_resp.status_code == 200
@@ -323,7 +320,7 @@ Required Qualifications:
         # ----------------------------------------------------------------------
         # 5. TAILORING PLAN GENERATION
         # ----------------------------------------------------------------------
-        plan_resp = client.post(
+        plan_resp = TestClient(app, cookies={"resii_session": cookie}).post(
             "/api/v3/tailor/plan",
             json={
                 "job_description": synthetic_job_description,
@@ -331,7 +328,6 @@ Required Qualifications:
                 "company_name": "Nexus Innovations",
                 "resume_id": source_resume_id
             },
-            cookies={"resii_session": cookie},
             headers={"X-CSRF-Token": csrf}
         )
         assert plan_resp.status_code == 200
@@ -366,7 +362,7 @@ Required Qualifications:
         sug_accept = suggestions[1]
 
         # 7. Human rejects suggestion 0
-        rej_resp = client.post(
+        rej_resp = TestClient(app, cookies={"resii_session": cookie}).post(
             "/api/v3/tailor/events",
             json={
                 "review_id": review_id,
@@ -375,13 +371,12 @@ Required Qualifications:
                 "original_text": sug_reject["original_text"],
                 "reason": "Prefer original wording for this bullet point."
             },
-            cookies={"resii_session": cookie},
             headers={"X-CSRF-Token": csrf}
         )
         assert rej_resp.status_code == 200
 
         # 8. Human accepts suggestion 1
-        acc_resp = client.post(
+        acc_resp = TestClient(app, cookies={"resii_session": cookie}).post(
             "/api/v3/tailor/events",
             json={
                 "review_id": review_id,
@@ -390,7 +385,6 @@ Required Qualifications:
                 "original_text": sug_accept["original_text"],
                 "new_text": sug_accept["suggested_text"]
             },
-            cookies={"resii_session": cookie},
             headers={"X-CSRF-Token": csrf}
         )
         assert acc_resp.status_code == 200
@@ -406,7 +400,7 @@ Required Qualifications:
         # ----------------------------------------------------------------------
         # 9. APPLY ACCEPTED SUGGESTIONS
         # ----------------------------------------------------------------------
-        apply_resp = client.post(
+        apply_resp = TestClient(app, cookies={"resii_session": cookie}).post(
             "/api/v3/tailor/apply",
             json={
                 "review_id": review_id,
@@ -418,7 +412,6 @@ Required Qualifications:
                     }
                 ]
             },
-            cookies={"resii_session": cookie},
             headers={"X-CSRF-Token": csrf}
         )
         assert apply_resp.status_code == 200
@@ -459,18 +452,16 @@ Required Qualifications:
         # ----------------------------------------------------------------------
         # 13. EXPORT TAILORED RESUME AS PDF AND DOCX
         # ----------------------------------------------------------------------
-        pdf_resp = client.get(
-            f"/api/v3/resumes/{tailored_res_id}/export/pdf",
-            cookies={"resii_session": cookie}
+        pdf_resp = TestClient(app, cookies={"resii_session": cookie}).get(
+            f"/api/v3/resumes/{tailored_res_id}/export/pdf"
         )
         assert pdf_resp.status_code == 200
         assert pdf_resp.headers["content-type"] == "application/pdf"
         assert pdf_resp.content.startswith(b"%PDF-")
         assert len(pdf_resp.content) > 1000
 
-        docx_resp = client.get(
-            f"/api/v3/resumes/{tailored_res_id}/export/docx",
-            cookies={"resii_session": cookie}
+        docx_resp = TestClient(app, cookies={"resii_session": cookie}).get(
+            f"/api/v3/resumes/{tailored_res_id}/export/docx"
         )
         assert docx_resp.status_code == 200
         assert "officedocument.wordprocessingml" in docx_resp.headers["content-type"]
@@ -511,20 +502,18 @@ class TestFailurePaths:
         cookie, csrf = create_user_session(uid, f"{uid}@test.com")
 
         # Ingest a source resume
-        ingest_resp = client.post(
+        ingest_resp = TestClient(app, cookies={"resii_session": cookie}).post(
             "/api/v3/resumes/upload",
             files={"file": ("Alice_Doe.txt", b"Alice Doe\nDeveloper\nalice@example.com\n\nEXPERIENCE\nDev | Acme\nBuilt Python APIs", "text/plain")},
-            cookies={"resii_session": cookie},
             headers={"X-CSRF-Token": csrf}
         )
         assert ingest_resp.status_code == 200
         source_id = ingest_resp.json()["id"]
 
         # Attempt to apply with invalid review_id
-        bad_apply = client.post(
+        bad_apply = TestClient(app, cookies={"resii_session": cookie}).post(
             "/api/v3/tailor/apply",
             json={"review_id": "nonexistent_review_id", "accepted_changes": []},
-            cookies={"resii_session": cookie},
             headers={"X-CSRF-Token": csrf}
         )
         assert bad_apply.status_code == 404

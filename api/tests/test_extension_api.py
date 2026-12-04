@@ -11,7 +11,7 @@ client = TestClient(app)
 def _get_paired_extension_token():
     login_res = client.post("/api/auth/demo-login")
     assert login_res.status_code == 200
-    code_res = client.post("/api/v3/extension/pairing-code", cookies=login_res.cookies)
+    code_res = TestClient(app, cookies=login_res.cookies).post("/api/v3/extension/pairing-code")
     assert code_res.status_code == 200
     code = code_res.json()["pairing_code"]
     pair_res = client.post("/api/v3/extension/pair", json={"pairing_code": code})
@@ -23,7 +23,7 @@ def test_extension_pair_and_status():
     # 1. Pair with valid generated code
     login_res = client.post("/api/auth/demo-login")
     assert login_res.status_code == 200
-    code_res = client.post("/api/v3/extension/pairing-code", cookies=login_res.cookies)
+    code_res = TestClient(app, cookies=login_res.cookies).post("/api/v3/extension/pairing-code")
     code = code_res.json()["pairing_code"]
 
     pair_res = client.post("/api/v3/extension/pair", json={"pairing_code": code})
@@ -59,7 +59,7 @@ def test_single_use_pairing_code_lifecycle():
     cookies = login_res.cookies
 
     # 2. Generate cryptographically random pairing code (>= 128 bits entropy)
-    code_res = client.post("/api/v3/extension/pairing-code", cookies=cookies)
+    code_res = TestClient(app, cookies=cookies).post("/api/v3/extension/pairing-code")
     assert code_res.status_code == 200, code_res.text
     code_data = code_res.json()
     assert "pairing_code" in code_data

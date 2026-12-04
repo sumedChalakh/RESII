@@ -123,7 +123,7 @@ def test_user_provider_config_endpoint_masking_and_encryption():
     # 1. Update provider configuration with mock key and backup key
     test_key = "sk-or-v1-realtesttoken9876543210zyxwvutsrqponmlkjihgfedcba"
     test_backup = "sk-or-v1-backuptesttoken0123456789abcdefghijklmnopqrstuvwxyz"
-    update_res = client.post(
+    update_res = TestClient(app, cookies=cookies).post(
         "/api/v3/tailor/providers/config",
         json={
             "provider": "openrouter",
@@ -133,8 +133,7 @@ def test_user_provider_config_endpoint_masking_and_encryption():
             "temperature": 0.2,
             "timeout_seconds": 30.0
         },
-        headers=headers,
-        cookies=cookies
+        headers=headers
     )
     assert update_res.status_code == 200
     data = update_res.json()
@@ -148,7 +147,7 @@ def test_user_provider_config_endpoint_masking_and_encryption():
     assert "..." in data["api_key_backup_redacted"]
 
     # 2. Get provider configuration
-    get_res = client.get("/api/v3/tailor/providers/config", cookies=cookies)
+    get_res = TestClient(app, cookies=cookies).get("/api/v3/tailor/providers/config")
     assert get_res.status_code == 200
     get_data = get_res.json()
     assert get_data["provider"] == "openrouter"

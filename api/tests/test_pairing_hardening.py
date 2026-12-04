@@ -42,7 +42,7 @@ def test_pairing_code_entropy_and_hashing():
     cookies = login_res.cookies
 
     # 2. Request pairing code
-    code_res = client.post("/api/v3/extension/pairing-code", cookies=cookies)
+    code_res = TestClient(app, cookies=cookies).post("/api/v3/extension/pairing-code")
     assert code_res.status_code == 200
     data = code_res.json()
     raw_code = data["pairing_code"]
@@ -83,7 +83,7 @@ def test_atomic_concurrent_pairing_consumption():
     # 1. Log in and get code
     login_res = client.post("/api/auth/demo-login")
     cookies = login_res.cookies
-    code_res = client.post("/api/v3/extension/pairing-code", cookies=cookies)
+    code_res = TestClient(app, cookies=cookies).post("/api/v3/extension/pairing-code")
     raw_code = code_res.json()["pairing_code"]
 
     # 2. Fire 10 concurrent requests to /api/v3/extension/pair using identical code
@@ -116,7 +116,7 @@ def test_pairing_code_expiration():
     """Verifies that expired pairing codes are rejected."""
     login_res = client.post("/api/auth/demo-login")
     cookies = login_res.cookies
-    code_res = client.post("/api/v3/extension/pairing-code", cookies=cookies)
+    code_res = TestClient(app, cookies=cookies).post("/api/v3/extension/pairing-code")
     raw_code = code_res.json()["pairing_code"]
     code_hash = hashlib.sha256(raw_code.encode("utf-8")).hexdigest()
 
@@ -171,7 +171,7 @@ def test_multi_process_atomic_pairing_concurrency():
     limiter.reset()
     login_res = client.post("/api/auth/demo-login")
     cookies = login_res.cookies
-    code_res = client.post("/api/v3/extension/pairing-code", cookies=cookies)
+    code_res = TestClient(app, cookies=cookies).post("/api/v3/extension/pairing-code")
     raw_code = code_res.json()["pairing_code"]
 
     with concurrent.futures.ProcessPoolExecutor(max_workers=4) as executor:
@@ -192,7 +192,7 @@ def test_extension_session_revocation_on_disconnect():
     client.cookies.clear()
     login_res = client.post("/api/auth/demo-login")
     assert login_res.status_code == 200
-    code_res = client.post("/api/v3/extension/pairing-code", cookies=login_res.cookies)
+    code_res = TestClient(app, cookies=login_res.cookies).post("/api/v3/extension/pairing-code")
     assert code_res.status_code == 200
     code = code_res.json()["pairing_code"]
     pair_res = client.post("/api/v3/extension/pair", json={"pairing_code": code})

@@ -106,12 +106,12 @@ def test_session_cookie_signature_verification():
     session_id, sig = valid_cookie.rsplit(".", 1)
     tampered_cookie = f"sess_forged_admin_id.{sig}"
 
-    res = client.get("/api/auth/get-session", cookies={"resii_session": tampered_cookie})
+    res = TestClient(app, cookies={"resii_session": tampered_cookie}).get("/api/auth/get-session")
     assert res.status_code == 200
     assert res.json() is None
 
     # Completely arbitrary cookie
-    res_arbitrary = client.get("/api/auth/get-session", cookies={"resii_session": "not_even_signed"})
+    res_arbitrary = TestClient(app, cookies={"resii_session": "not_even_signed"}).get("/api/auth/get-session")
     assert res_arbitrary.status_code == 200
     assert res_arbitrary.json() is None
 
@@ -121,13 +121,13 @@ def test_session_idle_and_max_age_expiration():
     _, session_id, cookie_val, _ = create_test_user_session("usr_exp_1", "exp@resii.com")
 
     # Verify session works initially
-    res_ok = client.get("/api/auth/get-session", cookies={"resii_session": cookie_val})
+    res_ok = TestClient(app, cookies={"resii_session": cookie_val}).get("/api/auth/get-session")
     assert res_ok.status_code == 200
     assert res_ok.json()["id"] == "usr_exp_1"
 
     # Simulate idle timeout (> 24 hours ago)
     active_sessions[session_id]["last_active"] = time.time() - (settings.SESSION_IDLE_TIMEOUT_SECONDS + 10)
-    res_idle = client.get("/api/auth/get-session", cookies={"resii_session": cookie_val})
+    res_idle = TestClient(app, cookies={"resii_session": cookie_val}).get("/api/auth/get-session")
     assert res_idle.status_code == 200
     assert res_idle.json() is None
     assert session_id not in active_sessions
@@ -142,7 +142,7 @@ def test_session_rotation_on_login():
     sess_id_1 = unsign_session_id(cookie1, settings.SECRET_KEY)
 
     # Second login from same client rotates session
-    res2 = client.post("/api/auth/demo-login", cookies={"resii_session": cookie1})
+    res2 = TestClient(app, cookies={"resii_session": cookie1}).post("/api/auth/demo-login")
     cookie2 = res2.cookies["resii_session"]
     sess_id_2 = unsign_session_id(cookie2, settings.SECRET_KEY)
 
@@ -159,11 +159,11 @@ def test_session_invalidation_on_logout():
     sess_id = unsign_session_id(cookie, settings.SECRET_KEY)
     assert sess_id in active_sessions
 
-    logout_res = client.post("/api/auth/logout", cookies={"resii_session": cookie})
+    logout_res = TestClient(app, cookies={"resii_session": cookie}).post("/api/auth/logout")
     assert logout_res.status_code == 200
     assert sess_id not in active_sessions
 
-    check_res = client.get("/api/auth/get-session", cookies={"resii_session": cookie})
+    check_res = TestClient(app, cookies={"resii_session": cookie}).get("/api/auth/get-session")
     assert check_res.json() is None
 
 
@@ -215,27 +215,24 @@ def test_idor_prevention_on_resumes_get():
     _, _, cookie_b, csrf_b = create_test_user_session("usr_bob", "bob@resii.com")
 
     # User A creates a resume
-    create_res = client.post(
+    create_res = TestClient(app, cookies={"resii_session": cookie_a}).post(
         "/api/v3/resumes",
         json={"title": "Alice Secret Resume"},
-        cookies={"resii_session": cookie_a},
         headers={"X-CSRF-Token": csrf_a}
     )
     assert create_res.status_code == 201
     resume_a_id = create_res.json()["id"]
 
     # User A can access it
-    res_a = client.get(
-        f"/api/v3/resumes/{resume_a_id}/document",
-        cookies={"resii_session": cookie_a}
+    res_a = TestClient(app, cookies={"resii_session": cookie_a}).get(
+        f"/api/v3/resumes/{resume_a_id}/document"
     )
     assert res_a.status_code == 200
     assert res_a.json()["title"] == "Alice Secret Resume"
 
     # User B attempting to access User A's resume receives 404 Not Found
-    res_b = client.get(
-        f"/api/v3/resumes/{resume_a_id}/document",
-        cookies={"resii_session": cookie_b}
+    res_b = TestClient(app, cookies={"resii_session": cookie_b}).get(
+        f"/api/v3/resumes/{resume_a_id}/document"
     )
     assert res_b.status_code == 404
     assert res_b.json()["detail"] == "Resume not found."
@@ -246,19 +243,17 @@ def test_idor_prevention_on_resumes_update():
     _, _, cookie_a, csrf_a = create_test_user_session("usr_alice_2", "alice2@resii.com")
     _, _, cookie_b, csrf_b = create_test_user_session("usr_bob_2", "bob2@resii.com")
 
-    create_res = client.post(
+    create_res = TestClient(app, cookies={"resii_session": cookie_a}).post(
         "/api/v3/resumes",
         json={"title": "Alice Original Title"},
-        cookies={"resii_session": cookie_a},
         headers={"X-CSRF-Token": csrf_a}
     )
     resume_id = create_res.json()["id"]
 
     # User B attempts to tamper with User A's resume -> 404
-    tamper_res = client.put(
+    tamper_res = TestClient(app, cookies={"resii_session": cookie_b}).put(
         f"/api/v3/resumes/{resume_id}/document",
         json={"version": 1, "title": "Hacked by Bob"},
-        cookies={"resii_session": cookie_b},
         headers={"X-CSRF-Token": csrf_b}
     )
     assert tamper_res.status_code == 404
@@ -271,34 +266,31 @@ def test_idor_prevention_on_job_applications():
     _, _, cookie_b, csrf_b = create_test_user_session("usr_bob_3", "bob3@resii.com")
 
     # User A creates application
-    app_res = client.post(
+    app_res = TestClient(app, cookies={"resii_session": cookie_a}).post(
         "/api/jobs/applications",
         json={"title": "Staff Engineer", "company": "Apple"},
-        cookies={"resii_session": cookie_a},
         headers={"X-CSRF-Token": csrf_a}
     )
     assert app_res.status_code == 200
     app_id = app_res.json()["id"]
 
     # User B lists applications: does NOT see User A's application
-    list_b = client.get("/api/jobs/applications", cookies={"resii_session": cookie_b})
+    list_b = TestClient(app, cookies={"resii_session": cookie_b}).get("/api/jobs/applications")
     assert list_b.status_code == 200
     b_app_ids = [a["id"] for a in list_b.json()["applications"]]
     assert app_id not in b_app_ids
 
     # User B attempts to update User A's application -> 404
-    patch_b = client.patch(
+    patch_b = TestClient(app, cookies={"resii_session": cookie_b}).patch(
         f"/api/jobs/applications/{app_id}",
         json={"stage": "rejected"},
-        cookies={"resii_session": cookie_b},
         headers={"X-CSRF-Token": csrf_b}
     )
     assert patch_b.status_code == 404
 
     # User B attempts to delete User A's application -> 404
-    del_b = client.delete(
+    del_b = TestClient(app, cookies={"resii_session": cookie_b}).delete(
         f"/api/jobs/applications/{app_id}",
-        cookies={"resii_session": cookie_b},
         headers={"X-CSRF-Token": csrf_b}
     )
     assert del_b.status_code == 404
@@ -310,38 +302,34 @@ def test_idor_prevention_on_tailoring():
     _, _, cookie_b, csrf_b = create_test_user_session("usr_bob_4", "bob4@resii.com")
 
     # User A creates a resume
-    c_res = client.post(
+    c_res = TestClient(app, cookies={"resii_session": cookie_a}).post(
         "/api/v3/resumes",
         json={"title": "Tailor Base"},
-        cookies={"resii_session": cookie_a},
         headers={"X-CSRF-Token": csrf_a}
     )
     rez_id = c_res.json()["id"]
 
     # User B attempts to generate tailoring plan on User A's resume -> 404
-    plan_b = client.post(
+    plan_b = TestClient(app, cookies={"resii_session": cookie_b}).post(
         "/api/v3/tailor/plan",
         json={"job_description": "Software engineer React Python", "resume_id": rez_id},
-        cookies={"resii_session": cookie_b},
         headers={"X-CSRF-Token": csrf_b}
     )
     assert plan_b.status_code == 404
 
     # User A creates plan
-    plan_a = client.post(
+    plan_a = TestClient(app, cookies={"resii_session": cookie_a}).post(
         "/api/v3/tailor/plan",
         json={"job_description": "Software engineer React Python", "resume_id": rez_id},
-        cookies={"resii_session": cookie_a},
         headers={"X-CSRF-Token": csrf_a}
     )
     assert plan_a.status_code == 200
     rev_id = plan_a.json()["id"]
 
     # User B attempts to apply User A's plan -> 404
-    apply_b = client.post(
+    apply_b = TestClient(app, cookies={"resii_session": cookie_b}).post(
         "/api/v3/tailor/apply",
         json={"review_id": rev_id, "accepted_changes": []},
-        cookies={"resii_session": cookie_b},
         headers={"X-CSRF-Token": csrf_b}
     )
     assert apply_b.status_code == 404
@@ -355,10 +343,9 @@ def test_unbounded_file_upload_rejection():
     oversized_data = b"0" * (settings.MAX_UPLOAD_SIZE + 1024)
     files = {"file": ("huge_file.pdf", io.BytesIO(oversized_data), "application/pdf")}
 
-    res = client.post(
+    res = TestClient(app, cookies={"resii_session": cookie}).post(
         "/api/v3/resumes/upload",
         files=files,
-        cookies={"resii_session": cookie},
         headers={"X-CSRF-Token": csrf}
     )
     assert res.status_code == 413
@@ -371,10 +358,9 @@ def test_file_magic_byte_validation():
 
     # 1. Fake PDF (plain text disguised as .pdf)
     fake_pdf = b"This is not a real PDF file at all."
-    res_fake_pdf = client.post(
+    res_fake_pdf = TestClient(app, cookies={"resii_session": cookie}).post(
         "/api/v3/resumes/upload",
         files={"file": ("spoofed.pdf", io.BytesIO(fake_pdf), "application/pdf")},
-        cookies={"resii_session": cookie},
         headers={"X-CSRF-Token": csrf}
     )
     assert res_fake_pdf.status_code == 400
@@ -382,10 +368,9 @@ def test_file_magic_byte_validation():
 
     # 2. Fake DOCX (not a zip file)
     fake_docx = b"Plain text disguised as docx"
-    res_fake_docx = client.post(
+    res_fake_docx = TestClient(app, cookies={"resii_session": cookie}).post(
         "/api/v3/resumes/upload",
         files={"file": ("spoofed.docx", io.BytesIO(fake_docx), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
-        cookies={"resii_session": cookie},
         headers={"X-CSRF-Token": csrf}
     )
     assert res_fake_docx.status_code == 400
@@ -393,10 +378,9 @@ def test_file_magic_byte_validation():
 
     # 3. Empty file (0 bytes)
     empty_file = b""
-    res_empty = client.post(
+    res_empty = TestClient(app, cookies={"resii_session": cookie}).post(
         "/api/v3/resumes/upload",
         files={"file": ("empty.txt", io.BytesIO(empty_file), "text/plain")},
-        cookies={"resii_session": cookie},
         headers={"X-CSRF-Token": csrf}
     )
     assert res_empty.status_code == 400
@@ -436,28 +420,25 @@ def test_csrf_protection_on_authenticated_mutations():
     _, _, cookie, csrf = create_test_user_session("usr_csrf_test", "csrf@resii.com")
 
     # Mutation with valid CSRF token succeeds
-    res_valid = client.post(
+    res_valid = TestClient(app, cookies={"resii_session": cookie}).post(
         "/api/v3/resumes",
         json={"title": "Legit CSRF Resume"},
-        cookies={"resii_session": cookie},
         headers={"X-CSRF-Token": csrf}
     )
     assert res_valid.status_code == 201
 
     # Mutation with missing X-CSRF-Token header returns HTTP 403 Forbidden
-    res_missing = client.post(
+    res_missing = TestClient(app, cookies={"resii_session": cookie}).post(
         "/api/v3/resumes",
-        json={"title": "Forged Resume"},
-        cookies={"resii_session": cookie}
+        json={"title": "Forged Resume"}
     )
     assert res_missing.status_code == 403
     assert "CSRF token missing or invalid" in res_missing.json()["detail"]
 
     # Mutation with invalid/tampered X-CSRF-Token header returns HTTP 403 Forbidden
-    res_tampered = client.post(
+    res_tampered = TestClient(app, cookies={"resii_session": cookie}).post(
         "/api/v3/resumes",
         json={"title": "Forged Resume"},
-        cookies={"resii_session": cookie},
         headers={"X-CSRF-Token": "tampered_token_xyz"}
     )
     assert res_tampered.status_code == 403
@@ -570,20 +551,18 @@ def test_templates_cross_user_switch_rejected_404():
     _, _, cookie_b, csrf_b = create_test_user_session("usr_tmpl_b", "tmpl_b@resii.com")
 
     # User A creates a resume
-    c_res = client.post(
+    c_res = TestClient(app, cookies={"resii_session": cookie_a}).post(
         "/api/v3/resumes",
         json={"title": "Template Test Resume"},
-        cookies={"resii_session": cookie_a},
         headers={"X-CSRF-Token": csrf_a}
     )
     assert c_res.status_code == 201
     rez_id = c_res.json()["id"]
 
     # User B attempts to switch template on User A's resume -> 404
-    sw_res = client.post(
+    sw_res = TestClient(app, cookies={"resii_session": cookie_b}).post(
         "/api/v3/templates/switch",
         json={"resume_id": rez_id, "template_id": "executive_serif"},
-        cookies={"resii_session": cookie_b},
         headers={"X-CSRF-Token": csrf_b}
     )
     assert sw_res.status_code == 404
@@ -595,18 +574,16 @@ def test_templates_unauthorized_pdf_preview_rejected_404():
     _, _, cookie_a, csrf_a = create_test_user_session("usr_pdf_a", "pdf_a@resii.com")
     _, _, cookie_b, _ = create_test_user_session("usr_pdf_b", "pdf_b@resii.com")
 
-    c_res = client.post(
+    c_res = TestClient(app, cookies={"resii_session": cookie_a}).post(
         "/api/v3/resumes",
         json={"title": "PDF Private Resume"},
-        cookies={"resii_session": cookie_a},
         headers={"X-CSRF-Token": csrf_a}
     )
     rez_id = c_res.json()["id"]
 
     # User B requests PDF preview -> 404
-    pdf_res = client.get(
-        f"/api/v3/templates/pdf/read/{rez_id}",
-        cookies={"resii_session": cookie_b}
+    pdf_res = TestClient(app, cookies={"resii_session": cookie_b}).get(
+        f"/api/v3/templates/pdf/read/{rez_id}"
     )
     assert pdf_res.status_code == 404
 
@@ -616,17 +593,15 @@ def test_templates_unauthorized_docx_preview_rejected_404():
     _, _, cookie_a, csrf_a = create_test_user_session("usr_docx_a", "docx_a@resii.com")
     _, _, cookie_b, _ = create_test_user_session("usr_docx_b", "docx_b@resii.com")
 
-    c_res = client.post(
+    c_res = TestClient(app, cookies={"resii_session": cookie_a}).post(
         "/api/v3/resumes",
         json={"title": "Docx Private Resume"},
-        cookies={"resii_session": cookie_a},
         headers={"X-CSRF-Token": csrf_a}
     )
     rez_id = c_res.json()["id"]
 
-    docx_res = client.get(
-        f"/api/v3/templates/word/read/{rez_id}",
-        cookies={"resii_session": cookie_b}
+    docx_res = TestClient(app, cookies={"resii_session": cookie_b}).get(
+        f"/api/v3/templates/word/read/{rez_id}"
     )
     assert docx_res.status_code == 404
 
@@ -635,18 +610,16 @@ def test_templates_valid_owned_switch_succeeds():
     """Owner can switch templates on their own resume."""
     _, _, cookie, csrf = create_test_user_session("usr_tmpl_owner", "owner@resii.com")
 
-    c_res = client.post(
+    c_res = TestClient(app, cookies={"resii_session": cookie}).post(
         "/api/v3/resumes",
         json={"title": "Owner Resume"},
-        cookies={"resii_session": cookie},
         headers={"X-CSRF-Token": csrf}
     )
     rez_id = c_res.json()["id"]
 
-    sw_res = client.post(
+    sw_res = TestClient(app, cookies={"resii_session": cookie}).post(
         "/api/v3/templates/switch",
         json={"resume_id": rez_id, "template_id": "minimal_mono"},
-        cookies={"resii_session": cookie},
         headers={"X-CSRF-Token": csrf}
     )
     assert sw_res.status_code == 200
@@ -657,10 +630,9 @@ def test_templates_csrf_protection_on_switch():
     """Template switch requires valid CSRF header when authenticated."""
     _, _, cookie, _ = create_test_user_session("usr_tmpl_csrf", "tmpl_csrf@resii.com")
 
-    sw_res = client.post(
+    sw_res = TestClient(app, cookies={"resii_session": cookie}).post(
         "/api/v3/templates/switch",
-        json={"resume_id": "any_id", "template_id": "minimal_mono"},
-        cookies={"resii_session": cookie}
+        json={"resume_id": "any_id", "template_id": "minimal_mono"}
     )
     assert sw_res.status_code == 403
     assert "CSRF token missing or invalid" in sw_res.json()["detail"]
@@ -681,16 +653,15 @@ def test_billing_and_season_authentication_and_isolation():
     _, _, cookie_a, csrf_a = create_test_user_session("usr_iso_a", "iso_a@resii.com")
     _, _, cookie_b, _ = create_test_user_session("usr_iso_b", "iso_b@resii.com")
 
-    chk_res = client.post(
+    chk_res = TestClient(app, cookies={"resii_session": cookie_a}).post(
         "/api/billing/checkout",
         json={"tier": "unlimited"},
-        cookies={"resii_session": cookie_a},
         headers={"X-CSRF-Token": csrf_a}
     )
     assert chk_res.status_code == 200
 
     # User B entitlements remain 'free'
-    ent_b = client.get("/api/billing/entitlements", cookies={"resii_session": cookie_b})
+    ent_b = TestClient(app, cookies={"resii_session": cookie_b}).get("/api/billing/entitlements")
     assert ent_b.status_code == 200
     assert ent_b.json()["tier"] == "free"
 

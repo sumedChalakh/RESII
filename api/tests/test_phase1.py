@@ -22,7 +22,7 @@ def test_demo_login_flow():
 
     # Now verify GET /api/auth/get-session with this session cookie returns the user
     session_cookie = response.cookies["resii_session"]
-    session_resp = client.get("/api/auth/get-session", cookies={"resii_session": session_cookie})
+    session_resp = TestClient(app, cookies={"resii_session": session_cookie}).get("/api/auth/get-session")
     assert session_resp.status_code == 200
     session_user = session_resp.json()
     assert session_user["email"] == "demo@resii.com"
@@ -69,10 +69,10 @@ def test_logout_clears_session():
     login_res = client.post("/api/auth/demo-login")
     cookie = login_res.cookies["resii_session"]
 
-    logout_res = client.post("/api/auth/logout", cookies={"resii_session": cookie})
+    logout_res = TestClient(app, cookies={"resii_session": cookie}).post("/api/auth/logout")
     assert logout_res.status_code == 200
 
     # Now session should be null
-    verify_res = client.get("/api/auth/get-session", cookies={"resii_session": cookie})
+    verify_res = TestClient(app, cookies={"resii_session": cookie}).get("/api/auth/get-session")
     assert verify_res.status_code == 200
     assert verify_res.json() is None

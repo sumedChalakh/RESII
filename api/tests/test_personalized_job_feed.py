@@ -52,7 +52,7 @@ def test_a_existing_resume_resolution():
     cookie = login_res.cookies.get("resii_session")
 
     # 1. Fetch user resumes
-    resumes_resp = client.get("/api/v3/resumes", cookies={"resii_session": cookie})
+    resumes_resp = TestClient(app, cookies={"resii_session": cookie}).get("/api/v3/resumes")
     assert resumes_resp.status_code == 200
     resumes = resumes_resp.json()
     assert len(resumes) >= 1
@@ -62,7 +62,7 @@ def test_a_existing_resume_resolution():
     assert primary_resume["ats_score"] > 0
 
     # 2. Fetch full resume document
-    doc_resp = client.get(f"/api/v3/resumes/{primary_resume['id']}/document", cookies={"resii_session": cookie})
+    doc_resp = TestClient(app, cookies={"resii_session": cookie}).get(f"/api/v3/resumes/{primary_resume['id']}/document")
     assert doc_resp.status_code == 200
     doc_data = doc_resp.json()
     assert "document" in doc_data
@@ -71,7 +71,7 @@ def test_a_existing_resume_resolution():
     assert "sections" in doc_tree
 
     # 3. Call Jobs feed and verify active_resume is populated
-    feed_resp = client.get("/api/jobs/feed", cookies={"resii_session": cookie})
+    feed_resp = TestClient(app, cookies={"resii_session": cookie}).get("/api/jobs/feed")
     assert feed_resp.status_code == 200
     feed_data = feed_resp.json()
     assert feed_data["active_resume"] is not None
@@ -87,7 +87,7 @@ def test_b_personalized_job_feed_matching():
     login_res = client.post("/api/auth/demo-login")
     cookie = login_res.cookies.get("resii_session")
 
-    feed_resp = client.get("/api/jobs/feed?sort_by=best_match&page_size=15", cookies={"resii_session": cookie})
+    feed_resp = TestClient(app, cookies={"resii_session": cookie}).get("/api/jobs/feed?sort_by=best_match&page_size=15")
     assert feed_resp.status_code == 200
     data = feed_resp.json()
     assert data["total"] > 0
@@ -126,7 +126,7 @@ def test_c_resume_switching_updates_feed():
     csrf_token = generate_csrf_token(session_id, settings.SECRET_KEY)
 
     # 1. Fetch user resumes
-    resumes_resp = client.get("/api/v3/resumes", cookies={"resii_session": cookie})
+    resumes_resp = TestClient(app, cookies={"resii_session": cookie}).get("/api/v3/resumes")
     resumes = resumes_resp.json()
 
     # Ensure we have at least 2 resumes for testing switching
@@ -176,19 +176,18 @@ def test_c_resume_switching_updates_feed():
         second_resume_id = resumes[1]["id"]
 
     # 2. Get recommendations with default primary resume
-    r1 = client.get("/api/jobs/feed?sort_by=best_match", cookies={"resii_session": cookie})
+    r1 = TestClient(app, cookies={"resii_session": cookie}).get("/api/jobs/feed?sort_by=best_match")
     data1 = r1.json()
     active1_id = data1["active_resume"]["id"]
 
     # 3. Request feed explicitly with second resume
-    r2 = client.get(f"/api/jobs/feed?resume_id={second_resume_id}&sort_by=best_match", cookies={"resii_session": cookie})
+    r2 = TestClient(app, cookies={"resii_session": cookie}).get(f"/api/jobs/feed?resume_id={second_resume_id}&sort_by=best_match")
     data2 = r2.json()
     assert data2["active_resume"]["id"] == second_resume_id
 
     # 4. Verify that set-primary endpoint atomically switches active primary resume
-    set_prim_res = client.post(
+    set_prim_res = TestClient(app, cookies={"resii_session": cookie}).post(
         f"/api/v3/resumes/{second_resume_id}/set-primary",
-        cookies={"resii_session": cookie},
         headers={"X-CSRF-Token": csrf_token}
     )
     assert set_prim_res.status_code == 200
@@ -197,14 +196,13 @@ def test_c_resume_switching_updates_feed():
     assert prim_data["id"] == second_resume_id
 
     # 5. Default feed without resume_id now uses the newly marked primary resume
-    r3 = client.get("/api/jobs/feed?sort_by=best_match", cookies={"resii_session": cookie})
+    r3 = TestClient(app, cookies={"resii_session": cookie}).get("/api/jobs/feed?sort_by=best_match")
     data3 = r3.json()
     assert data3["active_resume"]["id"] == second_resume_id
 
     # Revert primary back to original
-    client.post(
+    TestClient(app, cookies={"resii_session": cookie}).post(
         f"/api/v3/resumes/{active1_id}/set-primary",
-        cookies={"resii_session": cookie},
         headers={"X-CSRF-Token": csrf_token}
     )
 
@@ -305,21 +303,20 @@ def test_e_job_actions_and_tracking():
     csrf_token = generate_csrf_token(session_id, settings.SECRET_KEY)
 
     # 1. Fetch job feed to get a real job ID
-    feed = client.get("/api/jobs/feed?page_size=3", cookies={"resii_session": cookie}).json()
+    feed = TestClient(app, cookies={"resii_session": cookie}).get("/api/jobs/feed?page_size=3").json()
     assert len(feed["jobs"]) > 0
     test_job = feed["jobs"][0]
 
     # 2. Get Job Detail endpoint
-    detail_res = client.get(f"/api/jobs/detail/{test_job['id']}", cookies={"resii_session": cookie})
+    detail_res = TestClient(app, cookies={"resii_session": cookie}).get(f"/api/jobs/detail/{test_job['id']}")
     assert detail_res.status_code == 200
     detail_data = detail_res.json()
     assert detail_data["job"]["id"] == test_job["id"]
     assert "description" in detail_data["job"]
 
     # 3. Track application
-    track_res = client.post(
+    track_res = TestClient(app, cookies={"resii_session": cookie}).post(
         "/api/jobs/applications",
-        cookies={"resii_session": cookie},
         headers={"X-CSRF-Token": csrf_token},
         json={
             "job_id": test_job["id"],
@@ -358,7 +355,7 @@ def test_f_zero_fabrication_and_filters():
     login_res = client.post("/api/auth/demo-login")
     cookie = login_res.cookies.get("resii_session")
 
-    remote_resp = client.get("/api/jobs/feed?remote_only=true", cookies={"resii_session": cookie})
+    remote_resp = TestClient(app, cookies={"resii_session": cookie}).get("/api/jobs/feed?remote_only=true")
     assert remote_resp.status_code == 200
     for j in remote_resp.json()["jobs"]:
         assert j["is_remote"] is True

@@ -120,7 +120,7 @@ def test_scenario_06_authenticated_session_verification():
     assert reg_res.status_code == 201
     cookie = reg_res.cookies["resii_session"]
 
-    session_res = client.get("/api/auth/get-session", cookies={"resii_session": cookie})
+    session_res = TestClient(app, cookies={"resii_session": cookie}).get("/api/auth/get-session")
     assert session_res.status_code == 200
     user_data = session_res.json()
     assert user_data["email"] == email
@@ -142,10 +142,9 @@ def test_scenario_07_resume_upload():
         b"- Scaled distributed microservices with 99.99% availability.\n"
     )
 
-    upload_res = client.post(
+    upload_res = TestClient(app, cookies={"resii_session": cookie}).post(
         "/api/v3/resumes/upload",
         files={"file": ("resume.txt", resume_text, "text/plain")},
-        cookies={"resii_session": cookie},
         headers={"X-CSRF-Token": csrf}
     )
     assert upload_res.status_code == 200, upload_res.text
@@ -163,21 +162,20 @@ def test_scenario_08_resume_listing():
     csrf = reg_res.cookies["resii_csrf"]
 
     # Initially 0 resumes for fresh candidate
-    list1 = client.get("/api/v3/resumes", cookies={"resii_session": cookie})
+    list1 = TestClient(app, cookies={"resii_session": cookie}).get("/api/v3/resumes")
     assert list1.status_code == 200
     assert len(list1.json()) == 0
 
     # Upload 1 resume
-    upload_res = client.post(
+    upload_res = TestClient(app, cookies={"resii_session": cookie}).post(
         "/api/v3/resumes/upload",
         files={"file": ("test_doc.txt", b"Test Candidate\nExperience\n- Did something.", "text/plain")},
-        cookies={"resii_session": cookie},
         headers={"X-CSRF-Token": csrf}
     )
     assert upload_res.status_code == 200
 
     # List again -> 1 resume
-    list2 = client.get("/api/v3/resumes", cookies={"resii_session": cookie})
+    list2 = TestClient(app, cookies={"resii_session": cookie}).get("/api/v3/resumes")
     assert list2.status_code == 200
     items = list2.json()
     assert len(items) == 1
@@ -192,25 +190,23 @@ def test_scenario_09_resume_deletion():
     csrf = reg_res.cookies["resii_csrf"]
 
     # Upload resume
-    upload_res = client.post(
+    upload_res = TestClient(app, cookies={"resii_session": cookie}).post(
         "/api/v3/resumes/upload",
         files={"file": ("delete_me.txt", b"Temporary Candidate Resume\nExperience\n- Details", "text/plain")},
-        cookies={"resii_session": cookie},
         headers={"X-CSRF-Token": csrf}
     )
     resume_id = upload_res.json()["id"]
 
     # Delete resume
-    del_res = client.delete(
+    del_res = TestClient(app, cookies={"resii_session": cookie}).delete(
         f"/api/v3/resumes/{resume_id}",
-        cookies={"resii_session": cookie},
         headers={"X-CSRF-Token": csrf}
     )
     assert del_res.status_code == 200
     assert del_res.json()["status"] == "deleted"
 
     # Verify subsequent GET returns 404
-    get_res = client.get(f"/api/v3/resumes/{resume_id}", cookies={"resii_session": cookie})
+    get_res = TestClient(app, cookies={"resii_session": cookie}).get(f"/api/v3/resumes/{resume_id}")
     assert get_res.status_code == 404
 
 
@@ -266,10 +262,9 @@ def test_scenario_12_database_persistence():
     cookie = reg_res.cookies["resii_session"]
     csrf = reg_res.cookies["resii_csrf"]
 
-    up_res = client.post(
+    up_res = TestClient(app, cookies={"resii_session": cookie}).post(
         "/api/v3/resumes/upload",
         files={"file": ("persisted.txt", b"Persisted Resume Text\nContent", "text/plain")},
-        cookies={"resii_session": cookie},
         headers={"X-CSRF-Token": csrf}
     )
     res_id = up_res.json()["id"]
@@ -292,7 +287,7 @@ def test_scenario_13_csrf_protection_remains_enforced():
     cookie = reg_res.cookies["resii_session"]
 
     # Attempt delete without CSRF header
-    del_res = client.delete("/api/v3/resumes/any_id", cookies={"resii_session": cookie})
+    del_res = TestClient(app, cookies={"resii_session": cookie}).delete("/api/v3/resumes/any_id")
     assert del_res.status_code == 403
     assert "CSRF token missing or invalid" in del_res.json()["detail"]
 
@@ -306,7 +301,7 @@ def test_scenario_14_existing_demo_and_auth_no_regression():
     assert data["user"]["name"] == "Alex Rivera"
 
     demo_cookie = demo_res.cookies["resii_session"]
-    sess_res = client.get("/api/auth/get-session", cookies={"resii_session": demo_cookie})
+    sess_res = TestClient(app, cookies={"resii_session": demo_cookie}).get("/api/auth/get-session")
     assert sess_res.status_code == 200
     assert sess_res.json()["email"] == "demo@resii.com"
 

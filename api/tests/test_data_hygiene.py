@@ -361,9 +361,8 @@ def test_delete_resume_removes_managed_files_and_disk_file(temp_test_env):
         csrf = generate_csrf_token(session_id, settings.SECRET_KEY)
 
         client = TestClient(app)
-        r = client.delete(
+        r = TestClient(app, cookies={settings.COOKIE_NAME: signed_cookie}).delete(
             f"/api/v3/resumes/{resume_id}",
-            cookies={settings.COOKIE_NAME: signed_cookie},
             headers={"x-csrf-token": csrf}
         )
         assert r.status_code == 200

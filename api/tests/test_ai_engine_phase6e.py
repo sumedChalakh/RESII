@@ -415,7 +415,7 @@ def test_tailoring_suggestion_generation_api():
         }
     }
 
-    res = client.post(
+    res = TestClient(app, cookies={settings.COOKIE_NAME: cookie}).post(
         "/api/v3/tailor/plan",
         json={
             "job_description": "Looking for Senior Python FastAPI Developer",
@@ -423,7 +423,6 @@ def test_tailoring_suggestion_generation_api():
             "company_name": "Acme Corp",
             "resume_id": resume_id
         },
-        cookies={settings.COOKIE_NAME: cookie},
         headers={"x-csrf-token": csrf}
     )
     assert res.status_code == 200
@@ -457,7 +456,7 @@ def test_suggestion_acceptance():
         db.add(m)
         db.commit()
 
-    res = client.post(
+    res = TestClient(app, cookies={settings.COOKIE_NAME: cookie}).post(
         "/api/v3/tailor/events",
         json={
             "review_id": review_id,
@@ -467,7 +466,6 @@ def test_suggestion_acceptance():
             "new_text": "Engineered robust APIs.",
             "reason": "Clearer active voice"
         },
-        cookies={settings.COOKIE_NAME: cookie},
         headers={"x-csrf-token": csrf}
     )
     assert res.status_code == 200
@@ -496,7 +494,7 @@ def test_suggestion_rejection():
         db.add(m)
         db.commit()
 
-    res = client.post(
+    res = TestClient(app, cookies={settings.COOKIE_NAME: cookie}).post(
         "/api/v3/tailor/events",
         json={
             "review_id": review_id,
@@ -505,7 +503,6 @@ def test_suggestion_rejection():
             "original_text": "Original text.",
             "reason": "Prefer original wording"
         },
-        cookies={settings.COOKIE_NAME: cookie},
         headers={"x-csrf-token": csrf}
     )
     assert res.status_code == 200
@@ -536,10 +533,9 @@ def test_original_resume_preservation():
     }
 
     # Generate tailoring plan
-    client.post(
+    TestClient(app, cookies={settings.COOKIE_NAME: cookie}).post(
         "/api/v3/tailor/plan",
         json={"job_description": "Senior Developer role", "resume_id": resume_id},
-        cookies={settings.COOKIE_NAME: cookie},
         headers={"x-csrf-token": csrf}
     )
 
@@ -587,14 +583,13 @@ def test_resume_version_increment_on_apply():
         db.add(m)
         db.commit()
 
-    res = client.post(
+    res = TestClient(app, cookies={settings.COOKIE_NAME: cookie}).post(
         "/api/v3/tailor/apply",
         json={
             "review_id": review_id,
             "title": "Tailored Stripe Resume",
             "accepted_changes": [{"line_id": "item_0_b0", "new_text": "Engineered scalable system design."}]
         },
-        cookies={settings.COOKIE_NAME: cookie},
         headers={"x-csrf-token": csrf}
     )
     assert res.status_code == 200
@@ -620,10 +615,9 @@ def test_stale_update_conflict_occ():
     }
 
     # Stale version update (sending version 3 instead of 4)
-    res = client.put(
+    res = TestClient(app, cookies={settings.COOKIE_NAME: cookie}).put(
         f"/api/v3/resumes/{resume_id}/document",
         json={"version": 3, "document": {"header": {"name": "Stale"}}},
-        cookies={settings.COOKIE_NAME: cookie},
         headers={"x-csrf-token": csrf}
     )
     assert res.status_code == 409
@@ -652,10 +646,9 @@ def test_candidate_fact_confirmation():
     }
 
     # Verify claim against candidate evidence
-    res = client.post(
+    res = TestClient(app, cookies={settings.COOKIE_NAME: cookie}).post(
         "/api/v3/tailor/verify-claim",
         json={"claim": "Python and PostgreSQL experience", "resume_id": resume_id},
-        cookies={settings.COOKIE_NAME: cookie},
         headers={"x-csrf-token": csrf}
     )
     assert res.status_code == 200
@@ -685,7 +678,7 @@ def test_cover_letter_factual_consistency():
         }
     }
 
-    res = client.post(
+    res = TestClient(app, cookies={settings.COOKIE_NAME: cookie}).post(
         "/api/v3/tailor/cover-letter",
         json={
             "resume_id": resume_id,
@@ -695,7 +688,6 @@ def test_cover_letter_factual_consistency():
             "tone": "professional",
             "length": "standard"
         },
-        cookies={settings.COOKIE_NAME: cookie},
         headers={"x-csrf-token": csrf}
     )
     assert res.status_code == 200
@@ -729,7 +721,7 @@ def test_provider_credential_protection():
     user, sess_id, cookie, csrf = create_test_user_session(f"usr_cred_{uuid.uuid4().hex[:6]}", f"cred_{uuid.uuid4().hex[:6]}@example.com")
 
     # Update provider setting with secret key
-    client.put(
+    TestClient(app, cookies={settings.COOKIE_NAME: cookie}).put(
         "/api/v3/tailor/providers/config",
         json={
             "provider": "openai_compatible",
@@ -739,14 +731,12 @@ def test_provider_credential_protection():
             "temperature": 0.2,
             "timeout_seconds": 30.0
         },
-        cookies={settings.COOKIE_NAME: cookie},
         headers={"x-csrf-token": csrf}
     )
 
     # Read back config: API key must NOT be returned in plaintext!
-    res = client.get(
-        "/api/v3/tailor/providers/config",
-        cookies={settings.COOKIE_NAME: cookie}
+    res = TestClient(app, cookies={settings.COOKIE_NAME: cookie}).get(
+        "/api/v3/tailor/providers/config"
     )
     assert res.status_code == 200
     cfg = res.json()
@@ -765,9 +755,8 @@ def test_phase6ad_regression_check():
 
     # Verify provider health endpoint works
     user, sess_id, cookie, csrf = create_test_user_session(f"usr_reg_{uuid.uuid4().hex[:6]}", f"reg_{uuid.uuid4().hex[:6]}@example.com")
-    prov_res = client.get(
-        "/api/v3/tailor/providers/health",
-        cookies={settings.COOKIE_NAME: cookie}
+    prov_res = TestClient(app, cookies={settings.COOKIE_NAME: cookie}).get(
+        "/api/v3/tailor/providers/health"
     )
     assert prov_res.status_code == 200
     assert "providers" in prov_res.json()
