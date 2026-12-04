@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, Depends, Query, status
 from pydantic import BaseModel
 from api.auth import get_current_user_optional, get_current_user_required
 from api.config import settings
+from api.constants import ALLOWED_SCHEMES, ROOT_LINK_SOURCE_SLUGS, SOURCE_DISPLAY_NAMES
 from api.schemas import UserSession
 from api.db import SessionLocal
 from api.models import (
@@ -81,6 +82,33 @@ def _verify_admin_access(user: UserSession):
             detail="Admin privilege required to manage job providers and triggers."
         )
 
+def _build_source_attribution(job: JobListingModel) -> Dict[str, Optional[str]]:
+    """Builds canonical display label and back-link attribution URL for a job listing."""
+    from urllib.parse import urlparse
+
+    raw_source = (job.source_name or "").strip().lower()
+    display_name = SOURCE_DISPLAY_NAMES.get(
+        raw_source,
+        raw_source.replace("_", " ").title() if raw_source else "Direct ATS",
+    )
+    raw_url = (job.source_job_url or job.application_url or "").strip()
+    safe_source_url: Optional[str] = None
+    attribution_url: Optional[str] = None
+    if raw_url:
+        parsed = urlparse(raw_url)
+        if parsed.scheme in ALLOWED_SCHEMES and parsed.netloc:
+            safe_source_url = raw_url
+            if raw_source in ROOT_LINK_SOURCE_SLUGS:
+                attribution_url = f"{parsed.scheme}://{parsed.netloc}"
+            else:
+                attribution_url = safe_source_url
+    return {
+        "source_display_name": display_name,
+        "source_job_url": safe_source_url,
+        "source_attribution_url": attribution_url,
+    }
+
+
 def _format_job_model(
     job: JobListingModel,
     resume_doc: Optional[dict] = None,
@@ -119,6 +147,8 @@ def _format_job_model(
     if domain and settings.urls.LOGO_PROVIDER_URL_TEMPLATE:
         logo_url = settings.urls.LOGO_PROVIDER_URL_TEMPLATE.format(domain=domain)
 
+    source_attr = _build_source_attribution(job)
+
     return {
         "id": job.id,
         "external_job_id": job.external_job_id,
@@ -148,6 +178,9 @@ def _format_job_model(
         "apply_url": job.application_url,
         "application_url": job.application_url,
         "source_name": job.source_name,
+        "source_display_name": source_attr["source_display_name"],
+        "source_job_url": source_attr["source_job_url"],
+        "source_attribution_url": source_attr["source_attribution_url"],
         "verification_status": job.verification_status,
         "last_verified_at": job.last_verified_at
     }

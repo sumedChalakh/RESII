@@ -81,3 +81,21 @@ BLOCKED_IP_NETWORKS = (
     ipaddress.ip_network("fe80::/10"),          # Link-local
     ipaddress.ip_network("ff00::/8"),           # Multicast
 )
+
+# =============================================================================
+# Job Source Display & Attribution Protocol Invariants
+# =============================================================================
+SOURCE_DISPLAY_NAMES = {
+    "adzuna": "Adzuna",
+    "remotive": "Remotive",
+    "jobicy": "Jobicy",
+    "arbeitnow": "Arbeitnow",
+    "greenhouse": "Greenhouse",
+    "lever": "Lever",
+    "ashby": "Ashby",
+    "smartrecruiters": "SmartRecruiters",
+    "workable": "Workable",
+}
+
+# Sources whose ToS require linking back to the source root domain rather than only deep links
+ROOT_LINK_SOURCE_SLUGS = frozenset({"adzuna", "arbeitnow"})

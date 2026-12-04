@@ -81,6 +81,9 @@ interface JobItem {
   description: string;
   apply_url: string;
   source_name?: string;
+  source_display_name?: string;
+  source_job_url?: string;
+  source_attribution_url?: string;
   verification_status?: string;
   last_verified_at?: string;
 }
@@ -920,17 +923,40 @@ export const JobsFeedPage: React.FC = () => {
                     </span>
 
                     {/* Source Attribution Tag */}
-                    <span style={{
-                      padding: '2px 8px',
-                      borderRadius: 'var(--radius-full)',
-                      background: 'var(--color-surface-elevated)',
-                      fontSize: 11,
-                      fontWeight: 600,
-                      color: 'var(--color-muted)',
-                      textTransform: 'capitalize'
-                    }}>
-                      Source: {job.source_name || 'Direct ATS'}
-                    </span>
+                    {(job.source_attribution_url || job.apply_url) ? (
+                      <a
+                        href={job.source_attribution_url || job.apply_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          padding: '2px 8px',
+                          borderRadius: 'var(--radius-full)',
+                          background: 'var(--color-surface-elevated)',
+                          fontSize: 11,
+                          fontWeight: 600,
+                          color: 'var(--color-muted)',
+                          textDecoration: 'underline',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4
+                        }}
+                      >
+                        Source: {job.source_display_name || job.source_name || 'Direct ATS'}
+                        <ExternalLink size={10} />
+                      </a>
+                    ) : (
+                      <span style={{
+                        padding: '2px 8px',
+                        borderRadius: 'var(--radius-full)',
+                        background: 'var(--color-surface-elevated)',
+                        fontSize: 11,
+                        fontWeight: 600,
+                        color: 'var(--color-muted)',
+                        textTransform: 'capitalize'
+                      }}>
+                        Source: {job.source_display_name || job.source_name || 'Direct ATS'}
+                      </span>
+                    )}
                   </div>
 
                   <div style={{ fontSize: 13, color: 'var(--color-muted)', display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -1250,7 +1276,19 @@ export const JobsFeedPage: React.FC = () => {
                   <span>•</span>
                   <span>Mode: {selectedJob.workplace_type}</span>
                   <span>•</span>
-                  <span>Source: {selectedJob.source_name}</span>
+                  {(selectedJob.source_attribution_url || selectedJob.apply_url) ? (
+                    <a
+                      href={selectedJob.source_attribution_url || selectedJob.apply_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: 'var(--color-primary)', textDecoration: 'underline', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                    >
+                      Source: {selectedJob.source_display_name || selectedJob.source_name || 'Direct ATS'}
+                      <ExternalLink size={12} />
+                    </a>
+                  ) : (
+                    <span>Source: {selectedJob.source_display_name || selectedJob.source_name || 'Direct ATS'}</span>
+                  )}
                 </div>
               </div>
 

@@ -246,4 +246,66 @@ def test_stripe_webhook_idempotency_raw_body_and_events():
             db.commit()
 
 
+def test_job_source_attribution_fields_and_url_safety():
+    """Item C: /api/jobs endpoints expose source_display_name and safe source_attribution_url back-links."""
+    import uuid
+    from api.db import SessionLocal
+    from api.models import JobListingModel
+    from api.timeutil import utc_now_iso
+
+    now_iso = utc_now_iso()
+    ids = []
+    try:
+        with SessionLocal() as db:
+            fixtures = [
+                ("adzuna", "https://www.adzuna.in/jobs/details/12345", "Adzuna", "https://www.adzuna.in"),
+                ("arbeitnow", "https://www.arbeitnow.com/jobs/python-dev", "Arbeitnow", "https://www.arbeitnow.com"),
+                ("remotive", "https://remotive.com/remote-jobs/software-dev/999", "Remotive", "https://remotive.com/remote-jobs/software-dev/999"),
+                ("smartrecruiters", "https://jobs.smartrecruiters.com/Acme/123", "SmartRecruiters", "https://jobs.smartrecruiters.com/Acme/123"),
+                ("jobicy", "javascript:alert(1)", "Jobicy", None),
+            ]
+            created = []
+            for idx, (src, src_url, expected_label, expected_attr) in enumerate(fixtures):
+                jid = f"job_attr_{uuid.uuid4().hex[:10]}_{idx}"
+                ids.append(jid)
+                db.add(JobListingModel(
+                    id=jid,
+                    external_job_id=jid,
+                    company_name="AttrCo",
+                    source_name=src,
+                    source_job_url=src_url,
+                    job_title=f"Engineer {idx}",
+                    description="Python FastAPI SQL",
+                    location="Remote",
+                    country="Global",
+                    workplace_type="remote",
+                    employment_type="full_time",
+                    experience_level="mid",
+                    posted_at=now_iso,
+                    application_url=src_url,
+                    is_active=True,
+                    verification_status="verified",
+                    first_seen_at=now_iso,
+                    last_seen_at=now_iso,
+                    last_verified_at=now_iso,
+                    created_at=now_iso,
+                    updated_at=now_iso,
+                ))
+                created.append((jid, expected_label, expected_attr))
+            db.commit()
+
+        with TestClient(app) as client:
+            for jid, expected_label, expected_attr in created:
+                r = client.get(f"/api/jobs/detail/{jid}")
+                assert r.status_code == 200
+                job_data = r.json()["job"]
+                assert job_data["source_display_name"] == expected_label
+                assert job_data["source_attribution_url"] == expected_attr
+    finally:
+        with SessionLocal() as db:
+            if ids:
+                db.query(JobListingModel).filter(JobListingModel.id.in_(ids)).delete(synchronize_session=False)
+                db.commit()
+
+
 
