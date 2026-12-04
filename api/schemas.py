@@ -9,6 +9,9 @@ class UserSession(BaseModel):
     avatar_url: Optional[str] = None
     created_at: str
     entitlements: List[str] = ["free", "ats_check", "resume_edit", "job_search"]
+    email_verified_at: Optional[str] = None
+    ai_consent_at: Optional[str] = None
+    ai_consent_version: Optional[str] = None
 
 class LoginRequest(BaseModel):
     email: EmailStr

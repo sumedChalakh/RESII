@@ -81,6 +81,9 @@ async def csrf_protect_middleware(request: Request, call_next):
                 "/api/auth/demo-login",
                 "/api/auth/logout",
                 "/api/auth/csrf-token",
+                "/api/auth/password-reset/request",
+                "/api/auth/password-reset/confirm",
+                "/api/auth/email-verification/confirm",
                 "/api/v3/extension/pair"
             ]
             is_exempt = any(path == ep or path.startswith("/public/") or path.startswith("/api/v3/extension/") for ep in exempt_paths)
@@ -153,6 +156,11 @@ def get_public_config():
         "api_url": settings.urls.API_URL,
         "frontend_url": settings.urls.FRONTEND_URL,
         "marketing_url": settings.urls.MARKETING_URL,
+        "privacy": {
+            "ai_consent_version": settings.privacy.AI_CONSENT_VERSION,
+            "delete_confirmation_phrase": settings.privacy.ACCOUNT_DELETE_CONFIRMATION_PHRASE,
+            "require_email_verification": settings.security.REQUIRE_EMAIL_VERIFICATION,
+        },
         "billing": {
             "stripe_configured": bool(settings.billing.STRIPE_SECRET_KEY),
             "plans": [

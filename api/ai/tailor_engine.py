@@ -9,6 +9,7 @@ from api.ai.schemas import (
 )
 from api.ai.providers.base import BaseLLMProvider, ProviderError
 from api.ai.providers.factory import get_provider
+from api.ai.privacy import minimize_ledger_for_llm
 
 VERB_ENHANCEMENTS = [
     (r"^(?:worked on|responsible for|helped with|assisted with|handled)\s+", "Engineered "),
@@ -175,12 +176,13 @@ def generate_tailoring_plan(
     Guarantees that suggestions never fabricate metrics or ungrounded skills.
     """
     review_id = f"rev_{uuid.uuid4().hex[:10]}"
-    
+    minimized_ledger = minimize_ledger_for_llm(ledger, "tailor_plan")
+
     # We use our deterministic evidence-grounded generator as baseline or direct implementation
-    suggestions = generate_evidence_tailoring_heuristics(resume_id, resume_doc, ledger, analysis)
+    suggestions = generate_evidence_tailoring_heuristics(resume_id, resume_doc, minimized_ledger, analysis)
 
     job_keywords = analysis.important_keywords or analysis.required_skills
-    candidate_skills_lower = {s.lower() for s in ledger.skills}
+    candidate_skills_lower = {s.lower() for s in minimized_ledger.skills}
     matched = [k for k in job_keywords if k.lower() in candidate_skills_lower]
     missing = [k for k in job_keywords if k.lower() not in candidate_skills_lower]
 

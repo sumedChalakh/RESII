@@ -8,6 +8,8 @@ from api.ai.schemas import (
 )
 from api.ai.providers.base import BaseLLMProvider, ProviderError
 from api.ai.providers.factory import get_provider
+from api.ai.privacy import minimize_ledger_for_llm
+from api.constants import PROMPT_CLAIM_PREVIEW_LIMIT
 
 SYSTEM_PROMPT = """You are an expert executive career strategist and cover letter writer.
 Generate a compelling, authentic, role-specific cover letter using ONLY the candidate's verified evidence ledger.
@@ -134,8 +136,9 @@ def generate_cover_letter(
     Ommits unsupported claims rather than hallucinating them.
     """
     p = provider or get_provider()
+    minimized_ledger = minimize_ledger_for_llm(ledger, "cover_letter")
 
-    evidence_text = f"Candidate Name: {ledger.candidate_name}\nSkills: {', '.join(ledger.skills)}\nClaims:\n" + "\n".join(f"- {c.text}" for c in ledger.claims[:10])
+    evidence_text = f"Candidate Name: {minimized_ledger.candidate_name}\nSkills: {', '.join(minimized_ledger.skills)}\nClaims:\n" + "\n".join(f"- {c.text}" for c in minimized_ledger.claims[:PROMPT_CLAIM_PREVIEW_LIMIT])
 
     prompt = f"""<<<CANDIDATE_EVIDENCE>>>
 {evidence_text}

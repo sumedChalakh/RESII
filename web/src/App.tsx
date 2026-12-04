@@ -10,6 +10,9 @@ const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const PublicCheckPage = lazy(() => import('./pages/PublicCheckPage'));
 const KeepCheckPage = lazy(() => import('./pages/KeepCheckPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
+const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage'));
 const EditTreePage = lazy(() => import('./pages/EditTreePage'));
 const TailorPage = lazy(() => import('./pages/TailorPage'));
 const TemplateGalleryPage = lazy(() => import('./pages/TemplateGalleryPage'));
@@ -23,7 +26,7 @@ const GoogleDocsPage = lazy(() => import('./pages/GoogleDocsPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 // Public routes allowed without an authenticated session
-const PUBLIC_PREFIXES = ['/login', '/check', '/public'];
+const PUBLIC_PREFIXES = ['/login', '/check', '/public', '/forgot-password', '/reset-password', '/verify-email'];
 
 export const App: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -62,6 +65,9 @@ export const App: React.FC = () => {
       <Routes>
         {/* Public Routes */}
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route path="/check/:checkId" element={<PublicCheckPage />} />
         <Route path="/check/:checkId/keep" element={<KeepCheckPage />} />
         

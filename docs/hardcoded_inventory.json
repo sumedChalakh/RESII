@@ -111,7 +111,7 @@
   },
   {
     "file": ".env.example",
-    "line": 80,
+    "line": 81,
     "category": "EMAIL_OR_CREDENTIAL",
     "value": "usr_demo_101",
     "context": "DEMO_USER_ID=usr_demo_101",
@@ -121,7 +121,7 @@
   },
   {
     "file": ".env.example",
-    "line": 81,
+    "line": 82,
     "category": "EMAIL_OR_CREDENTIAL",
     "value": "demo@resii.com",
     "context": "DEMO_USER_EMAIL=demo@resii.com",
@@ -131,7 +131,7 @@
   },
   {
     "file": ".env.example",
-    "line": 136,
+    "line": 143,
     "category": "AI_MODEL",
     "value": "openrouter/free",
     "context": "OPENROUTER_MODEL=openrouter/free",
@@ -141,7 +141,7 @@
   },
   {
     "file": ".env.example",
-    "line": 137,
+    "line": 144,
     "category": "URL_OR_HOST",
     "value": "https://openrouter.ai/api/v1",
     "context": "OPENROUTER_BASE_URL=https://openrouter.ai/api/v1",
@@ -151,7 +151,7 @@
   },
   {
     "file": ".env.example",
-    "line": 142,
+    "line": 149,
     "category": "AI_MODEL",
     "value": "llama/Llama-3.2-3B-Instruct",
     "context": "HUGGINGFACE_MODEL=meta-llama/Llama-3.2-3B-Instruct",
@@ -161,7 +161,7 @@
   },
   {
     "file": ".env.example",
-    "line": 143,
+    "line": 150,
     "category": "URL_OR_HOST",
     "value": "https://api-inference.huggingface.co/models",
     "context": "HUGGINGFACE_BASE_URL=https://api-inference.huggingface.co/models",
@@ -171,7 +171,7 @@
   },
   {
     "file": ".env.example",
-    "line": 147,
+    "line": 154,
     "category": "AI_MODEL",
     "value": "gemini-2.5-flash",
     "context": "GEMINI_MODEL=gemini-2.5-flash",
@@ -181,7 +181,7 @@
   },
   {
     "file": ".env.example",
-    "line": 151,
+    "line": 158,
     "category": "URL_OR_HOST",
     "value": "https://api.openai.com/v1",
     "context": "OPENAI_BASE_URL=https://api.openai.com/v1",
@@ -191,7 +191,7 @@
   },
   {
     "file": ".env.example",
-    "line": 152,
+    "line": 159,
     "category": "AI_MODEL",
     "value": "gpt-4o-mini",
     "context": "OPENAI_MODEL=gpt-4o-mini",
@@ -201,7 +201,7 @@
   },
   {
     "file": ".env.example",
-    "line": 158,
+    "line": 165,
     "category": "URL_OR_HOST",
     "value": "http://127.0.0.1:8000/v1",
     "context": "FREEFLOW_API_URL=http://127.0.0.1:8000/v1",
@@ -211,7 +211,7 @@
   },
   {
     "file": ".env.example",
-    "line": 158,
+    "line": 165,
     "category": "PORT",
     "value": ":8000",
     "context": "FREEFLOW_API_URL=http://127.0.0.1:8000/v1",
@@ -221,7 +221,7 @@
   },
   {
     "file": ".env.example",
-    "line": 159,
+    "line": 166,
     "category": "URL_OR_HOST",
     "value": "http://127.0.0.1:11434",
     "context": "OLLAMA_API_URL=http://127.0.0.1:11434",
@@ -231,7 +231,7 @@
   },
   {
     "file": ".env.example",
-    "line": 159,
+    "line": 166,
     "category": "PORT",
     "value": ":11434",
     "context": "OLLAMA_API_URL=http://127.0.0.1:11434",
@@ -241,7 +241,7 @@
   },
   {
     "file": ".env.example",
-    "line": 160,
+    "line": 167,
     "category": "AI_MODEL",
     "value": "llama3.2",
     "context": "OLLAMA_MODEL=llama3.2",
@@ -251,7 +251,7 @@
   },
   {
     "file": ".env.example",
-    "line": 173,
+    "line": 180,
     "category": "URL_OR_HOST",
     "value": "http://localhost:8100/api/v3/auth/google/callback",
     "context": "GOOGLE_REDIRECT_URI=http://localhost:8100/api/v3/auth/google/callback",
@@ -261,7 +261,7 @@
   },
   {
     "file": ".env.example",
-    "line": 173,
+    "line": 180,
     "category": "PORT",
     "value": ":8100",
     "context": "GOOGLE_REDIRECT_URI=http://localhost:8100/api/v3/auth/google/callback",
@@ -361,7 +361,7 @@
   },
   {
     "file": "api/account.py",
-    "line": 242,
+    "line": 275,
     "category": "URL_OR_HOST",
     "value": "https://accounts.google.com/o/oauth2/v2/auth?client_id=",
     "context": "f\"https://accounts.google.com/o/oauth2/v2/auth?\"",
@@ -371,12 +371,22 @@
   },
   {
     "file": "api/account.py",
-    "line": 244,
+    "line": 277,
     "category": "URL_OR_HOST",
     "value": "&response_type=code&scope=https://www.googleapis.com/auth/drive.file&access_type=offline&prompt=consent",
     "context": "f\"redirect_uri={redirect_uri}&\"",
     "classification": "CONFIG",
     "value_display": "&response_type=code&scope=https://www.googleapis.com/auth/drive.file&access_type=offline&prompt=consent",
+    "area": "api"
+  },
+  {
+    "file": "api/account.py",
+    "line": 369,
+    "category": "NUMERIC_LIMIT",
+    "value": 1024,
+    "context": "max_bytes = max(1024, int(settings.privacy.DATA_EXPORT_MAX_BYTES))",
+    "classification": "CONSTANT",
+    "value_display": "1024",
     "area": "api"
   },
   {
@@ -581,7 +591,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 80,
+    "line": 86,
     "category": "NUMERIC_LIMIT",
     "value": 32,
     "context": "MIN_SECRET_LENGTH: int = Field(default=32, json_schema_extra={\"env_var\": None, \"description\": \"Minimum cryptographic secret character length enforced at startup.\"})",
@@ -591,7 +601,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 84,
+    "line": 90,
     "category": "NUMERIC_LIMIT",
     "value": 60,
     "context": "SESSION_MAX_AGE_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"SESSION_MAX_AGE_SECONDS\", str(60 * 60 * 24 * 7))))",
@@ -601,7 +611,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 84,
+    "line": 90,
     "category": "NUMERIC_LIMIT",
     "value": 60,
     "context": "SESSION_MAX_AGE_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"SESSION_MAX_AGE_SECONDS\", str(60 * 60 * 24 * 7))))",
@@ -611,7 +621,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 84,
+    "line": 90,
     "category": "NUMERIC_LIMIT",
     "value": 24,
     "context": "SESSION_MAX_AGE_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"SESSION_MAX_AGE_SECONDS\", str(60 * 60 * 24 * 7))))",
@@ -621,7 +631,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 84,
+    "line": 90,
     "category": "NUMERIC_LIMIT",
     "value": 7,
     "context": "SESSION_MAX_AGE_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"SESSION_MAX_AGE_SECONDS\", str(60 * 60 * 24 * 7))))",
@@ -631,7 +641,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 85,
+    "line": 91,
     "category": "NUMERIC_LIMIT",
     "value": 60,
     "context": "SESSION_IDLE_TIMEOUT_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"SESSION_IDLE_TIMEOUT_SECONDS\", str(60 * 60 * 24))))",
@@ -641,7 +651,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 85,
+    "line": 91,
     "category": "NUMERIC_LIMIT",
     "value": 60,
     "context": "SESSION_IDLE_TIMEOUT_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"SESSION_IDLE_TIMEOUT_SECONDS\", str(60 * 60 * 24))))",
@@ -651,7 +661,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 85,
+    "line": 91,
     "category": "NUMERIC_LIMIT",
     "value": 24,
     "context": "SESSION_IDLE_TIMEOUT_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"SESSION_IDLE_TIMEOUT_SECONDS\", str(60 * 60 * 24))))",
@@ -661,7 +671,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 86,
+    "line": 92,
     "category": "NUMERIC_LIMIT",
     "value": 60,
     "context": "SESSION_PURGE_RETENTION_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"SESSION_PURGE_RETENTION_SECONDS\", str(60 * 60 * 24 * 7))))",
@@ -671,7 +681,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 86,
+    "line": 92,
     "category": "NUMERIC_LIMIT",
     "value": 60,
     "context": "SESSION_PURGE_RETENTION_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"SESSION_PURGE_RETENTION_SECONDS\", str(60 * 60 * 24 * 7))))",
@@ -681,7 +691,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 86,
+    "line": 92,
     "category": "NUMERIC_LIMIT",
     "value": 24,
     "context": "SESSION_PURGE_RETENTION_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"SESSION_PURGE_RETENTION_SECONDS\", str(60 * 60 * 24 * 7))))",
@@ -691,7 +701,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 86,
+    "line": 92,
     "category": "NUMERIC_LIMIT",
     "value": 7,
     "context": "SESSION_PURGE_RETENTION_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"SESSION_PURGE_RETENTION_SECONDS\", str(60 * 60 * 24 * 7))))",
@@ -701,7 +711,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 88,
+    "line": 94,
     "category": "NUMERIC_LIMIT",
     "value": 60,
     "context": "PAIRING_CODE_PURGE_RETENTION_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"PAIRING_CODE_PURGE_RETENTION_SECONDS\", str(60 * 60 * 24))))",
@@ -711,7 +721,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 88,
+    "line": 94,
     "category": "NUMERIC_LIMIT",
     "value": 60,
     "context": "PAIRING_CODE_PURGE_RETENTION_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"PAIRING_CODE_PURGE_RETENTION_SECONDS\", str(60 * 60 * 24))))",
@@ -721,7 +731,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 88,
+    "line": 94,
     "category": "NUMERIC_LIMIT",
     "value": 24,
     "context": "PAIRING_CODE_PURGE_RETENTION_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"PAIRING_CODE_PURGE_RETENTION_SECONDS\", str(60 * 60 * 24))))",
@@ -731,7 +741,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 89,
+    "line": 95,
     "category": "NUMERIC_LIMIT",
     "value": 60,
     "context": "EXTENSION_TOKEN_TTL_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"EXTENSION_TOKEN_TTL_SECONDS\", str(60 * 60 * 24 * 30))))",
@@ -741,7 +751,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 89,
+    "line": 95,
     "category": "NUMERIC_LIMIT",
     "value": 60,
     "context": "EXTENSION_TOKEN_TTL_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"EXTENSION_TOKEN_TTL_SECONDS\", str(60 * 60 * 24 * 30))))",
@@ -751,7 +761,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 89,
+    "line": 95,
     "category": "NUMERIC_LIMIT",
     "value": 24,
     "context": "EXTENSION_TOKEN_TTL_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"EXTENSION_TOKEN_TTL_SECONDS\", str(60 * 60 * 24 * 30))))",
@@ -761,7 +771,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 89,
+    "line": 95,
     "category": "NUMERIC_LIMIT",
     "value": 30,
     "context": "EXTENSION_TOKEN_TTL_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"EXTENSION_TOKEN_TTL_SECONDS\", str(60 * 60 * 24 * 30))))",
@@ -771,7 +781,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 113,
+    "line": 125,
     "category": "NUMERIC_LIMIT",
     "value": 2,
     "context": "limit, window = int(match.group(1)), int(match.group(2))",
@@ -781,7 +791,117 @@
   },
   {
     "file": "api/config.py",
-    "line": 140,
+    "line": 174,
+    "category": "NUMERIC_LIMIT",
+    "value": 60,
+    "context": "TOKEN_PURGE_RETENTION_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"TOKEN_PURGE_RETENTION_SECONDS\", str(60 * 60 * 24 * 7))))",
+    "classification": "CONFIG_SSOT",
+    "value_display": "60",
+    "area": "api"
+  },
+  {
+    "file": "api/config.py",
+    "line": 174,
+    "category": "NUMERIC_LIMIT",
+    "value": 60,
+    "context": "TOKEN_PURGE_RETENTION_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"TOKEN_PURGE_RETENTION_SECONDS\", str(60 * 60 * 24 * 7))))",
+    "classification": "CONFIG_SSOT",
+    "value_display": "60",
+    "area": "api"
+  },
+  {
+    "file": "api/config.py",
+    "line": 174,
+    "category": "NUMERIC_LIMIT",
+    "value": 24,
+    "context": "TOKEN_PURGE_RETENTION_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"TOKEN_PURGE_RETENTION_SECONDS\", str(60 * 60 * 24 * 7))))",
+    "classification": "CONFIG_SSOT",
+    "value_display": "24",
+    "area": "api"
+  },
+  {
+    "file": "api/config.py",
+    "line": 174,
+    "category": "NUMERIC_LIMIT",
+    "value": 7,
+    "context": "TOKEN_PURGE_RETENTION_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"TOKEN_PURGE_RETENTION_SECONDS\", str(60 * 60 * 24 * 7))))",
+    "classification": "CONFIG_SSOT",
+    "value_display": "7",
+    "area": "api"
+  },
+  {
+    "file": "api/config.py",
+    "line": 177,
+    "category": "NUMERIC_LIMIT",
+    "value": 60,
+    "context": "AI_USAGE_LOG_RETENTION_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"AI_USAGE_LOG_RETENTION_SECONDS\", str(60 * 60 * 24 * 90))))",
+    "classification": "CONFIG_SSOT",
+    "value_display": "60",
+    "area": "api"
+  },
+  {
+    "file": "api/config.py",
+    "line": 177,
+    "category": "NUMERIC_LIMIT",
+    "value": 60,
+    "context": "AI_USAGE_LOG_RETENTION_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"AI_USAGE_LOG_RETENTION_SECONDS\", str(60 * 60 * 24 * 90))))",
+    "classification": "CONFIG_SSOT",
+    "value_display": "60",
+    "area": "api"
+  },
+  {
+    "file": "api/config.py",
+    "line": 177,
+    "category": "NUMERIC_LIMIT",
+    "value": 24,
+    "context": "AI_USAGE_LOG_RETENTION_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"AI_USAGE_LOG_RETENTION_SECONDS\", str(60 * 60 * 24 * 90))))",
+    "classification": "CONFIG_SSOT",
+    "value_display": "24",
+    "area": "api"
+  },
+  {
+    "file": "api/config.py",
+    "line": 177,
+    "category": "NUMERIC_LIMIT",
+    "value": 90,
+    "context": "AI_USAGE_LOG_RETENTION_SECONDS: int = Field(default_factory=lambda: int(os.getenv(\"AI_USAGE_LOG_RETENTION_SECONDS\", str(60 * 60 * 24 * 90))))",
+    "classification": "CONFIG_SSOT",
+    "value_display": "90",
+    "area": "api"
+  },
+  {
+    "file": "api/config.py",
+    "line": 179,
+    "category": "NUMERIC_LIMIT",
+    "value": 50,
+    "context": "DATA_EXPORT_MAX_BYTES: int = Field(default_factory=lambda: int(os.getenv(\"DATA_EXPORT_MAX_BYTES\", str(50 * 1024 * 1024))))",
+    "classification": "CONFIG_SSOT",
+    "value_display": "50",
+    "area": "api"
+  },
+  {
+    "file": "api/config.py",
+    "line": 179,
+    "category": "NUMERIC_LIMIT",
+    "value": 1024,
+    "context": "DATA_EXPORT_MAX_BYTES: int = Field(default_factory=lambda: int(os.getenv(\"DATA_EXPORT_MAX_BYTES\", str(50 * 1024 * 1024))))",
+    "classification": "CONFIG_SSOT",
+    "value_display": "1024",
+    "area": "api"
+  },
+  {
+    "file": "api/config.py",
+    "line": 179,
+    "category": "NUMERIC_LIMIT",
+    "value": 1024,
+    "context": "DATA_EXPORT_MAX_BYTES: int = Field(default_factory=lambda: int(os.getenv(\"DATA_EXPORT_MAX_BYTES\", str(50 * 1024 * 1024))))",
+    "classification": "CONFIG_SSOT",
+    "value_display": "1024",
+    "area": "api"
+  },
+  {
+    "file": "api/config.py",
+    "line": 187,
     "category": "NUMERIC_LIMIT",
     "value": 10,
     "context": "MAX_UPLOAD_SIZE_BYTES: int = Field(default_factory=lambda: int(os.getenv(\"MAX_UPLOAD_SIZE_BYTES\", str(10 * 1024 * 1024))))",
@@ -791,7 +911,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 140,
+    "line": 187,
     "category": "NUMERIC_LIMIT",
     "value": 1024,
     "context": "MAX_UPLOAD_SIZE_BYTES: int = Field(default_factory=lambda: int(os.getenv(\"MAX_UPLOAD_SIZE_BYTES\", str(10 * 1024 * 1024))))",
@@ -801,7 +921,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 140,
+    "line": 187,
     "category": "NUMERIC_LIMIT",
     "value": 1024,
     "context": "MAX_UPLOAD_SIZE_BYTES: int = Field(default_factory=lambda: int(os.getenv(\"MAX_UPLOAD_SIZE_BYTES\", str(10 * 1024 * 1024))))",
@@ -811,7 +931,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 149,
+    "line": 196,
     "category": "URL_OR_HOST",
     "value": "0.0.0.0",
     "context": "API_HOST: str = Field(default_factory=lambda: os.getenv(\"API_HOST\", \"0.0.0.0\"))",
@@ -821,7 +941,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 151,
+    "line": 198,
     "category": "URL_OR_HOST",
     "value": "http://localhost:8100",
     "context": "API_URL: str = Field(default_factory=lambda: os.getenv(\"API_URL\", \"http://localhost:8100\"))",
@@ -831,7 +951,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 152,
+    "line": 199,
     "category": "URL_OR_HOST",
     "value": "http://localhost:5173",
     "context": "FRONTEND_URL: str = Field(default_factory=lambda: os.getenv(\"FRONTEND_URL\", \"http://localhost:5173\"))",
@@ -841,7 +961,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 153,
+    "line": 200,
     "category": "URL_OR_HOST",
     "value": "http://localhost:3000",
     "context": "MARKETING_URL: str = Field(default_factory=lambda: os.getenv(\"MARKETING_URL\", \"http://localhost:3000\"))",
@@ -851,7 +971,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 166,
+    "line": 213,
     "category": "AI_MODEL",
     "value": "openrouter/free",
     "context": "OPENROUTER_MODEL: str = Field(default_factory=lambda: os.getenv(\"OPENROUTER_MODEL\", \"openrouter/free\"))",
@@ -861,7 +981,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 167,
+    "line": 214,
     "category": "URL_OR_HOST",
     "value": "https://openrouter.ai/api/v1",
     "context": "OPENROUTER_BASE_URL: str = Field(default_factory=lambda: os.getenv(\"OPENROUTER_BASE_URL\", \"https://openrouter.ai/api/v1\"))",
@@ -871,7 +991,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 170,
+    "line": 217,
     "category": "AI_MODEL",
     "value": "meta-llama/Llama-3.2-3B-Instruct",
     "context": "HUGGINGFACE_MODEL: str = Field(default_factory=lambda: os.getenv(\"HUGGINGFACE_MODEL\", \"meta-llama/Llama-3.2-3B-Instruct\"))",
@@ -881,7 +1001,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 171,
+    "line": 218,
     "category": "URL_OR_HOST",
     "value": "https://api-inference.huggingface.co/models",
     "context": "HUGGINGFACE_BASE_URL: str = Field(default_factory=lambda: os.getenv(\"HUGGINGFACE_BASE_URL\", \"https://api-inference.huggingface.co/models\"))",
@@ -891,7 +1011,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 173,
+    "line": 220,
     "category": "AI_MODEL",
     "value": "gemini-2.5-flash",
     "context": "GEMINI_MODEL: str = Field(default_factory=lambda: os.getenv(\"GEMINI_MODEL\", \"gemini-2.5-flash\"))",
@@ -901,7 +1021,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 175,
+    "line": 222,
     "category": "URL_OR_HOST",
     "value": "https://api.openai.com/v1",
     "context": "OPENAI_BASE_URL: str = Field(default_factory=lambda: os.getenv(\"OPENAI_BASE_URL\", \"https://api.openai.com/v1\"))",
@@ -911,7 +1031,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 176,
+    "line": 223,
     "category": "AI_MODEL",
     "value": "gpt-4o-mini",
     "context": "OPENAI_MODEL: str = Field(default_factory=lambda: os.getenv(\"OPENAI_MODEL\", \"gpt-4o-mini\"))",
@@ -921,7 +1041,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 178,
+    "line": 225,
     "category": "URL_OR_HOST",
     "value": "http://127.0.0.1:8000/v1",
     "context": "FREEFLOW_API_URL: str = Field(default_factory=lambda: os.getenv(\"FREEFLOW_API_URL\", \"http://127.0.0.1:8000/v1\"))",
@@ -931,7 +1051,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 179,
+    "line": 226,
     "category": "URL_OR_HOST",
     "value": "http://127.0.0.1:11434",
     "context": "OLLAMA_API_URL: str = Field(default_factory=lambda: os.getenv(\"OLLAMA_API_URL\", \"http://127.0.0.1:11434\"))",
@@ -941,7 +1061,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 180,
+    "line": 227,
     "category": "AI_MODEL",
     "value": "llama3.2",
     "context": "OLLAMA_MODEL: str = Field(default_factory=lambda: os.getenv(\"OLLAMA_MODEL\", \"llama3.2\"))",
@@ -951,7 +1071,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 225,
+    "line": 274,
     "category": "URL_OR_HOST",
     "value": "http://localhost:8100/api/v3/auth/google/callback",
     "context": "GOOGLE_REDIRECT_URI: str = Field(default_factory=lambda: os.getenv(\"GOOGLE_REDIRECT_URI\", \"http://localhost:8100/api/v3/auth/google/callback\"))",
@@ -961,7 +1081,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 517,
+    "line": 574,
     "category": "URL_OR_HOST",
     "value": "localhost",
     "context": "if \"localhost\" in s.branding.BRAND_DOMAIN:",
@@ -971,7 +1091,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 519,
+    "line": 576,
     "category": "URL_OR_HOST",
     "value": "Production deployment cannot use localhost as BRAND_DOMAIN.",
     "context": "\"Production deployment cannot use localhost as BRAND_DOMAIN.\"",
@@ -981,7 +1101,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 523,
+    "line": 580,
     "category": "AI_MODEL",
     "value": "gemini-1.5-",
     "context": "if model_val and (\"gemini-1.5-\" in model_val or \":free\" in model_val or model_val == \"openrouter/free\"):",
@@ -991,7 +1111,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 523,
+    "line": 580,
     "category": "AI_MODEL",
     "value": "openrouter/free",
     "context": "if model_val and (\"gemini-1.5-\" in model_val or \":free\" in model_val or model_val == \"openrouter/free\"):",
@@ -1080,8 +1200,68 @@
     "area": "api"
   },
   {
+    "file": "api/constants.py",
+    "line": 123,
+    "category": "NUMERIC_LIMIT",
+    "value": 60,
+    "context": "SECONDS_PER_MINUTE: int = 60",
+    "classification": "CONSTANT",
+    "value_display": "60",
+    "area": "api"
+  },
+  {
+    "file": "api/constants.py",
+    "line": 124,
+    "category": "NUMERIC_LIMIT",
+    "value": 2,
+    "context": "EXPORT_JSON_INDENT: int = 2",
+    "classification": "CONSTANT",
+    "value_display": "2",
+    "area": "api"
+  },
+  {
+    "file": "api/constants.py",
+    "line": 125,
+    "category": "NUMERIC_LIMIT",
+    "value": 4,
+    "context": "EXPORT_SPOOL_MEMORY_BYTES: int = 4 * 1024 * 1024",
+    "classification": "CONSTANT",
+    "value_display": "4",
+    "area": "api"
+  },
+  {
+    "file": "api/constants.py",
+    "line": 125,
+    "category": "NUMERIC_LIMIT",
+    "value": 1024,
+    "context": "EXPORT_SPOOL_MEMORY_BYTES: int = 4 * 1024 * 1024",
+    "classification": "CONSTANT",
+    "value_display": "1024",
+    "area": "api"
+  },
+  {
+    "file": "api/constants.py",
+    "line": 125,
+    "category": "NUMERIC_LIMIT",
+    "value": 1024,
+    "context": "EXPORT_SPOOL_MEMORY_BYTES: int = 4 * 1024 * 1024",
+    "classification": "CONSTANT",
+    "value_display": "1024",
+    "area": "api"
+  },
+  {
+    "file": "api/constants.py",
+    "line": 126,
+    "category": "NUMERIC_LIMIT",
+    "value": 10,
+    "context": "PROMPT_CLAIM_PREVIEW_LIMIT: int = 10",
+    "classification": "CONSTANT",
+    "value_display": "10",
+    "area": "api"
+  },
+  {
     "file": "api/database.py",
-    "line": 276,
+    "line": 304,
     "category": "NUMERIC_LIMIT",
     "value": 10,
     "context": "\"max_file_size_mb\": 10,",
@@ -1091,7 +1271,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 179,
+    "line": 182,
     "category": "URL_OR_HOST",
     "value": "https://www.inmobi.com/company/careers",
     "context": "\"career_page_url\": \"https://www.inmobi.com/company/careers\",",
@@ -1101,7 +1281,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 180,
+    "line": 183,
     "category": "BUSINESS_DATA",
     "value": "greenhouse",
     "context": "\"ats_provider\": \"greenhouse\",",
@@ -1111,7 +1291,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 182,
+    "line": 185,
     "category": "URL_OR_HOST",
     "value": "https://inmobi.com",
     "context": "\"website_url\": \"https://inmobi.com\",",
@@ -1121,7 +1301,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 188,
+    "line": 191,
     "category": "URL_OR_HOST",
     "value": "https://stripe.com/jobs",
     "context": "\"career_page_url\": \"https://stripe.com/jobs\",",
@@ -1131,7 +1311,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 189,
+    "line": 192,
     "category": "BUSINESS_DATA",
     "value": "greenhouse",
     "context": "\"ats_provider\": \"greenhouse\",",
@@ -1141,7 +1321,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 191,
+    "line": 194,
     "category": "URL_OR_HOST",
     "value": "https://stripe.com",
     "context": "\"website_url\": \"https://stripe.com\",",
@@ -1151,7 +1331,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 197,
+    "line": 200,
     "category": "URL_OR_HOST",
     "value": "https://www.datadoghq.com/careers",
     "context": "\"career_page_url\": \"https://www.datadoghq.com/careers\",",
@@ -1161,7 +1341,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 198,
+    "line": 201,
     "category": "BUSINESS_DATA",
     "value": "greenhouse",
     "context": "\"ats_provider\": \"greenhouse\",",
@@ -1171,7 +1351,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 200,
+    "line": 203,
     "category": "URL_OR_HOST",
     "value": "https://datadoghq.com",
     "context": "\"website_url\": \"https://datadoghq.com\",",
@@ -1181,7 +1361,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 206,
+    "line": 209,
     "category": "URL_OR_HOST",
     "value": "https://www.cloudflare.com/careers/jobs",
     "context": "\"career_page_url\": \"https://www.cloudflare.com/careers/jobs\",",
@@ -1191,7 +1371,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 207,
+    "line": 210,
     "category": "BUSINESS_DATA",
     "value": "greenhouse",
     "context": "\"ats_provider\": \"greenhouse\",",
@@ -1201,7 +1381,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 209,
+    "line": 212,
     "category": "URL_OR_HOST",
     "value": "https://cloudflare.com",
     "context": "\"website_url\": \"https://cloudflare.com\",",
@@ -1211,7 +1391,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 216,
+    "line": 219,
     "category": "URL_OR_HOST",
     "value": "https://www.meesho.io/jobs",
     "context": "\"career_page_url\": \"https://www.meesho.io/jobs\",",
@@ -1221,7 +1401,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 217,
+    "line": 220,
     "category": "BUSINESS_DATA",
     "value": "lever",
     "context": "\"ats_provider\": \"lever\",",
@@ -1231,7 +1411,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 219,
+    "line": 222,
     "category": "URL_OR_HOST",
     "value": "https://meesho.io",
     "context": "\"website_url\": \"https://meesho.io\",",
@@ -1241,7 +1421,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 225,
+    "line": 228,
     "category": "URL_OR_HOST",
     "value": "https://www.freshworks.com/company/careers",
     "context": "\"career_page_url\": \"https://www.freshworks.com/company/careers\",",
@@ -1251,7 +1431,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 226,
+    "line": 229,
     "category": "BUSINESS_DATA",
     "value": "lever",
     "context": "\"ats_provider\": \"lever\",",
@@ -1261,7 +1441,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 228,
+    "line": 231,
     "category": "URL_OR_HOST",
     "value": "https://freshworks.com",
     "context": "\"website_url\": \"https://freshworks.com\",",
@@ -1271,7 +1451,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 234,
+    "line": 237,
     "category": "URL_OR_HOST",
     "value": "https://www.lifeatspotify.com/jobs",
     "context": "\"career_page_url\": \"https://www.lifeatspotify.com/jobs\",",
@@ -1281,7 +1461,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 235,
+    "line": 238,
     "category": "BUSINESS_DATA",
     "value": "lever",
     "context": "\"ats_provider\": \"lever\",",
@@ -1291,7 +1471,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 237,
+    "line": 240,
     "category": "URL_OR_HOST",
     "value": "https://spotify.com",
     "context": "\"website_url\": \"https://spotify.com\",",
@@ -1301,7 +1481,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 244,
+    "line": 247,
     "category": "URL_OR_HOST",
     "value": "https://signoz.io/careers",
     "context": "\"career_page_url\": \"https://signoz.io/careers\",",
@@ -1311,7 +1491,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 245,
+    "line": 248,
     "category": "BUSINESS_DATA",
     "value": "ashby",
     "context": "\"ats_provider\": \"ashby\",",
@@ -1321,7 +1501,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 247,
+    "line": 250,
     "category": "URL_OR_HOST",
     "value": "https://signoz.io",
     "context": "\"website_url\": \"https://signoz.io\",",
@@ -1331,7 +1511,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 253,
+    "line": 256,
     "category": "URL_OR_HOST",
     "value": "https://openai.com/careers",
     "context": "\"career_page_url\": \"https://openai.com/careers\",",
@@ -1341,7 +1521,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 254,
+    "line": 257,
     "category": "BUSINESS_DATA",
     "value": "ashby",
     "context": "\"ats_provider\": \"ashby\",",
@@ -1351,7 +1531,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 256,
+    "line": 259,
     "category": "URL_OR_HOST",
     "value": "https://openai.com",
     "context": "\"website_url\": \"https://openai.com\",",
@@ -1361,7 +1541,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 262,
+    "line": 265,
     "category": "URL_OR_HOST",
     "value": "https://ramp.com/careers",
     "context": "\"career_page_url\": \"https://ramp.com/careers\",",
@@ -1371,7 +1551,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 263,
+    "line": 266,
     "category": "BUSINESS_DATA",
     "value": "ashby",
     "context": "\"ats_provider\": \"ashby\",",
@@ -1381,7 +1561,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 265,
+    "line": 268,
     "category": "URL_OR_HOST",
     "value": "https://ramp.com",
     "context": "\"website_url\": \"https://ramp.com\",",
@@ -1391,7 +1571,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 271,
+    "line": 274,
     "category": "URL_OR_HOST",
     "value": "https://www.ashbyhq.com/careers",
     "context": "\"career_page_url\": \"https://www.ashbyhq.com/careers\",",
@@ -1401,7 +1581,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 272,
+    "line": 275,
     "category": "BUSINESS_DATA",
     "value": "ashby",
     "context": "\"ats_provider\": \"ashby\",",
@@ -1411,7 +1591,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 273,
+    "line": 276,
     "category": "BUSINESS_DATA",
     "value": "ashby",
     "context": "\"ats_board_token\": \"ashby\",",
@@ -1421,7 +1601,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 274,
+    "line": 277,
     "category": "URL_OR_HOST",
     "value": "https://ashbyhq.com",
     "context": "\"website_url\": \"https://ashbyhq.com\",",
@@ -1431,7 +1611,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 280,
+    "line": 283,
     "category": "URL_OR_HOST",
     "value": "https://vapi.ai/careers",
     "context": "\"career_page_url\": \"https://vapi.ai/careers\",",
@@ -1441,7 +1621,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 281,
+    "line": 284,
     "category": "BUSINESS_DATA",
     "value": "ashby",
     "context": "\"ats_provider\": \"ashby\",",
@@ -1451,7 +1631,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 283,
+    "line": 286,
     "category": "URL_OR_HOST",
     "value": "https://vapi.ai",
     "context": "\"website_url\": \"https://vapi.ai\",",
@@ -1491,7 +1671,7 @@
   },
   {
     "file": "api/google_auth.py",
-    "line": 116,
+    "line": 199,
     "category": "URL_OR_HOST",
     "value": "https://accounts.google.com/o/oauth2/v2/auth?",
     "context": "google_auth_url = f\"https://accounts.google.com/o/oauth2/v2/auth?{urllib.parse.urlencode(params)}\"",
@@ -1501,7 +1681,7 @@
   },
   {
     "file": "api/google_auth.py",
-    "line": 209,
+    "line": 292,
     "category": "URL_OR_HOST",
     "value": "https://oauth2.googleapis.com/token",
     "context": "token_url = \"https://oauth2.googleapis.com/token\"",
@@ -1511,7 +1691,7 @@
   },
   {
     "file": "api/google_auth.py",
-    "line": 263,
+    "line": 346,
     "category": "URL_OR_HOST",
     "value": "https://accounts.google.com",
     "context": "if id_info.get(\"iss\") not in [\"accounts.google.com\", \"https://accounts.google.com\"]:",
@@ -1521,7 +1701,7 @@
   },
   {
     "file": "api/google_auth.py",
-    "line": 395,
+    "line": 483,
     "category": "BUSINESS_DATA",
     "value": "free",
     "context": "free_plan = get_plan(db, \"free\") or {\"id\": \"free\", \"features\": [], \"quotas\": {}}",
@@ -1531,7 +1711,7 @@
   },
   {
     "file": "api/google_auth.py",
-    "line": 395,
+    "line": 483,
     "category": "BUSINESS_DATA",
     "value": "free",
     "context": "free_plan = get_plan(db, \"free\") or {\"id\": \"free\", \"features\": [], \"quotas\": {}}",
@@ -1650,8 +1830,18 @@
     "area": "api"
   },
   {
+    "file": "api/maintenance.py",
+    "line": 193,
+    "category": "NUMERIC_LIMIT",
+    "value": 86400,
+    "context": "min_age_seconds = max(0, int(days)) * 86400",
+    "classification": "CONSTANT",
+    "value_display": "86400",
+    "area": "api"
+  },
+  {
     "file": "api/models.py",
-    "line": 108,
+    "line": 162,
     "category": "NUMERIC_LIMIT",
     "value": 70,
     "context": "ats_score: Mapped[int] = mapped_column(Integer, default=70, nullable=False)",
@@ -1661,7 +1851,7 @@
   },
   {
     "file": "api/models.py",
-    "line": 317,
+    "line": 371,
     "category": "NUMERIC_LIMIT",
     "value": 92,
     "context": "ats_score: Mapped[int] = mapped_column(Integer, default=92, nullable=False)",
@@ -1671,7 +1861,7 @@
   },
   {
     "file": "api/models.py",
-    "line": 332,
+    "line": 386,
     "category": "NUMERIC_LIMIT",
     "value": 120000,
     "context": "min_salary: Mapped[int] = mapped_column(Integer, default=120000, nullable=False)",
@@ -1681,7 +1871,7 @@
   },
   {
     "file": "api/models.py",
-    "line": 334,
+    "line": 388,
     "category": "NUMERIC_LIMIT",
     "value": 80,
     "context": "min_match_threshold: Mapped[int] = mapped_column(Integer, default=80, nullable=False)",
@@ -1691,7 +1881,7 @@
   },
   {
     "file": "api/models.py",
-    "line": 335,
+    "line": 389,
     "category": "NUMERIC_LIMIT",
     "value": 5,
     "context": "daily_submission_limit: Mapped[int] = mapped_column(Integer, default=5, nullable=False)",
@@ -1701,7 +1891,7 @@
   },
   {
     "file": "api/models.py",
-    "line": 397,
+    "line": 451,
     "category": "BUSINESS_DATA",
     "value": "free",
     "context": "tier: Mapped[str] = mapped_column(String(32), default=\"free\", nullable=False)",
@@ -1711,7 +1901,7 @@
   },
   {
     "file": "api/models.py",
-    "line": 454,
+    "line": 508,
     "category": "NUMERIC_LIMIT",
     "value": 30.0,
     "context": "timeout_seconds: Mapped[float] = mapped_column(Float, default=30.0, nullable=False)",
@@ -1721,7 +1911,7 @@
   },
   {
     "file": "api/models.py",
-    "line": 500,
+    "line": 555,
     "category": "NUMERIC_LIMIT",
     "value": 24,
     "context": "sync_frequency_hours: Mapped[int] = mapped_column(Integer, default=24, nullable=False)",
@@ -1731,7 +1921,7 @@
   },
   {
     "file": "api/models.py",
-    "line": 530,
+    "line": 585,
     "category": "NUMERIC_LIMIT",
     "value": 64,
     "context": "experience_level: Mapped[str] = mapped_column(String(64), index=True, default=\"mid\", nullable=False)  # internship, fresher, 0-2 yrs, mid, senior, lead",
@@ -1741,7 +1931,7 @@
   },
   {
     "file": "api/models.py",
-    "line": 538,
+    "line": 593,
     "category": "NUMERIC_LIMIT",
     "value": 64,
     "context": "expires_at: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)",
@@ -1751,7 +1941,7 @@
   },
   {
     "file": "api/models.py",
-    "line": 541,
+    "line": 596,
     "category": "NUMERIC_LIMIT",
     "value": 32,
     "context": "verification_status: Mapped[str] = mapped_column(String(32), default=\"verified\", nullable=False)  # verified, unverified, temporarily_unavailable, expired",
@@ -1761,7 +1951,7 @@
   },
   {
     "file": "api/models.py",
-    "line": 599,
+    "line": 654,
     "category": "NUMERIC_LIMIT",
     "value": 32,
     "context": "id: Mapped[str] = mapped_column(String(32), primary_key=True)  # free, pro, unlimited",
@@ -1771,7 +1961,7 @@
   },
   {
     "file": "api/models.py",
-    "line": 602,
+    "line": 657,
     "category": "NUMERIC_LIMIT",
     "value": 64,
     "context": "stripe_price_env_key: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)",
@@ -1781,7 +1971,7 @@
   },
   {
     "file": "api/models.py",
-    "line": 615,
+    "line": 670,
     "category": "NUMERIC_LIMIT",
     "value": 64,
     "context": "quota_key: Mapped[str] = mapped_column(String(64), nullable=False)",
@@ -1881,7 +2071,7 @@
   },
   {
     "file": "api/resumes.py",
-    "line": 154,
+    "line": 155,
     "category": "NUMERIC_LIMIT",
     "value": 70,
     "context": "ats_score=data.get(\"ats_score\", 70),",
@@ -1891,7 +2081,7 @@
   },
   {
     "file": "api/resumes.py",
-    "line": 277,
+    "line": 278,
     "category": "NUMERIC_LIMIT",
     "value": 64,
     "context": "chunk_size = 64 * 1024  # 64 KB",
@@ -1901,7 +2091,7 @@
   },
   {
     "file": "api/resumes.py",
-    "line": 277,
+    "line": 278,
     "category": "NUMERIC_LIMIT",
     "value": 1024,
     "context": "chunk_size = 64 * 1024  # 64 KB",
@@ -1911,7 +2101,7 @@
   },
   {
     "file": "api/resumes.py",
-    "line": 287,
+    "line": 288,
     "category": "NUMERIC_LIMIT",
     "value": 1024,
     "context": "detail=f\"Uploaded file exceeds maximum allowed size of {settings.MAX_UPLOAD_SIZE // (1024*1024)} MB.\"",
@@ -1921,7 +2111,7 @@
   },
   {
     "file": "api/resumes.py",
-    "line": 287,
+    "line": 288,
     "category": "NUMERIC_LIMIT",
     "value": 1024,
     "context": "detail=f\"Uploaded file exceeds maximum allowed size of {settings.MAX_UPLOAD_SIZE // (1024*1024)} MB.\"",
@@ -1931,7 +2121,7 @@
   },
   {
     "file": "api/resumes.py",
-    "line": 573,
+    "line": 574,
     "category": "NUMERIC_LIMIT",
     "value": 400,
     "context": "next_xp = season_stats.get(\"xp_to_next_level\", 400)",
@@ -1941,7 +2131,7 @@
   },
   {
     "file": "api/resumes.py",
-    "line": 575,
+    "line": 576,
     "category": "NUMERIC_LIMIT",
     "value": 400,
     "context": "progress_pct = int(((cur_xp % 400) / 400) * 100) if next_xp > 0 else 0",
@@ -1951,7 +2141,7 @@
   },
   {
     "file": "api/resumes.py",
-    "line": 575,
+    "line": 576,
     "category": "NUMERIC_LIMIT",
     "value": 400,
     "context": "progress_pct = int(((cur_xp % 400) / 400) * 100) if next_xp > 0 else 0",
@@ -1961,7 +2151,7 @@
   },
   {
     "file": "api/resumes.py",
-    "line": 575,
+    "line": 576,
     "category": "NUMERIC_LIMIT",
     "value": 100,
     "context": "progress_pct = int(((cur_xp % 400) / 400) * 100) if next_xp > 0 else 0",
@@ -1971,7 +2161,7 @@
   },
   {
     "file": "api/resumes.py",
-    "line": 649,
+    "line": 655,
     "category": "NUMERIC_LIMIT",
     "value": 1024,
     "context": "max_tokens=1024,",
@@ -1981,7 +2171,7 @@
   },
   {
     "file": "api/resumes.py",
-    "line": 1025,
+    "line": 1033,
     "category": "URL_OR_HOST",
     "value": "https://docs.google.com/document/d/resii_",
     "context": "\"google_docs_url\": f\"https://docs.google.com/document/d/resii_{resume_record.id}/edit\",",
@@ -2301,7 +2491,7 @@
   },
   {
     "file": "api/tailor.py",
-    "line": 267,
+    "line": 272,
     "category": "NUMERIC_LIMIT",
     "value": 10,
     "context": "reply = p.generate(prompt=\"Respond with the single word: OK\", max_tokens=10)",
@@ -2311,7 +2501,7 @@
   },
   {
     "file": "api/ai/cover_letter.py",
-    "line": 69,
+    "line": 71,
     "category": "NUMERIC_LIMIT",
     "value": 3,
     "context": "f\"With verified professional experience in {', '.join(grounded_skills[:3])}, I bring a structured, \"",
@@ -2321,7 +2511,7 @@
   },
   {
     "file": "api/ai/cover_letter.py",
-    "line": 75,
+    "line": 77,
     "category": "NUMERIC_LIMIT",
     "value": 2,
     "context": "key_exp = exp_claims[0] if exp_claims else f\"delivering high-reliability applications using {', '.join(grounded_skills[:2])}\"",
@@ -2341,7 +2531,7 @@
   },
   {
     "file": "api/ai/matcher.py",
-    "line": 105,
+    "line": 106,
     "category": "NUMERIC_LIMIT",
     "value": 100,
     "context": "req_score = int((req_hits / total_req) * 100)",
@@ -2351,7 +2541,7 @@
   },
   {
     "file": "api/ai/matcher.py",
-    "line": 108,
+    "line": 109,
     "category": "NUMERIC_LIMIT",
     "value": 100,
     "context": "pref_score = int((pref_hits / total_pref) * 100)",
@@ -2361,7 +2551,7 @@
   },
   {
     "file": "api/ai/matcher.py",
-    "line": 116,
+    "line": 117,
     "category": "NUMERIC_LIMIT",
     "value": 100,
     "context": "tech_score = int((tech_overlap / total_tech) * 100)",
@@ -2401,7 +2591,7 @@
   },
   {
     "file": "api/ai/tailor_engine.py",
-    "line": 187,
+    "line": 189,
     "category": "NUMERIC_LIMIT",
     "value": 100,
     "context": "match_rate = int(round((len(matched) / len(job_keywords)) * 100)) if job_keywords else 0",
@@ -5921,7 +6111,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 408,
+    "line": 591,
     "category": "URL_OR_HOST",
     "value": "https://openrouter.ai/api/v1",
     "context": "else if (val === 'openrouter') { setAiModel('deepseek/deepseek-r1:free'); setAiBaseUrl('https://openrouter.ai/api/v1'); }",
@@ -5931,7 +6121,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 408,
+    "line": 591,
     "category": "AI_MODEL",
     "value": "deepseek/deepseek-r1:free",
     "context": "else if (val === 'openrouter') { setAiModel('deepseek/deepseek-r1:free'); setAiBaseUrl('https://openrouter.ai/api/v1'); }",
@@ -5941,7 +6131,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 409,
+    "line": 592,
     "category": "URL_OR_HOST",
     "value": "https://api-inference.huggingface.co/models",
     "context": "else if (val === 'huggingface') { setAiModel('meta-llama/Llama-3.2-3B-Instruct'); setAiBaseUrl('https://api-inference.huggingface.co/models'); }",
@@ -5951,7 +6141,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 409,
+    "line": 592,
     "category": "AI_MODEL",
     "value": "llama/Llama-3.2-3B-Instruct",
     "context": "else if (val === 'huggingface') { setAiModel('meta-llama/Llama-3.2-3B-Instruct'); setAiBaseUrl('https://api-inference.huggingface.co/models'); }",
@@ -5961,7 +6151,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 410,
+    "line": 593,
     "category": "AI_MODEL",
     "value": "llama3.2",
     "context": "else if (val === 'ollama') setAiModel('llama3.2');",
@@ -5971,7 +6161,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 411,
+    "line": 594,
     "category": "AI_MODEL",
     "value": "deepseek-r1-distill-qwen-14b",
     "context": "else if (val === 'freeflow') setAiModel('deepseek-r1-distill-qwen-14b');",
@@ -5981,7 +6171,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 412,
+    "line": 595,
     "category": "AI_MODEL",
     "value": "gemini-2.5-flash",
     "context": "else if (val === 'gemini') setAiModel('gemini-2.5-flash');",
@@ -5991,7 +6181,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 413,
+    "line": 596,
     "category": "AI_MODEL",
     "value": "gpt-4o-mini",
     "context": "else if (val === 'openai') setAiModel('gpt-4o-mini');",
@@ -6001,7 +6191,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 442,
+    "line": 625,
     "category": "AI_MODEL",
     "value": "openrouter/free",
     "context": "placeholder=\"e.g. openrouter/free, llama3.2, gemini-2.5-flash\"",
@@ -6011,7 +6201,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 442,
+    "line": 625,
     "category": "AI_MODEL",
     "value": "llama3.2",
     "context": "placeholder=\"e.g. openrouter/free, llama3.2, gemini-2.5-flash\"",
@@ -6021,7 +6211,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 442,
+    "line": 625,
     "category": "AI_MODEL",
     "value": "gemini-2.5-flash",
     "context": "placeholder=\"e.g. openrouter/free, llama3.2, gemini-2.5-flash\"",
@@ -6031,7 +6221,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 464,
+    "line": 647,
     "category": "URL_OR_HOST",
     "value": "http://127.0.0.1:11434",
     "context": "placeholder={aiProvider === 'ollama' ? 'http://127.0.0.1:11434' : aiProvider === 'freeflow' ? 'http://127.0.0.1:8000/v1' : 'https://api.openai.com/v1'}",
@@ -6041,7 +6231,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 464,
+    "line": 647,
     "category": "URL_OR_HOST",
     "value": "http://127.0.0.1:8000/v1",
     "context": "placeholder={aiProvider === 'ollama' ? 'http://127.0.0.1:11434' : aiProvider === 'freeflow' ? 'http://127.0.0.1:8000/v1' : 'https://api.openai.com/v1'}",
@@ -6051,7 +6241,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 464,
+    "line": 647,
     "category": "URL_OR_HOST",
     "value": "https://api.openai.com/v1",
     "context": "placeholder={aiProvider === 'ollama' ? 'http://127.0.0.1:11434' : aiProvider === 'freeflow' ? 'http://127.0.0.1:8000/v1' : 'https://api.openai.com/v1'}",
@@ -6061,7 +6251,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 464,
+    "line": 647,
     "category": "PORT",
     "value": ":11434",
     "context": "placeholder={aiProvider === 'ollama' ? 'http://127.0.0.1:11434' : aiProvider === 'freeflow' ? 'http://127.0.0.1:8000/v1' : 'https://api.openai.com/v1'}",
@@ -6071,7 +6261,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 464,
+    "line": 647,
     "category": "PORT",
     "value": ":8000",
     "context": "placeholder={aiProvider === 'ollama' ? 'http://127.0.0.1:11434' : aiProvider === 'freeflow' ? 'http://127.0.0.1:8000/v1' : 'https://api.openai.com/v1'}",

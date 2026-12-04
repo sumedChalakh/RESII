@@ -5,6 +5,7 @@ from api.db import SessionLocal
 from api.config import settings
 from api.models import UserModel, SessionModel
 from api.security import hash_password
+from api.timeutil import utc_now_iso
 
 class SessionEntryProxy(MutableMapping):
     """Proxy representing an individual active user session backed by SQLite."""
@@ -33,7 +34,10 @@ class SessionEntryProxy(MutableMapping):
                     "avatar_url": u.avatar_url,
                     "created_at": u.created_at,
                     "entitlements": u.entitlements,
-                    "password_hash": u.password_hash
+                    "password_hash": u.password_hash,
+                    "email_verified_at": u.email_verified_at,
+                    "ai_consent_at": u.ai_consent_at,
+                    "ai_consent_version": u.ai_consent_version,
                 }
             elif key == "created_at":
                 return m.created_at
@@ -112,19 +116,29 @@ class ActiveSessionsProxy(MutableMapping):
             now = time.time()
             created_at = float(data.get("created_at", now))
             last_active = float(data.get("last_active", now))
+            user_agent = data.get("user_agent")
+            ip_address = data.get("ip_address")
 
             if sess:
                 sess.user_id = user_id
                 sess.created_at = created_at
                 sess.last_active = last_active
                 sess.revoked = False
+                sess.revoked_at = None
+                if user_agent is not None:
+                    sess.user_agent = user_agent
+                if ip_address is not None:
+                    sess.ip_address = ip_address
             else:
                 sess = SessionModel(
                     id=session_id,
                     user_id=user_id,
                     created_at=created_at,
                     last_active=last_active,
-                    revoked=False
+                    revoked=False,
+                    revoked_at=None,
+                    user_agent=user_agent,
+                    ip_address=ip_address,
                 )
                 db.add(sess)
             db.commit()
@@ -134,6 +148,7 @@ class ActiveSessionsProxy(MutableMapping):
             sess = db.query(SessionModel).filter(SessionModel.id == session_id).first()
             if sess:
                 sess.revoked = True
+                sess.revoked_at = utc_now_iso()
                 db.commit()
 
     def __contains__(self, session_id: Any) -> bool:
@@ -157,7 +172,7 @@ class ActiveSessionsProxy(MutableMapping):
 
     def clear(self) -> None:
         with SessionLocal() as db:
-            db.query(SessionModel).update({"revoked": True})
+            db.query(SessionModel).update({"revoked": True, "revoked_at": utc_now_iso()})
             db.commit()
 
     def get(self, session_id: str, default: Any = None) -> Any:
@@ -178,7 +193,10 @@ class UsersProxy(MutableMapping):
             "avatar_url": u.avatar_url,
             "created_at": u.created_at,
             "entitlements": list(u.entitlements or []),
-            "password_hash": u.password_hash
+            "password_hash": u.password_hash,
+            "email_verified_at": u.email_verified_at,
+            "ai_consent_at": u.ai_consent_at,
+            "ai_consent_version": u.ai_consent_version,
         }
 
     def __getitem__(self, email: str) -> Dict[str, Any]:
@@ -199,6 +217,12 @@ class UsersProxy(MutableMapping):
                 u.entitlements = data.get("entitlements", u.entitlements)
                 if "password_hash" in data:
                     u.password_hash = data["password_hash"]
+                if "email_verified_at" in data:
+                    u.email_verified_at = data["email_verified_at"]
+                if "ai_consent_at" in data:
+                    u.ai_consent_at = data["ai_consent_at"]
+                if "ai_consent_version" in data:
+                    u.ai_consent_version = data["ai_consent_version"]
             else:
                 u = UserModel(
                     id=data.get("id", f"usr_{secrets_token()}"),
@@ -208,7 +232,10 @@ class UsersProxy(MutableMapping):
                     avatar_url=data.get("avatar_url"),
                     created_at=data.get("created_at", "2026-01-15T08:00:00Z"),
                     entitlements=data.get("entitlements", ["free"]),
-                    password_hash=data.get("password_hash", "")
+                    password_hash=data.get("password_hash", ""),
+                    email_verified_at=data.get("email_verified_at"),
+                    ai_consent_at=data.get("ai_consent_at"),
+                    ai_consent_version=data.get("ai_consent_version"),
                 )
                 db.add(u)
             db.commit()
@@ -269,7 +296,8 @@ DEMO_USER = {
     "avatar_url": None,
     "created_at": "2026-01-15T08:00:00Z",
     "entitlements": ["free", "ats_check", "resume_edit", "job_search", "tailor", "auto_apply", "season_pro"],
-    "password_hash": DEMO_PASSWORD_HASH
+    "password_hash": DEMO_PASSWORD_HASH,
+    "email_verified_at": "2026-01-15T08:00:00+00:00",
 }
 
 PUBLIC_CHECKS_CONFIG = {

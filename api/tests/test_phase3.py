@@ -17,6 +17,7 @@ def authenticate_client():
     if session_id:
         csrf_tok = generate_csrf_token(session_id, settings.SECRET_KEY)
         client.headers["X-CSRF-Token"] = csrf_tok
+        client.put("/api/account/ai-consent", json={"consented": True})
 
 def test_tailor_read_words_and_plan():
     job_desc = (

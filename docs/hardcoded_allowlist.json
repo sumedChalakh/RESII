@@ -1,42 +1,42 @@
 [
   {
     "file": "api/account.py",
-    "line": 242,
+    "line": 275,
     "category": "URL_OR_HOST",
     "value": "https://accounts.google.com/o/oauth2/v2/auth?client_id=",
     "justification": "External Google OAuth 2.0 / Google Docs standard protocol URL."
   },
   {
     "file": "api/account.py",
-    "line": 244,
+    "line": 277,
     "category": "URL_OR_HOST",
     "value": "&response_type=code&scope=https://www.googleapis.com/auth/drive.file&access_type=offline&prompt=consent",
     "justification": "External Google OAuth 2.0 / Google Docs standard protocol URL."
   },
   {
     "file": "api/database.py",
-    "line": 276,
+    "line": 304,
     "category": "NUMERIC_LIMIT",
     "value": "10",
     "justification": "Deterministic string/array slice, text heuristic length, or UI formatting invariant."
   },
   {
     "file": "api/google_auth.py",
-    "line": 116,
+    "line": 199,
     "category": "URL_OR_HOST",
     "value": "https://accounts.google.com/o/oauth2/v2/auth?",
     "justification": "External Google OAuth 2.0 / Google Docs standard protocol URL."
   },
   {
     "file": "api/google_auth.py",
-    "line": 209,
+    "line": 292,
     "category": "URL_OR_HOST",
     "value": "https://oauth2.googleapis.com/token",
     "justification": "External Google OAuth 2.0 / Google Docs standard protocol URL."
   },
   {
     "file": "api/google_auth.py",
-    "line": 263,
+    "line": 346,
     "category": "URL_OR_HOST",
     "value": "https://accounts.google.com",
     "justification": "External Google OAuth 2.0 / Google Docs standard protocol URL."
@@ -141,21 +141,21 @@
   },
   {
     "file": "api/resumes.py",
-    "line": 154,
+    "line": 155,
     "category": "NUMERIC_LIMIT",
     "value": "70",
     "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/resumes.py",
-    "line": 277,
+    "line": 278,
     "category": "NUMERIC_LIMIT",
     "value": "64",
     "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/resumes.py",
-    "line": 1025,
+    "line": 1033,
     "category": "URL_OR_HOST",
     "value": "https://docs.google.com/document/d/resii_",
     "justification": "External Google OAuth 2.0 / Google Docs standard protocol URL."
@@ -197,21 +197,21 @@
   },
   {
     "file": "api/tailor.py",
-    "line": 267,
+    "line": 272,
     "category": "NUMERIC_LIMIT",
     "value": "10",
     "justification": "Deterministic string/array slice, text heuristic length, or UI formatting invariant."
   },
   {
     "file": "api/ai/cover_letter.py",
-    "line": 69,
+    "line": 71,
     "category": "NUMERIC_LIMIT",
     "value": "3",
     "justification": "Deterministic string/array slice, text heuristic length, or UI formatting invariant."
   },
   {
     "file": "api/ai/cover_letter.py",
-    "line": 75,
+    "line": 77,
     "category": "NUMERIC_LIMIT",
     "value": "2",
     "justification": "Deterministic string/array slice, text heuristic length, or UI formatting invariant."
@@ -841,112 +841,112 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 408,
+    "line": 591,
     "category": "URL_OR_HOST",
     "value": "https://openrouter.ai/api/v1",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 408,
+    "line": 591,
     "category": "AI_MODEL",
     "value": "deepseek/deepseek-r1:free",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 409,
+    "line": 592,
     "category": "URL_OR_HOST",
     "value": "https://api-inference.huggingface.co/models",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 409,
+    "line": 592,
     "category": "AI_MODEL",
     "value": "llama/Llama-3.2-3B-Instruct",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 410,
+    "line": 593,
     "category": "AI_MODEL",
     "value": "llama3.2",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 411,
+    "line": 594,
     "category": "AI_MODEL",
     "value": "deepseek-r1-distill-qwen-14b",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 412,
+    "line": 595,
     "category": "AI_MODEL",
     "value": "gemini-2.5-flash",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 413,
+    "line": 596,
     "category": "AI_MODEL",
     "value": "gpt-4o-mini",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 442,
+    "line": 625,
     "category": "AI_MODEL",
     "value": "openrouter/free",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 442,
+    "line": 625,
     "category": "AI_MODEL",
     "value": "llama3.2",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 442,
+    "line": 625,
     "category": "AI_MODEL",
     "value": "gemini-2.5-flash",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 464,
+    "line": 647,
     "category": "URL_OR_HOST",
     "value": "http://127.0.0.1:11434",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 464,
+    "line": 647,
     "category": "URL_OR_HOST",
     "value": "http://127.0.0.1:8000/v1",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 464,
+    "line": 647,
     "category": "URL_OR_HOST",
     "value": "https://api.openai.com/v1",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 464,
+    "line": 647,
     "category": "PORT",
     "value": ":11434",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 464,
+    "line": 647,
     "category": "PORT",
     "value": ":8000",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."

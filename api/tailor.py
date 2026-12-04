@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Depends, status, Request
 from pydantic import BaseModel
 
 from api.config import settings
-from api.auth import get_current_user_required
+from api.auth import get_current_user_required, require_verified_email
 from api.schemas import UserSession
 import api.repositories.resumes as resumes_repo
 from api.resumes import RESUMES_DB
@@ -44,6 +44,7 @@ from api.ai.matcher import match_resume_to_job
 from api.ai.tailor_engine import generate_tailoring_plan
 from api.ai.fact_checker import verify_candidate_claim
 from api.ai.cover_letter import generate_cover_letter
+from api.ai.privacy import require_ai_consent, record_ai_usage, strip_pii_from_text
 
 router = APIRouter(prefix="/api/v3/tailor", tags=["Tailoring"])
 
@@ -254,7 +255,11 @@ def update_provider_config(req: AIProviderConfig, user: UserSession = Depends(ge
         }
 
 @router.post("/providers/test")
-def test_provider_connection(config: Optional[AIProviderConfig] = None, user: UserSession = Depends(get_current_user_required)):
+def test_provider_connection(
+    config: Optional[AIProviderConfig] = None,
+    _verified: UserSession = Depends(require_verified_email),
+    user: UserSession = Depends(require_ai_consent),
+):
     """Test roundtrip completion on specified or active provider."""
     p = get_provider(config)
     health = p.health()
@@ -265,6 +270,8 @@ def test_provider_connection(config: Optional[AIProviderConfig] = None, user: Us
         )
     try:
         reply = p.generate(prompt="Respond with the single word: OK", max_tokens=10)
+        with SessionLocal() as db:
+            record_ai_usage(db, user.id, "/api/v3/tailor/providers/test", p.name, getattr(p, "model", None), pii_minimized=True)
         return {
             "status": "success",
             "provider": p.name,
@@ -301,15 +308,32 @@ def _resolve_target_resume(db, user: Any, target_resume_id: Optional[str]):
 # JOB ANALYSIS & MATCHING ENDPOINTS
 # =========================================================================
 @router.post("/analyze-job", response_model=JobDescriptionAnalysis)
-def analyze_job(req: ReadWordsRequest, user: UserSession = Depends(get_current_user_required)):
+def analyze_job(
+    req: ReadWordsRequest,
+    _verified: UserSession = Depends(require_verified_email),
+    user: UserSession = Depends(require_ai_consent),
+):
     """Extract structured requirements, skills, experience, and responsibilities from a job description."""
     with SessionLocal() as db:
         p_cfg = _get_user_ai_config(db, user.id)
-    p = get_provider(p_cfg)
-    return analyze_job_description(req.job_description, provider=p)
+        p = get_provider(p_cfg)
+        analysis = analyze_job_description(req.job_description, provider=p)
+        record_ai_usage(
+            db,
+            user.id,
+            "/api/v3/tailor/analyze-job",
+            analysis.provider_used or p.name,
+            analysis.model_used,
+            pii_minimized=True,
+        )
+        return analysis
 
 @router.post("/match", response_model=ResumeMatchReport)
-def match_resume(req: ReadWordsRequest, user: UserSession = Depends(get_current_user_required)):
+def match_resume(
+    req: ReadWordsRequest,
+    _verified: UserSession = Depends(require_verified_email),
+    user: UserSession = Depends(require_ai_consent),
+):
     """Compute evidence-grounded match between candidate claims and target job requirements."""
     with SessionLocal() as db:
         resolved_id, resume = _resolve_target_resume(db, user.id, req.resume_id)
@@ -317,13 +341,27 @@ def match_resume(req: ReadWordsRequest, user: UserSession = Depends(get_current_
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Target resume not found.")
         p_cfg = _get_user_ai_config(db, user.id)
         ledger = _get_user_evidence(db, user.id, resume)
-    
+
     p = get_provider(p_cfg)
     analysis = analyze_job_description(req.job_description, provider=p)
-    return match_resume_to_job(ledger, analysis, provider=p)
+    report = match_resume_to_job(ledger, analysis, provider=p)
+    with SessionLocal() as db:
+        record_ai_usage(
+            db,
+            user.id,
+            "/api/v3/tailor/match",
+            report.provider_used or p.name,
+            report.model_used,
+            pii_minimized=True,
+        )
+    return report
 
 @router.post("/read-words")
-def read_words(req: ReadWordsRequest, user: UserSession = Depends(get_current_user_required)):
+def read_words(
+    req: ReadWordsRequest,
+    _verified: UserSession = Depends(require_verified_email),
+    user: UserSession = Depends(require_ai_consent),
+):
     """
     Contract-compatible endpoint for frontend: returns match rate and keyword coverage.
     Grounded in candidate evidence ledger.
@@ -338,6 +376,15 @@ def read_words(req: ReadWordsRequest, user: UserSession = Depends(get_current_us
     p = get_provider(p_cfg)
     analysis = analyze_job_description(req.job_description, provider=p)
     match_report = match_resume_to_job(ledger, analysis, provider=p)
+    with SessionLocal() as db:
+        record_ai_usage(
+            db,
+            user.id,
+            "/api/v3/tailor/read-words",
+            match_report.provider_used or p.name,
+            match_report.model_used,
+            pii_minimized=True,
+        )
 
     matched_kw = [m.requirement for m in match_report.matched_requirements]
     missing_kw = match_report.missing_requirements
@@ -361,7 +408,11 @@ def read_words(req: ReadWordsRequest, user: UserSession = Depends(get_current_us
 # EVIDENCE-GROUNDED TAILORING ENDPOINTS
 # =========================================================================
 @router.post("/plan")
-def create_tailoring_plan(req: TailorPlanRequest, user: UserSession = Depends(get_current_user_required)):
+def create_tailoring_plan(
+    req: TailorPlanRequest,
+    _verified: UserSession = Depends(require_verified_email),
+    user: UserSession = Depends(require_ai_consent),
+):
     """
     Generates contextual, evidence-grounded resume tailoring suggestions.
     Guarantees zero fabricated metrics, employers, or skills.
@@ -409,6 +460,14 @@ def create_tailoring_plan(req: TailorPlanRequest, user: UserSession = Depends(ge
             events_count=0
         )
         db.add(m)
+        record_ai_usage(
+            db,
+            user.id,
+            "/api/v3/tailor/plan",
+            plan.provider_used or p.name,
+            plan.model_used,
+            pii_minimized=True,
+        )
         db.commit()
 
     TAILOR_REVIEWS_DB[plan.review_id] = review_dict
@@ -557,7 +616,11 @@ def verify_claim(req: VerifyClaimRequest, user: UserSession = Depends(get_curren
     return verify_candidate_claim(req.claim, ledger)
 
 @router.post("/cover-letter", response_model=CoverLetterResponse)
-def create_cover_letter(req: CoverLetterRequest, user: UserSession = Depends(get_current_user_required)):
+def create_cover_letter(
+    req: CoverLetterRequest,
+    _verified: UserSession = Depends(require_verified_email),
+    user: UserSession = Depends(require_ai_consent),
+):
     """Generates a role-specific cover letter using actual candidate evidence only."""
     with SessionLocal() as db:
         resume = get_owned_resume_or_404(req.resume_id or "primary", user, db)
@@ -595,6 +658,14 @@ def create_cover_letter(req: CoverLetterRequest, user: UserSession = Depends(get
             updated_at=res.created_at
         )
         db.add(cl_model)
+        record_ai_usage(
+            db,
+            user.id,
+            "/api/v3/tailor/cover-letter",
+            res.provider_used or p.name,
+            res.model_used,
+            pii_minimized=True,
+        )
         db.commit()
 
     return res
@@ -625,7 +696,8 @@ def list_cover_letters(user: UserSession = Depends(get_current_user_required)):
 @router.post("/tailor-and-attach")
 def tailor_and_attach(
     req: TailorAndAttachRequest,
-    user: UserSession = Depends(get_current_user_required)
+    _verified: UserSession = Depends(require_verified_email),
+    user: UserSession = Depends(require_ai_consent),
 ):
     """
     In-Place Layout-Preserving Resume Tailoring:

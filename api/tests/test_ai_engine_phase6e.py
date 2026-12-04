@@ -46,7 +46,9 @@ def create_test_user_session(user_id: str, email: str, password: str = "securepa
         "role": "user",
         "created_at": "2026-11-19T00:00:00Z",
         "entitlements": ["free", "ats_check", "resume_edit", "tailor"],
-        "password_hash": pwd_hash
+        "password_hash": pwd_hash,
+        "ai_consent_at": "2026-11-19T00:00:00Z",
+        "ai_consent_version": settings.privacy.AI_CONSENT_VERSION,
     }
     users_db[email] = user_record
     

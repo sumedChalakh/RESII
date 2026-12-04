@@ -4,6 +4,7 @@ import { useDispatch } from 'react-redux';
 import { AppDispatch } from '../store';
 import { loginDemo, fetchSession } from '../store/authSlice';
 import { Sparkles, ArrowRight, Lock } from 'lucide-react';
+import { copy } from '../i18n/en';
 
 export const LoginPage: React.FC = () => {
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -338,8 +339,11 @@ export const LoginPage: React.FC = () => {
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--color-ink)' }}>
-                Password
+              <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--color-ink)' }}>
+                <span>Password</span>
+                <Link to="/forgot-password" style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-primary)', textDecoration: 'none' }}>
+                  {copy.auth.forgotPasswordLink}
+                </Link>
               </label>
               <input
                 type="password"
@@ -432,8 +436,11 @@ export const LoginPage: React.FC = () => {
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--color-ink)' }}>
-                Password
+              <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--color-ink)' }}>
+                <span>Password</span>
+                <Link to="/forgot-password" style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-primary)', textDecoration: 'none' }}>
+                  {copy.auth.forgotPasswordLink}
+                </Link>
               </label>
               <input
                 type="password"

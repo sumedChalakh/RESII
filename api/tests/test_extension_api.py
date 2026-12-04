@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 from api.main import app
 from api.config import settings
 from api.rate_limiter import limiter
+from api.security import unsign_session_id, generate_csrf_token
 
 client = TestClient(app)
 
@@ -11,6 +12,14 @@ client = TestClient(app)
 def _get_paired_extension_token():
     login_res = client.post("/api/auth/demo-login")
     assert login_res.status_code == 200
+    sid = unsign_session_id(login_res.cookies.get(settings.COOKIE_NAME), settings.SECRET_KEY)
+    csrf = generate_csrf_token(sid, settings.SECRET_KEY)
+    consent_res = TestClient(app, cookies=login_res.cookies).put(
+        "/api/account/ai-consent",
+        json={"consented": True},
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert consent_res.status_code == 200
     code_res = TestClient(app, cookies=login_res.cookies).post("/api/v3/extension/pairing-code")
     assert code_res.status_code == 200
     code = code_res.json()["pairing_code"]

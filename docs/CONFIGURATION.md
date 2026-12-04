@@ -2,7 +2,7 @@
 
 > Auto-generated from `api/config.py` by `scripts/generate_config_docs.py`. Do not edit manually.
 
-Total configuration fields: **100**
+Total configuration fields: **130**
 
 ## Group: `branding`
 
@@ -23,10 +23,11 @@ Total configuration fields: **100**
 | `security.CSRF_COOKIE_NAME` | `CSRF_COOKIE_NAME` | `str` | `resii_csrf` | No |
 | `security.COOKIE_SECURE` | `COOKIE_SECURE` | `Optional[bool]` | `None` | Yes (prod) |
 | `security.COOKIE_SAMESITE` | `COOKIE_SAMESITE` | `str` | `lax` | No |
-| `security.DEMO_MODE_ENABLED` | `RESII_DEMO_MODE` | `bool` | `True` | No |
+| `security.DEMO_MODE_ENABLED` | `RESII_DEMO_MODE` | `bool` | `False` | No |
 | `security.DEMO_USER_ID` | `DEMO_USER_ID` | `str` | `usr_demo_101` | No |
 | `security.DEMO_USER_EMAIL` | `DEMO_USER_EMAIL` | `str` | `demo@resii.com` | No |
 | `security.DEMO_USER_PASSWORD` | `DEMO_USER_PASSWORD` | `Optional[str]` | `(secret / unset by default)` | No |
+| `security.REQUIRE_EMAIL_VERIFICATION` | `REQUIRE_EMAIL_VERIFICATION` | `bool` | `False` | No |
 | `security.MIN_SECRET_LENGTH` | (internal invariant) | `int` | `(masked)` | No |
 
 ## Group: `session`
@@ -52,6 +53,12 @@ Total configuration fields: **100**
 | `rate_limits.RATE_LIMIT_EXT_PAIR_EMAIL` | `RATE_LIMIT_EXT_PAIR_EMAIL` | `str` | `5/60s` | No |
 | `rate_limits.RATE_LIMIT_EXT_PAIR_IP` | `RATE_LIMIT_EXT_PAIR_IP` | `str` | `10/60s` | No |
 | `rate_limits.RATE_LIMIT_BILLING_PROMO` | `RATE_LIMIT_BILLING_PROMO` | `str` | `10/60s` | No |
+| `rate_limits.RATE_LIMIT_PASSWORD_RESET_IP` | `RATE_LIMIT_PASSWORD_RESET_IP` | `str` | `(masked)` | No |
+| `rate_limits.RATE_LIMIT_PASSWORD_RESET_EMAIL` | `RATE_LIMIT_PASSWORD_RESET_EMAIL` | `str` | `(masked)` | No |
+| `rate_limits.RATE_LIMIT_EMAIL_VERIFY_IP` | `RATE_LIMIT_EMAIL_VERIFY_IP` | `str` | `10/300s` | No |
+| `rate_limits.RATE_LIMIT_EMAIL_VERIFY_USER` | `RATE_LIMIT_EMAIL_VERIFY_USER` | `str` | `3/300s` | No |
+| `rate_limits.RATE_LIMIT_ACCOUNT_EXPORT` | `RATE_LIMIT_ACCOUNT_EXPORT` | `str` | `3/3600s` | No |
+| `rate_limits.RATE_LIMIT_ACCOUNT_DELETE` | `RATE_LIMIT_ACCOUNT_DELETE` | `str` | `5/300s` | No |
 | `rate_limits.RATE_LIMIT_BACKEND` | `RATE_LIMIT_BACKEND` | `str` | `memory` | No |
 | `rate_limits.RATE_LIMIT_FAIL_CLOSED` | `RATE_LIMIT_FAIL_CLOSED` | `bool` | `True` | No |
 | `rate_limits.RATE_LIMIT_GC_INTERVAL_SECONDS` | `RATE_LIMIT_GC_INTERVAL_SECONDS` | `int` | `300` | No |
@@ -144,6 +151,39 @@ Total configuration fields: **100**
 | `jobs.JOB_FEED_UNFILTERED_POOL_LIMIT` | `JOB_FEED_UNFILTERED_POOL_LIMIT` | `int` | `200` | No |
 | `jobs.JOB_FEED_FILTERED_POOL_LIMIT` | `JOB_FEED_FILTERED_POOL_LIMIT` | `int` | `100` | No |
 | `jobs.TOP_MATCHES_PREVIEW_LIMIT` | `TOP_MATCHES_PREVIEW_LIMIT` | `int` | `5` | No |
+
+## Group: `email`
+
+| Field Path | Env Variable | Type | Default | Required in Prod |
+| --- | --- | --- | --- | --- |
+| `email.EMAIL_FEATURES_ENABLED` | `EMAIL_FEATURES_ENABLED` | `Optional[bool]` | `None` | No |
+| `email.EMAIL_BACKEND` | `EMAIL_BACKEND` | `str` | `console` | No |
+| `email.EMAIL_FROM_ADDRESS` | `EMAIL_FROM_ADDRESS` | `Optional[str]` | `None` | No |
+| `email.EMAIL_FROM_NAME` | `EMAIL_FROM_NAME` | `str` | `` | No |
+| `email.SMTP_HOST` | `SMTP_HOST` | `Optional[str]` | `None` | No |
+| `email.SMTP_PORT` | `SMTP_PORT` | `int` | `587` | No |
+| `email.SMTP_USERNAME` | `SMTP_USERNAME` | `Optional[str]` | `None` | No |
+| `email.SMTP_PASSWORD` | `SMTP_PASSWORD` | `Optional[str]` | `(secret / unset by default)` | No |
+| `email.SMTP_USE_TLS` | `SMTP_USE_TLS` | `bool` | `True` | No |
+| `email.SMTP_TIMEOUT_SECONDS` | `SMTP_TIMEOUT_SECONDS` | `float` | `15.0` | No |
+
+## Group: `privacy`
+
+| Field Path | Env Variable | Type | Default | Required in Prod |
+| --- | --- | --- | --- | --- |
+| `privacy.PASSWORD_RESET_TOKEN_TTL_SECONDS` | `PASSWORD_RESET_TOKEN_TTL_SECONDS` | `int` | `(masked)` | No |
+| `privacy.PASSWORD_RESET_TIMING_FLOOR_MS` | `PASSWORD_RESET_TIMING_FLOOR_MS` | `int` | `(masked)` | No |
+| `privacy.EMAIL_VERIFICATION_TOKEN_TTL_SECONDS` | `EMAIL_VERIFICATION_TOKEN_TTL_SECONDS` | `int` | `(masked)` | No |
+| `privacy.TOKEN_PURGE_RETENTION_SECONDS` | `TOKEN_PURGE_RETENTION_SECONDS` | `int` | `(masked)` | No |
+| `privacy.OAUTH_STATE_PURGE_RETENTION_SECONDS` | `OAUTH_STATE_PURGE_RETENTION_SECONDS` | `int` | `3600` | No |
+| `privacy.AI_CONSENT_VERSION` | `AI_CONSENT_VERSION` | `str` | `2026-12-01` | No |
+| `privacy.AI_USAGE_LOG_RETENTION_SECONDS` | `AI_USAGE_LOG_RETENTION_SECONDS` | `int` | `7776000` | No |
+| `privacy.AI_USAGE_LOG_DISPLAY_LIMIT` | `AI_USAGE_LOG_DISPLAY_LIMIT` | `int` | `20` | No |
+| `privacy.DATA_EXPORT_MAX_BYTES` | `DATA_EXPORT_MAX_BYTES` | `int` | `52428800` | No |
+| `privacy.DATA_EXPORT_MAX_FILES` | `DATA_EXPORT_MAX_FILES` | `int` | `200` | No |
+| `privacy.ACCOUNT_DELETE_CONFIRMATION_PHRASE` | `ACCOUNT_DELETE_CONFIRMATION_PHRASE` | `str` | `DELETE MY ACCOUNT` | No |
+| `privacy.BACKUP_DELETED_USER_RETENTION_DAYS` | `BACKUP_DELETED_USER_RETENTION_DAYS` | `int` | `30` | No |
+| `privacy.OAUTH_REAUTH_MAX_AGE_SECONDS` | `OAUTH_REAUTH_MAX_AGE_SECONDS` | `int` | `300` | No |
 
 ## Group: `core`
 

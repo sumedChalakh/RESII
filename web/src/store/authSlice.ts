@@ -8,6 +8,9 @@ export interface UserSession {
   avatar_url?: string;
   created_at: string;
   entitlements: string[];
+  email_verified_at?: string | null;
+  ai_consent_at?: string | null;
+  ai_consent_version?: string | null;
 }
 
 interface AuthState {

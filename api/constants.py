@@ -99,3 +99,28 @@ SOURCE_DISPLAY_NAMES = {
 
 # Sources whose ToS require linking back to the source root domain rather than only deep links
 ROOT_LINK_SOURCE_SLUGS = frozenset({"adzuna", "arbeitnow"})
+
+# =============================================================================
+# Account Lifecycle, Auth Tokens, AI Consent & PII Minimization Invariants
+# =============================================================================
+TOKEN_PURPOSE_PASSWORD_RESET: str = "password_reset"
+TOKEN_PURPOSE_EMAIL_VERIFICATION: str = "email_verification"
+
+CODE_AI_CONSENT_REQUIRED: str = "ai_consent_required"
+CODE_EMAIL_NOT_VERIFIED: str = "email_not_verified"
+
+PII_PLACEHOLDER_NAME: str = "[CANDIDATE]"
+PII_PLACEHOLDER_EMAIL: str = "[EMAIL_REDACTED]"
+PII_PLACEHOLDER_PHONE: str = "[PHONE_REDACTED]"
+PII_PLACEHOLDER_LINK: str = "[LINK_REDACTED]"
+PII_PLACEHOLDER_ADDRESS: str = "[ADDRESS_REDACTED]"
+
+# AI tasks where candidate display name is permitted after contact/location PII removal
+TASKS_REQUIRING_CANDIDATE_NAME = frozenset({"cover_letter"})
+TASKS_FULL_PII_STRIP = frozenset({"job_analysis", "resume_match", "tailor_plan", "bullet_rewrite"})
+
+# Technical time / serialization / streaming invariants
+SECONDS_PER_MINUTE: int = 60
+EXPORT_JSON_INDENT: int = 2
+EXPORT_SPOOL_MEMORY_BYTES: int = 4 * 1024 * 1024
+PROMPT_CLAIM_PREVIEW_LIMIT: int = 10

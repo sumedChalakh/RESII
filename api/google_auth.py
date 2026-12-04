@@ -4,7 +4,8 @@ import secrets
 import uuid
 import threading
 import urllib.parse
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, Iterator
+from collections.abc import MutableMapping
 import httpx
 from api.timeutil import utc_now_iso
 from fastapi import APIRouter, Request, Response, HTTPException, Depends, status
@@ -21,54 +22,136 @@ from api.models import (
     UserSeasonModel,
     UserBillingModel,
     OAuthAccountModel,
+    OAuthStateModel,
 )
 from api.database import active_sessions
-from api.auth import _set_auth_cookies, get_current_user_optional, get_current_user_required
+from api.auth import _set_auth_cookies, extract_session_metadata, get_current_user_optional, get_current_user_required
 from api.security import sign_session_id, unsign_session_id
 from api.schemas import UserSession, AuthResponse
 
 router = APIRouter(prefix="/api/v3/auth/google", tags=["Google OAuth"])
 alias_router = APIRouter(prefix="/api/auth/google", tags=["Google OAuth"])
 
-# Thread-safe in-memory store for active OAuth states
-_oauth_states_lock = threading.Lock()
-_oauth_states: Dict[str, Dict[str, Any]] = {}
+class OAuthStatesProxy(MutableMapping):
+    """Database-backed OAuth CSRF state store supporting multi-worker callbacks."""
+
+    def __getitem__(self, state: str) -> Dict[str, Any]:
+        with SessionLocal() as db:
+            row = db.query(OAuthStateModel).filter(OAuthStateModel.state == state).first()
+            if not row:
+                raise KeyError(state)
+            return {
+                "nonce": row.nonce,
+                "created_at": row.created_at,
+                "expires_at": row.expires_at,
+                "redirect_url": row.redirect_url,
+            }
+
+    def __setitem__(self, state: str, data: Dict[str, Any]) -> None:
+        now = float(data.get("created_at", time.time()))
+        ttl = float(settings.session.OAUTH_STATE_TTL_SECONDS)
+        expires = float(data.get("expires_at", now + ttl))
+        with SessionLocal() as db:
+            row = db.query(OAuthStateModel).filter(OAuthStateModel.state == state).first()
+            if row:
+                row.nonce = data.get("nonce", "")
+                row.redirect_url = data.get("redirect_url") or "/dashboard"
+                row.created_at = now
+                row.expires_at = expires
+            else:
+                db.add(
+                    OAuthStateModel(
+                        state=state,
+                        nonce=data.get("nonce", ""),
+                        redirect_url=data.get("redirect_url") or "/dashboard",
+                        created_at=now,
+                        expires_at=expires,
+                    )
+                )
+            db.commit()
+
+    def __delitem__(self, state: str) -> None:
+        with SessionLocal() as db:
+            deleted = db.query(OAuthStateModel).filter(OAuthStateModel.state == state).delete(synchronize_session=False)
+            db.commit()
+            if not deleted:
+                raise KeyError(state)
+
+    def __iter__(self) -> Iterator[str]:
+        with SessionLocal() as db:
+            states = [r[0] for r in db.query(OAuthStateModel.state).all()]
+        return iter(states)
+
+    def __len__(self) -> int:
+        with SessionLocal() as db:
+            return db.query(OAuthStateModel).count()
+
+    def clear(self) -> None:
+        with SessionLocal() as db:
+            db.query(OAuthStateModel).delete(synchronize_session=False)
+            db.commit()
+
+
+_oauth_states = OAuthStatesProxy()
 
 
 def _purge_expired_states():
     now = time.time()
     ttl = float(settings.session.OAUTH_STATE_TTL_SECONDS)
-    expired = [s for s, data in _oauth_states.items() if now - data.get("created_at", 0) > ttl]
-    for s in expired:
-        _oauth_states.pop(s, None)
+    cutoff = now - ttl
+    with SessionLocal() as db:
+        db.query(OAuthStateModel).filter(
+            (OAuthStateModel.expires_at < now) | (OAuthStateModel.created_at < cutoff)
+        ).delete(synchronize_session=False)
+        db.commit()
 
 
 def _store_oauth_state(state: str, nonce: str, redirect_url: Optional[str] = None):
-    with _oauth_states_lock:
-        _purge_expired_states()
-        _oauth_states[state] = {
-            "nonce": nonce,
-            "created_at": time.time(),
-            "redirect_url": redirect_url or "/dashboard"
-        }
+    _purge_expired_states()
+    now = time.time()
+    ttl = float(settings.session.OAUTH_STATE_TTL_SECONDS)
+    _oauth_states[state] = {
+        "nonce": nonce,
+        "created_at": now,
+        "expires_at": now + ttl,
+        "redirect_url": redirect_url or "/dashboard",
+    }
 
 
 def _verify_and_consume_state(state: str, cookie_state: Optional[str] = None) -> Optional[Dict[str, Any]]:
     if not state:
         return None
 
-    with _oauth_states_lock:
-        _purge_expired_states()
-        state_data = _oauth_states.pop(state, None)
-
-    if state_data:
-        return state_data
-
-    # Fallback to signed cookie verification if server was restarted between redirect and callback
+    cookie_verified = False
     if cookie_state:
         unsigned = unsign_session_id(cookie_state, settings.SECRET_KEY)
-        if unsigned and hmac.compare_digest(unsigned.encode("utf-8"), state.encode("utf-8")):
-            return {"nonce": "", "created_at": time.time(), "redirect_url": "/dashboard"}
+        if not unsigned or not hmac.compare_digest(unsigned.encode("utf-8"), state.encode("utf-8")):
+            return None
+        cookie_verified = True
+
+    now = time.time()
+    _purge_expired_states()
+    with SessionLocal() as db:
+        row = db.query(OAuthStateModel).filter(
+            OAuthStateModel.state == state,
+            OAuthStateModel.expires_at >= now,
+        ).first()
+        if row:
+            payload = {
+                "nonce": row.nonce,
+                "created_at": row.created_at,
+                "redirect_url": row.redirect_url,
+            }
+            deleted = db.query(OAuthStateModel).filter(
+                OAuthStateModel.state == state,
+                OAuthStateModel.expires_at >= now,
+            ).delete(synchronize_session=False)
+            db.commit()
+            if deleted == 1:
+                return payload
+
+    if cookie_verified:
+        return {"nonce": "", "created_at": now, "redirect_url": "/dashboard"}
 
     return None
 
@@ -310,6 +393,8 @@ async def google_oauth_callback(
             # Update identity metadata
             oauth_entry.updated_at = now_iso
             oauth_entry.raw_profile = id_info
+            if not user_model.email_verified_at:
+                user_model.email_verified_at = now_iso
             if avatar_url and not user_model.avatar_url:
                 user_model.avatar_url = avatar_url
             db.commit()
@@ -336,6 +421,8 @@ async def google_oauth_callback(
 
                 if avatar_url and not user_model.avatar_url:
                     user_model.avatar_url = avatar_url
+                if not user_model.email_verified_at:
+                    user_model.email_verified_at = now_iso
 
                 # Also mark Google connected in profile
                 profile = db.query(UserProfileModel).filter(UserProfileModel.user_id == user_model.id).first()
@@ -358,7 +445,8 @@ async def google_oauth_callback(
                     avatar_url=avatar_url,
                     created_at=now_iso,
                     entitlements=["free", "ats_check", "resume_edit", "job_search"],
-                    password_hash=unmatchable_pw
+                    password_hash=unmatchable_pw,
+                    email_verified_at=now_iso,
                 )
                 db.add(new_user)
                 db.flush()
@@ -447,7 +535,10 @@ async def google_oauth_callback(
             "avatar_url": user_model.avatar_url,
             "created_at": user_model.created_at,
             "entitlements": list(user_model.entitlements or []),
-            "password_hash": user_model.password_hash
+            "password_hash": user_model.password_hash,
+            "email_verified_at": user_model.email_verified_at,
+            "ai_consent_at": user_model.ai_consent_at,
+            "ai_consent_version": user_model.ai_consent_version,
         }
 
     # 7. Session Creation & Session Rotation
@@ -458,10 +549,13 @@ async def google_oauth_callback(
 
     session_id = f"sess_{secrets.token_urlsafe(32)}"
     now = time.time()
+    sess_meta = extract_session_metadata(request)
     active_sessions[session_id] = {
         "user": user_data,
         "created_at": now,
-        "last_active": now
+        "last_active": now,
+        "user_agent": sess_meta["user_agent"],
+        "ip_address": sess_meta["ip_address"],
     }
 
     clean_user = {k: v for k, v in user_data.items() if k != "password_hash"}

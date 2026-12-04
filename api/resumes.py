@@ -14,7 +14,8 @@ from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Response, 
 from api.ingestion import extract_text_from_file, parse_text_into_document_tree
 from api.layout_engine import calculate_layout_budget, compute_ats_score, compute_ats_detailed_analysis
 from api.ownership import require_owned_resume, get_owned_resume_or_404
-from api.auth import get_current_user_required, get_current_user_optional
+from api.auth import get_current_user_required, get_current_user_optional, require_verified_email
+from api.ai.privacy import require_ai_consent, strip_pii_from_text, record_ai_usage
 from api.schemas import UserSession
 from api.security import validate_file_content
 from api.config import settings
@@ -609,14 +610,19 @@ class BulletRewriteRequest(BaseModel):
 @router.post("/ai-rewrite-bullet")
 def ai_rewrite_bullet(
     req: BulletRewriteRequest,
-    user: UserSession = Depends(get_current_user_required)
+    _verified: UserSession = Depends(require_verified_email),
+    user: UserSession = Depends(require_ai_consent),
 ):
     """
     Rewrites a single resume bullet point using OpenRouter AI.
     Grounds rewrite strictly in candidate's original text, applies active verbs,
     removes fluff, and optimizes for ATS parsers.
     """
-    clean_text = req.bullet_text.strip().lstrip("•-* ").strip()
+    clean_text = strip_pii_from_text(
+        req.bullet_text.strip().lstrip("•-* ").strip(),
+        candidate_name=user.name,
+        strip_name=True,
+    )
     if not clean_text:
         return {"original": req.bullet_text, "rewrite": req.bullet_text, "provider": "noop"}
 
@@ -650,6 +656,8 @@ def ai_rewrite_bullet(
             temperature=0.3
         )
         if isinstance(ai_resp, str) and ai_resp.strip():
+            with SessionLocal() as db:
+                record_ai_usage(db, user.id, "/api/v3/resumes/ai-rewrite-bullet", "openrouter", model_name, pii_minimized=True)
             cleaned = ai_resp.strip().strip('"\'').lstrip("•-* ").strip()
             lines = [l.strip().lstrip("•-* ").strip() for l in cleaned.splitlines() if l.strip()]
             final_rewrite = lines[0] if lines else cleaned

@@ -56,7 +56,9 @@ def create_user_session(user_id: str, email: str):
         "role": "user",
         "created_at": "2026-11-20T00:00:00Z",
         "entitlements": ["free", "ats_check", "resume_edit", "tailor"],
-        "password_hash": pwd_hash
+        "password_hash": pwd_hash,
+        "ai_consent_at": "2026-11-20T00:00:00Z",
+        "ai_consent_version": settings.privacy.AI_CONSENT_VERSION,
     }
     users_db[email] = user_record
     
@@ -70,8 +72,14 @@ def create_user_session(user_id: str, email: str):
                 name=f"User {user_id}",
                 role="user",
                 password_hash=pwd_hash,
-                created_at="2026-11-20T00:00:00Z"
+                created_at="2026-11-20T00:00:00Z",
+                ai_consent_at="2026-11-20T00:00:00Z",
+                ai_consent_version=settings.privacy.AI_CONSENT_VERSION,
             ))
+            db_session.commit()
+        else:
+            existing.ai_consent_at = "2026-11-20T00:00:00Z"
+            existing.ai_consent_version = settings.privacy.AI_CONSENT_VERSION
             db_session.commit()
 
     session_id = f"sess_{user_id}_{int(time.time()*1000)}"

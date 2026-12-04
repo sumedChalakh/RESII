@@ -9,8 +9,10 @@ from pydantic import BaseModel
 from sqlalchemy import update
 from api.config import settings
 from api.schemas import UserSession
-from api.auth import get_current_user, get_current_user_required
-from api.database import active_sessions, users_db
+from api.auth import get_current_user, get_current_user_required, require_verified_email
+from api.ai.privacy import require_ai_consent
+from api.database import users_db
+from api.timeutil import utc_now_iso
 from api.db import SessionLocal
 from api.rate_limiter import limiter, resolve_client_ip
 from api.models import (
@@ -54,7 +56,7 @@ class GenerateExtensionAnswersRequest(BaseModel):
 
 
 @router.post("/pairing-code")
-def generate_extension_pairing_code(user: UserSession = Depends(get_current_user_required)):
+def generate_extension_pairing_code(user: UserSession = Depends(require_verified_email)):
     """
     Generates a cryptographically random, single-use pairing code with >= 128 bits of entropy
     valid for 5 minutes (300 seconds). Bound strictly to the authenticated user.
@@ -98,7 +100,7 @@ def generate_extension_pairing_code(user: UserSession = Depends(get_current_user
 
 
 @router.api_route("/quick-pair", methods=["GET", "POST"])
-def quick_pair_extension(request: Request, user: UserSession = Depends(get_current_user_required)):
+def quick_pair_extension(request: Request, user: UserSession = Depends(require_verified_email)):
     """
     1-Click pairing for browser extension connecting to active authenticated user session.
     Requires an authenticated user session; unauthenticated access is strictly forbidden.
@@ -127,22 +129,6 @@ def quick_pair_extension(request: Request, user: UserSession = Depends(get_curre
         )
         db.add(tok_entry)
         db.commit()
-
-    active_sessions[raw_token] = {
-        "user": {
-            "id": user_id,
-            "name": user_name,
-            "email": user_email,
-            "role": "user",
-            "entitlements": ["free", "ats_check", "resume_edit", "job_search", "tailor"]
-        },
-        "user_id": user_id,
-        "token_id": tok_id,
-        "created_at": now,
-        "last_active": now,
-        "revoked": False,
-        "is_extension": True
-    }
 
     return {
         "status": "paired",
@@ -257,22 +243,6 @@ def pair_extension(req: ExtensionPairRequest, request: Request):
         db.add(tok_entry)
         db.commit()
 
-    active_sessions[raw_token] = {
-        "user": {
-            "id": user_id,
-            "name": user_name,
-            "email": user_email,
-            "role": "user",
-            "entitlements": ["free", "ats_check", "resume_edit", "job_search", "tailor"]
-        },
-        "user_id": user_id,
-        "token_id": tok_id,
-        "created_at": now,
-        "last_active": now,
-        "revoked": False,
-        "is_extension": True
-    }
-
     return {
         "status": "paired",
         "token": raw_token,
@@ -303,8 +273,6 @@ def disconnect_extension(
         session_token = request.headers.get("x-extension-token").strip()
 
     if session_token:
-        if session_token in active_sessions:
-            del active_sessions[session_token]
         tok_hash = hashlib.sha256(session_token.encode("utf-8")).hexdigest()
         with SessionLocal() as db:
             db.execute(
@@ -313,7 +281,7 @@ def disconnect_extension(
                     ExtensionTokenModel.user_id == user.id,
                     ExtensionTokenModel.token_hash == tok_hash
                 )
-                .values(revoked=True)
+                .values(revoked=True, revoked_at=utc_now_iso())
             )
             db.commit()
 
@@ -326,7 +294,7 @@ def disconnect_extension(
 @router.post("/rotate-token")
 def rotate_extension_token(
     request: Request,
-    user: UserSession = Depends(get_current_user_required)
+    user: UserSession = Depends(require_verified_email)
 ):
     """
     Securely rotates the candidate's extension credential.
@@ -344,10 +312,6 @@ def rotate_extension_token(
     new_token_hash = hashlib.sha256(new_raw_token.encode("utf-8")).hexdigest()
     expires_at = now + float(settings.session.EXTENSION_TOKEN_TTL_SECONDS)
 
-    # Invalidate old session in active_sessions first (outside of db context to prevent nested locks)
-    if old_token and old_token in active_sessions:
-        del active_sessions[old_token]
-
     with SessionLocal() as db:
         if old_token:
             old_hash = hashlib.sha256(old_token.encode("utf-8")).hexdigest()
@@ -357,7 +321,7 @@ def rotate_extension_token(
                     ExtensionTokenModel.user_id == user.id,
                     ExtensionTokenModel.token_hash == old_hash
                 )
-                .values(revoked=True)
+                .values(revoked=True, revoked_at=utc_now_iso())
             )
 
         new_tok_id = f"ext_tok_{uuid.uuid4().hex[:12]}"
@@ -374,22 +338,6 @@ def rotate_extension_token(
         )
         db.add(new_tok_entry)
         db.commit()
-
-    active_sessions[new_raw_token] = {
-        "user": {
-            "id": user.id,
-            "name": user.name,
-            "email": user.email,
-            "role": user.role,
-            "entitlements": user.entitlements
-        },
-        "user_id": user.id,
-        "token_id": new_tok_id,
-        "created_at": now,
-        "last_active": now,
-        "revoked": False,
-        "is_extension": True
-    }
 
     return {
         "status": "rotated",
@@ -520,7 +468,8 @@ class ExtensionTailorRequest(BaseModel):
 @router.post("/tailor")
 def extension_tailor_resume(
     req: ExtensionTailorRequest,
-    user: UserSession = Depends(get_current_user_required)
+    _verified: UserSession = Depends(require_verified_email),
+    user: UserSession = Depends(require_ai_consent),
 ):
     """
     Real evidence-grounded resume tailoring for the Chrome Extension.
@@ -533,7 +482,7 @@ def extension_tailor_resume(
         company_name=req.company_name,
         resume_id=req.resume_id
     )
-    return create_tailoring_plan(plan_req, user=user)
+    return create_tailoring_plan(plan_req, _verified=user, user=user)
 
 
 class ExtensionMatchRequest(BaseModel):
@@ -544,7 +493,8 @@ class ExtensionMatchRequest(BaseModel):
 @router.post("/match")
 def extension_match_resume(
     req: ExtensionMatchRequest,
-    user: UserSession = Depends(get_current_user_required)
+    _verified: UserSession = Depends(require_verified_email),
+    user: UserSession = Depends(require_ai_consent),
 ):
     """
     Evaluates real ATS keyword and requirement match between target job and candidate resume.
@@ -554,7 +504,7 @@ def extension_match_resume(
         job_description=req.job_description,
         resume_id=req.resume_id
     )
-    return match_resume(match_req, user=user)
+    return match_resume(match_req, _verified=user, user=user)
 
 
 @router.post("/generate-answers")

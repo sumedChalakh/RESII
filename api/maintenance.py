@@ -7,13 +7,24 @@ Provides automated and CLI maintenance operations:
 """
 import os
 import time
+import json
+import sqlite3
 import argparse
 import logging
 from typing import Dict, Any, List, Tuple, Optional
 from sqlalchemy.orm import Session
 from api.db import SessionLocal
 from api.config import settings
-from api.models import SessionModel, ExtensionPairingCodeModel, ManagedFileModel
+from api.models import (
+    Base,
+    UserModel,
+    SessionModel,
+    ExtensionPairingCodeModel,
+    ManagedFileModel,
+    AuthTokenModel,
+    OAuthStateModel,
+    AIUsageLogModel,
+)
 from api.auth import purge_expired_sessions
 
 logger = logging.getLogger("resii.maintenance")
@@ -113,11 +124,144 @@ def audit_orphan_uploads(
     }
 
 
+def purge_auth_tokens(db: Session, max_age_seconds: Optional[int] = None, dry_run: bool = True) -> int:
+    """Purges consumed or expired password-reset and email-verification tokens past retention."""
+    retention = max_age_seconds if max_age_seconds is not None else settings.privacy.TOKEN_PURGE_RETENTION_SECONDS
+    now = time.time()
+    cutoff = now - retention
+    query = db.query(AuthTokenModel).filter(
+        (AuthTokenModel.consumed_at.is_not(None)) | (AuthTokenModel.expires_at < now),
+        AuthTokenModel.created_at < cutoff,
+    )
+    count = query.count()
+    if not dry_run and count > 0:
+        deleted = query.delete(synchronize_session=False)
+        db.commit()
+        return deleted
+    return count
+
+
+def purge_oauth_states(db: Session, max_age_seconds: Optional[int] = None, dry_run: bool = True) -> int:
+    """Purges expired Google OAuth state entries from oauth_states."""
+    retention = max_age_seconds if max_age_seconds is not None else settings.privacy.OAUTH_STATE_PURGE_RETENTION_SECONDS
+    now = time.time()
+    cutoff = now - retention
+    query = db.query(OAuthStateModel).filter(
+        (OAuthStateModel.expires_at < now) | (OAuthStateModel.created_at < cutoff)
+    )
+    count = query.count()
+    if not dry_run and count > 0:
+        deleted = query.delete(synchronize_session=False)
+        db.commit()
+        return deleted
+    return count
+
+
+def purge_ai_usage_logs(db: Session, max_age_seconds: Optional[int] = None, dry_run: bool = True) -> int:
+    """Purges old provider audit log entries past configured retention window."""
+    import datetime
+    retention = max_age_seconds if max_age_seconds is not None else settings.privacy.AI_USAGE_LOG_RETENTION_SECONDS
+    cutoff_iso = (
+        datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=retention)
+    ).isoformat()
+    query = db.query(AIUsageLogModel).filter(AIUsageLogModel.created_at < cutoff_iso)
+    count = query.count()
+    if not dry_run and count > 0:
+        deleted = query.delete(synchronize_session=False)
+        db.commit()
+        return deleted
+    return count
+
+
+def purge_deleted_users_from_backups(
+    db: Session,
+    backup_dir: Optional[str] = None,
+    retention_days: Optional[int] = None,
+    dry_run: bool = True,
+) -> Dict[str, Any]:
+    """
+    Scrubs deleted user IDs and their backup files from historical backup snapshots
+    once the configured retention window (BACKUP_DELETED_USER_RETENTION_DAYS) elapses.
+    """
+    target_dir = (backup_dir or settings.BACKUP_DIR or "").replace("\\", "/")
+    days = settings.privacy.BACKUP_DELETED_USER_RETENTION_DAYS if retention_days is None else retention_days
+    if not target_dir or not os.path.isdir(target_dir):
+        return {"backups_scanned": 0, "scrubbed_users": 0, "removed_backup_files": 0}
+
+    live_user_ids = {r[0] for r in db.query(UserModel.id).all()}
+    now = time.time()
+    min_age_seconds = max(0, int(days)) * 86400
+
+    backups_scanned = 0
+    scrubbed_users = 0
+    removed_backup_files = 0
+
+    for entry in sorted(os.listdir(target_dir)):
+        folder = os.path.join(target_dir, entry).replace("\\", "/")
+        backup_db = os.path.join(folder, "resii_backup.db").replace("\\", "/")
+        if not os.path.isdir(folder) or not os.path.isfile(backup_db):
+            continue
+        if min_age_seconds > 0 and (now - os.path.getmtime(backup_db)) < min_age_seconds:
+            continue
+
+        backups_scanned += 1
+        conn = sqlite3.connect(backup_db)
+        try:
+            cur = conn.cursor()
+            tables = {r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+            if "users" not in tables:
+                continue
+            backup_users = {r[0] for r in cur.execute("SELECT id FROM users").fetchall()}
+            orphaned_users = sorted(backup_users - live_user_ids)
+            if not orphaned_users:
+                continue
+
+            scrubbed_users += len(orphaned_users)
+            if dry_run:
+                continue
+
+            backup_uploads_dir = os.path.join(folder, "uploads").replace("\\", "/")
+            for uid in orphaned_users:
+                files_to_del: List[str] = []
+                if "managed_files" in tables:
+                    for (sp,) in cur.execute("SELECT storage_path FROM managed_files WHERE user_id = ?", (uid,)).fetchall():
+                        if sp:
+                            files_to_del.append(os.path.basename(sp.replace("\\", "/")))
+                if "tailored_resumes" in tables:
+                    for (tp,) in cur.execute("SELECT tailored_file_path FROM tailored_resumes WHERE user_id = ?", (uid,)).fetchall():
+                        if tp:
+                            files_to_del.append(os.path.basename(tp.replace("\\", "/")))
+
+                for table in reversed(Base.metadata.sorted_tables):
+                    if table.name not in tables or table.name == "users":
+                        continue
+                    cols = {c[1] for c in cur.execute(f'PRAGMA table_info("{table.name}")').fetchall()}
+                    if "user_id" in cols:
+                        cur.execute(f'DELETE FROM "{table.name}" WHERE user_id = ?', (uid,))
+                cur.execute("DELETE FROM users WHERE id = ?", (uid,))
+
+                for bn in set(files_to_del):
+                    fp = os.path.join(backup_uploads_dir, bn).replace("\\", "/")
+                    if os.path.isfile(fp):
+                        os.remove(fp)
+                        removed_backup_files += 1
+            conn.commit()
+        finally:
+            conn.close()
+
+    return {
+        "backups_scanned": backups_scanned,
+        "scrubbed_users": scrubbed_users,
+        "removed_backup_files": removed_backup_files,
+    }
+
+
 def run_maintenance(
     db: Session,
     dry_run: bool = True,
     delete_orphans: Optional[bool] = None,
-    uploads_dir: Optional[str] = None
+    uploads_dir: Optional[str] = None,
+    backup_dir: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Runs unified maintenance pipeline.
@@ -126,6 +270,10 @@ def run_maintenance(
     should_delete = delete_orphans if delete_orphans is not None else settings.MAINTENANCE_AUTO_DELETE_ORPHANS
     sessions_purged = purge_sessions(db, dry_run=dry_run)
     codes_purged = purge_pairing_codes(db, dry_run=dry_run)
+    tokens_purged = purge_auth_tokens(db, dry_run=dry_run)
+    oauth_states_purged = purge_oauth_states(db, dry_run=dry_run)
+    ai_logs_purged = purge_ai_usage_logs(db, dry_run=dry_run)
+    backup_scrub = purge_deleted_users_from_backups(db, backup_dir=backup_dir, dry_run=dry_run)
     uploads_audit = audit_orphan_uploads(
         db,
         uploads_dir=uploads_dir,
@@ -137,6 +285,10 @@ def run_maintenance(
         "dry_run": dry_run,
         "sessions_purged": sessions_purged,
         "pairing_codes_purged": codes_purged,
+        "auth_tokens_purged": tokens_purged,
+        "oauth_states_purged": oauth_states_purged,
+        "ai_usage_logs_purged": ai_logs_purged,
+        "backup_scrub": backup_scrub,
         "uploads": uploads_audit
     }
 

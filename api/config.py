@@ -77,6 +77,12 @@ class SecurityConfig(BaseModel):
     DEMO_USER_ID: str = Field(default_factory=lambda: os.getenv("DEMO_USER_ID", "usr_demo_101"))
     DEMO_USER_EMAIL: str = Field(default_factory=lambda: os.getenv("DEMO_USER_EMAIL", "demo@resii.com"))
     DEMO_USER_PASSWORD: Optional[str] = Field(default_factory=lambda: os.getenv("DEMO_USER_PASSWORD", None))
+    REQUIRE_EMAIL_VERIFICATION: bool = Field(
+        default_factory=lambda: (
+            os.getenv("REQUIRE_EMAIL_VERIFICATION", "true" if os.getenv("ENVIRONMENT") == "production" else "false").lower() == "true"
+        ),
+        json_schema_extra={"env_var": "REQUIRE_EMAIL_VERIFICATION", "description": "Require verified email before extension pairing or LLM calls."},
+    )
     MIN_SECRET_LENGTH: int = Field(default=32, json_schema_extra={"env_var": None, "description": "Minimum cryptographic secret character length enforced at startup."})
 
 
@@ -98,6 +104,12 @@ class RateLimitConfig(BaseModel):
     RATE_LIMIT_EXT_PAIR_EMAIL: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_EXT_PAIR_EMAIL", "5/60s"))
     RATE_LIMIT_EXT_PAIR_IP: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_EXT_PAIR_IP", "10/60s"))
     RATE_LIMIT_BILLING_PROMO: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_BILLING_PROMO", "10/60s"))
+    RATE_LIMIT_PASSWORD_RESET_IP: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_PASSWORD_RESET_IP", "10/300s"))
+    RATE_LIMIT_PASSWORD_RESET_EMAIL: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_PASSWORD_RESET_EMAIL", "3/300s"))
+    RATE_LIMIT_EMAIL_VERIFY_IP: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_EMAIL_VERIFY_IP", "10/300s"))
+    RATE_LIMIT_EMAIL_VERIFY_USER: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_EMAIL_VERIFY_USER", "3/300s"))
+    RATE_LIMIT_ACCOUNT_EXPORT: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_ACCOUNT_EXPORT", "3/3600s"))
+    RATE_LIMIT_ACCOUNT_DELETE: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_ACCOUNT_DELETE", "5/300s"))
     RATE_LIMIT_BACKEND: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_BACKEND", "memory"))
     RATE_LIMIT_FAIL_CLOSED: bool = Field(default_factory=lambda: os.getenv("RATE_LIMIT_FAIL_CLOSED", "true").lower() == "true")
     RATE_LIMIT_GC_INTERVAL_SECONDS: int = Field(default_factory=lambda: int(os.getenv("RATE_LIMIT_GC_INTERVAL_SECONDS", "300")))
@@ -134,6 +146,41 @@ class BillingConfig(BaseModel):
     STRIPE_PRICE_ID_PRO: Optional[str] = Field(default_factory=lambda: os.getenv("STRIPE_PRICE_ID_PRO", None))
     STRIPE_PRICE_ID_UNLIMITED: Optional[str] = Field(default_factory=lambda: os.getenv("STRIPE_PRICE_ID_UNLIMITED", None))
     PLAN_CACHE_TTL_SECONDS: int = Field(default_factory=lambda: int(os.getenv("PLAN_CACHE_TTL_SECONDS", "300")))
+
+
+class EmailConfig(BaseModel):
+    EMAIL_FEATURES_ENABLED: Optional[bool] = Field(
+        default_factory=lambda: (
+            os.getenv("EMAIL_FEATURES_ENABLED", "").lower() == "true"
+            if os.getenv("EMAIL_FEATURES_ENABLED") is not None
+            else None
+        )
+    )
+    EMAIL_BACKEND: str = Field(default_factory=lambda: os.getenv("EMAIL_BACKEND", "console"))
+    EMAIL_FROM_ADDRESS: Optional[str] = Field(default_factory=lambda: os.getenv("EMAIL_FROM_ADDRESS", None))
+    EMAIL_FROM_NAME: str = Field(default_factory=lambda: os.getenv("EMAIL_FROM_NAME", ""))
+    SMTP_HOST: Optional[str] = Field(default_factory=lambda: os.getenv("SMTP_HOST", None))
+    SMTP_PORT: int = Field(default_factory=lambda: int(os.getenv("SMTP_PORT", "587")))
+    SMTP_USERNAME: Optional[str] = Field(default_factory=lambda: os.getenv("SMTP_USERNAME", None))
+    SMTP_PASSWORD: Optional[str] = Field(default_factory=lambda: os.getenv("SMTP_PASSWORD", None))
+    SMTP_USE_TLS: bool = Field(default_factory=lambda: os.getenv("SMTP_USE_TLS", "true").lower() == "true")
+    SMTP_TIMEOUT_SECONDS: float = Field(default_factory=lambda: float(os.getenv("SMTP_TIMEOUT_SECONDS", "15.0")))
+
+
+class PrivacyConfig(BaseModel):
+    PASSWORD_RESET_TOKEN_TTL_SECONDS: int = Field(default_factory=lambda: int(os.getenv("PASSWORD_RESET_TOKEN_TTL_SECONDS", "1800")))
+    PASSWORD_RESET_TIMING_FLOOR_MS: int = Field(default_factory=lambda: int(os.getenv("PASSWORD_RESET_TIMING_FLOOR_MS", "120")))
+    EMAIL_VERIFICATION_TOKEN_TTL_SECONDS: int = Field(default_factory=lambda: int(os.getenv("EMAIL_VERIFICATION_TOKEN_TTL_SECONDS", "86400")))
+    TOKEN_PURGE_RETENTION_SECONDS: int = Field(default_factory=lambda: int(os.getenv("TOKEN_PURGE_RETENTION_SECONDS", str(60 * 60 * 24 * 7))))
+    OAUTH_STATE_PURGE_RETENTION_SECONDS: int = Field(default_factory=lambda: int(os.getenv("OAUTH_STATE_PURGE_RETENTION_SECONDS", "3600")))
+    AI_CONSENT_VERSION: str = Field(default_factory=lambda: os.getenv("AI_CONSENT_VERSION", "2026-12-01"))
+    AI_USAGE_LOG_RETENTION_SECONDS: int = Field(default_factory=lambda: int(os.getenv("AI_USAGE_LOG_RETENTION_SECONDS", str(60 * 60 * 24 * 90))))
+    AI_USAGE_LOG_DISPLAY_LIMIT: int = Field(default_factory=lambda: int(os.getenv("AI_USAGE_LOG_DISPLAY_LIMIT", "20")))
+    DATA_EXPORT_MAX_BYTES: int = Field(default_factory=lambda: int(os.getenv("DATA_EXPORT_MAX_BYTES", str(50 * 1024 * 1024))))
+    DATA_EXPORT_MAX_FILES: int = Field(default_factory=lambda: int(os.getenv("DATA_EXPORT_MAX_FILES", "200")))
+    ACCOUNT_DELETE_CONFIRMATION_PHRASE: str = Field(default_factory=lambda: os.getenv("ACCOUNT_DELETE_CONFIRMATION_PHRASE", "DELETE MY ACCOUNT"))
+    BACKUP_DELETED_USER_RETENTION_DAYS: int = Field(default_factory=lambda: int(os.getenv("BACKUP_DELETED_USER_RETENTION_DAYS", "30")))
+    OAUTH_REAUTH_MAX_AGE_SECONDS: int = Field(default_factory=lambda: int(os.getenv("OAUTH_REAUTH_MAX_AGE_SECONDS", "300")))
 
 
 class UploadConfig(BaseModel):
@@ -215,6 +262,8 @@ class Settings(BaseModel):
     urls: URLConfig = Field(default_factory=URLConfig)
     ai: AIProviderConfig = Field(default_factory=AIProviderConfig)
     jobs: JobSyncConfig = Field(default_factory=JobSyncConfig)
+    email: EmailConfig = Field(default_factory=EmailConfig)
+    privacy: PrivacyConfig = Field(default_factory=PrivacyConfig)
 
     # Database URL
     DATABASE_URL: Optional[str] = None
@@ -327,6 +376,14 @@ class Settings(BaseModel):
         # In production, default demo mode to False unless explicitly configured
         if self.security.ENVIRONMENT == "production" and "RESII_DEMO_MODE" not in os.environ:
             self.security.DEMO_MODE_ENABLED = False
+
+        # Resolve email features flag: enabled by default in dev; in production opt-in unless EMAIL_FEATURES_ENABLED=true
+        if self.email.EMAIL_FEATURES_ENABLED is None:
+            if self.security.ENVIRONMENT == "production":
+                self.email.EMAIL_FEATURES_ENABLED = False
+            else:
+                env_email = os.getenv("EMAIL_FEATURES_ENABLED")
+                self.email.EMAIL_FEATURES_ENABLED = env_email.lower() == "true" if env_email is not None else True
 
         return self
 
@@ -524,6 +581,26 @@ def validate_production_config(s: Settings = settings):
                 cfg_logger.warning(
                     f"[Config Deprecation Warning] Model '{model_val}' uses a stale or free-tier identifier; configure an explicit production model."
                 )
+
+        # 7. Require real email transport configuration in production when email features are enabled
+        if s.email.EMAIL_FEATURES_ENABLED:
+            if not s.email.EMAIL_FROM_ADDRESS:
+                raise RuntimeError(
+                    "Production deployment with EMAIL_FEATURES_ENABLED=true requires EMAIL_FROM_ADDRESS."
+                )
+            if s.email.EMAIL_BACKEND.lower() != "smtp":
+                raise RuntimeError(
+                    "Production deployment with EMAIL_FEATURES_ENABLED=true requires EMAIL_BACKEND=smtp."
+                )
+            if not s.email.SMTP_HOST or s.email.SMTP_PORT <= 0:
+                raise RuntimeError(
+                    "Production deployment with EMAIL_BACKEND=smtp requires valid SMTP_HOST and SMTP_PORT."
+                )
+
+        if not s.privacy.AI_CONSENT_VERSION or not s.privacy.ACCOUNT_DELETE_CONFIRMATION_PHRASE:
+            raise RuntimeError(
+                "Production deployment requires non-empty AI_CONSENT_VERSION and ACCOUNT_DELETE_CONFIRMATION_PHRASE."
+            )
     else:
         if not s.SECRET_KEY or s.SECRET_KEY in KNOWN_DEFAULT_SECRETS or len(s.SECRET_KEY) < s.MIN_SECRET_LENGTH:
             raise RuntimeError(

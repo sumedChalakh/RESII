@@ -28,10 +28,15 @@ class UserModel(Base):
     created_at: Mapped[str] = mapped_column(String(64), nullable=False)
     entitlements: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
     password_hash: Mapped[str] = mapped_column(String(512), nullable=False)
+    email_verified_at: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    ai_consent_at: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    ai_consent_version: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
 
     # Relationships
     sessions = relationship("SessionModel", back_populates="user", cascade="all, delete-orphan")
     oauth_accounts = relationship("OAuthAccountModel", back_populates="user", cascade="all, delete-orphan")
+    auth_tokens = relationship("AuthTokenModel", back_populates="user", cascade="all, delete-orphan")
+    ai_usage_logs = relationship("AIUsageLogModel", back_populates="user", cascade="all, delete-orphan")
     resumes = relationship("ResumeModel", back_populates="user", cascade="all, delete-orphan")
     applications = relationship("JobApplicationModel", back_populates="user", cascade="all, delete-orphan")
     managed_files = relationship("ManagedFileModel", back_populates="user", cascade="all, delete-orphan")
@@ -67,6 +72,9 @@ class SessionModel(Base):
     created_at: Mapped[float] = mapped_column(Float, nullable=False, default=time.time)
     last_active: Mapped[float] = mapped_column(Float, nullable=False, default=time.time)
     revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    revoked_at: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    user_agent: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
+    ip_address: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
 
     __table_args__ = (
         Index("ix_sessions_revoked_last_active", "revoked", "last_active"),
@@ -83,9 +91,55 @@ class SessionModel(Base):
                 "name": self.user.name,
                 "role": self.user.role,
                 "entitlements": self.user.entitlements,
-                "password_hash": self.user.password_hash
+                "password_hash": self.user.password_hash,
+                "email_verified_at": self.user.email_verified_at,
+                "ai_consent_at": self.user.ai_consent_at,
+                "ai_consent_version": self.user.ai_consent_version,
             }
         return {}
+
+
+class AuthTokenModel(Base):
+    __tablename__ = "auth_tokens"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(64), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    purpose: Mapped[str] = mapped_column(String(32), index=True, nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(128), unique=True, index=True, nullable=False)
+    created_at: Mapped[float] = mapped_column(Float, nullable=False, default=time.time)
+    expires_at: Mapped[float] = mapped_column(Float, index=True, nullable=False)
+    consumed_at: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+
+    __table_args__ = (
+        Index("ix_auth_tokens_user_purpose", "user_id", "purpose"),
+    )
+
+    user = relationship("UserModel", back_populates="auth_tokens")
+
+
+class OAuthStateModel(Base):
+    __tablename__ = "oauth_states"
+
+    state: Mapped[str] = mapped_column(String(128), primary_key=True)
+    nonce: Mapped[str] = mapped_column(String(128), nullable=False)
+    redirect_url: Mapped[str] = mapped_column(String(1024), nullable=False)
+    created_at: Mapped[float] = mapped_column(Float, index=True, nullable=False, default=time.time)
+    expires_at: Mapped[float] = mapped_column(Float, index=True, nullable=False)
+
+
+class AIUsageLogModel(Base):
+    __tablename__ = "ai_usage_logs"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(64), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    endpoint: Mapped[str] = mapped_column(String(128), nullable=False)
+    provider: Mapped[str] = mapped_column(String(64), nullable=False)
+    model: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    consent_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    pii_minimized: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+
+    user = relationship("UserModel", back_populates="ai_usage_logs")
 
 
 class JobSyncLockModel(Base):
@@ -480,6 +534,7 @@ class ExtensionTokenModel(Base):
     expires_at: Mapped[float] = mapped_column(Float, nullable=False)
     last_used_at: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    revoked_at: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     scope: Mapped[str] = mapped_column(String(128), default="extension:full", nullable=False)
 
     user = relationship("UserModel")

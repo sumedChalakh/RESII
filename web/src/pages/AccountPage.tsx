@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { RootState } from '../store';
+import { RootState, AppDispatch } from '../store';
+import { fetchSession, setUser } from '../store/authSlice';
 import { addXp } from '../store/seasonSlice';
-import { User, Chrome, HardDrive, Download, Trash2, CheckCircle2, Save, Mail, Bell, Cpu, AlertCircle, RefreshCw, Sliders } from 'lucide-react';
+import { copy } from '../i18n/en';
+import { User, Chrome, HardDrive, Download, Trash2, CheckCircle2, Save, Mail, Bell, Cpu, AlertCircle, RefreshCw, Sliders, ShieldCheck, KeyRound, Laptop } from 'lucide-react';
 
 export const AccountPage: React.FC = () => {
-  const dispatch = useDispatch();
+  const dispatch = useDispatch<AppDispatch>();
   const { user } = useSelector((state: RootState) => state.auth);
 
   const [name, setName] = useState(user?.name || 'Alex Rivera');
@@ -29,6 +31,47 @@ export const AccountPage: React.FC = () => {
 
   const [saving, setSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
+
+  // Lifecycle & Privacy States
+  const [verifyMsg, setVerifyMsg] = useState<string | null>(null);
+  const [verifySending, setVerifySending] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [pwMessage, setPwMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pwSaving, setPwSaving] = useState(false);
+
+  const [sessions, setSessions] = useState<Array<{ id: string; device_label: string; masked_ip: string; created_at: number; last_active: number; is_current: boolean }>>([]);
+  const [sessionsMsg, setSessionsMsg] = useState<string | null>(null);
+
+  const [aiConsent, setAiConsent] = useState<{ consented: boolean; ai_consent_at?: string | null; required_version?: string; disclosure?: any; recent_usage_logs?: any[] } | null>(null);
+  const [consentSaving, setConsentSaving] = useState(false);
+
+  const [deletePhraseExpected, setDeletePhraseExpected] = useState('');
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deletePhraseInput, setDeletePhraseInput] = useState('');
+  const [deletePasswordInput, setDeletePasswordInput] = useState('');
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  const loadSessions = () => {
+    fetch('/api/auth/sessions', { credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && Array.isArray(data.sessions)) setSessions(data.sessions);
+      })
+      .catch(() => {});
+  };
+
+  const loadAiConsent = () => {
+    fetch('/api/account/ai-consent', { credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) setAiConsent(data);
+      })
+      .catch(() => {});
+  };
 
   useEffect(() => {
     fetch('/api/account/profile')
@@ -66,7 +109,147 @@ export const AccountPage: React.FC = () => {
         if (data.base_url) setAiBaseUrl(data.base_url);
       })
       .catch(console.error);
+
+    loadSessions();
+    loadAiConsent();
+    fetch('/api/config/public')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.privacy?.delete_confirmation_phrase) {
+          setDeletePhraseExpected(data.privacy.delete_confirmation_phrase);
+        }
+      })
+      .catch(() => {});
   }, []);
+
+  const handleResendVerification = async () => {
+    setVerifySending(true);
+    setVerifyMsg(null);
+    try {
+      const res = await fetch('/api/auth/email-verification/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({}),
+      });
+      const data = await res.json().catch(() => ({}));
+      setVerifyMsg(data.message || copy.auth.verificationResent);
+    } finally {
+      setVerifySending(false);
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwMessage(null);
+    if (newPassword !== confirmNewPassword) {
+      setPwMessage({ ok: false, text: copy.auth.passwordsDoNotMatch });
+      return;
+    }
+    setPwSaving(true);
+    try {
+      const res = await fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || 'Password change failed');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+      setPwMessage({ ok: true, text: data.message || 'Password updated.' });
+      loadSessions();
+    } catch (err: any) {
+      setPwMessage({ ok: false, text: err.message || 'Password change failed' });
+    } finally {
+      setPwSaving(false);
+    }
+  };
+
+  const handleRevokeSession = async (sessionId: string) => {
+    const res = await fetch(`/api/auth/sessions/${sessionId}`, { method: 'DELETE', credentials: 'include' });
+    if (res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (data.was_current) {
+        dispatch(setUser(null));
+      } else {
+        loadSessions();
+      }
+    }
+  };
+
+  const handleRevokeOtherSessions = async () => {
+    const res = await fetch('/api/auth/sessions/revoke-others', { method: 'POST', credentials: 'include' });
+    if (res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setSessionsMsg(`Revoked ${data.revoked_count ?? 0} other session(s).`);
+      loadSessions();
+    }
+  };
+
+  const handleToggleAiConsent = async (consented: boolean) => {
+    setConsentSaving(true);
+    try {
+      const res = await fetch('/api/account/ai-consent', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ consented }),
+      });
+      if (res.ok) {
+        loadAiConsent();
+        dispatch(fetchSession());
+      }
+    } finally {
+      setConsentSaving(false);
+    }
+  };
+
+  const handleExportData = async () => {
+    setExporting(true);
+    try {
+      const res = await fetch('/api/account/export', { credentials: 'include' });
+      if (!res.ok) return;
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'rezifi-data-export.zip';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleDeleteAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const res = await fetch('/api/account/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          confirmation_phrase: deletePhraseInput,
+          password: deletePasswordInput || undefined,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || 'Deletion failed');
+      dispatch(setUser(null));
+      window.location.href = '/login';
+    } catch (err: any) {
+      setDeleteError(err.message || 'Account deletion failed');
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -573,6 +756,160 @@ export const AccountPage: React.FC = () => {
             </div>
           </div>
         </form>
+      </div>
+
+      {/* Email Verification & Password Security */}
+      <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: 24, display: 'flex', flexDirection: 'column', gap: 18, boxShadow: 'var(--shadow-sm)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <KeyRound size={18} color="var(--color-primary)" />
+            <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>{copy.account.verificationHeading}</h2>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span style={{ fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: user?.email_verified_at ? 'var(--color-success-bg)' : 'var(--color-danger-bg)', color: user?.email_verified_at ? 'var(--color-success)' : 'var(--color-danger)' }}>
+              {user?.email_verified_at ? copy.account.verifiedBadge : copy.account.unverifiedBadge}
+            </span>
+            {!user?.email_verified_at && (
+              <button type="button" onClick={handleResendVerification} disabled={verifySending} style={{ background: 'var(--color-surface-elevated)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '6px 12px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+                {verifySending ? copy.auth.resendingVerification : copy.auth.resendVerification}
+              </button>
+            )}
+          </div>
+        </div>
+        {verifyMsg && <div style={{ fontSize: 13, color: 'var(--color-success)' }}>{verifyMsg}</div>}
+
+        <form onSubmit={handleChangePassword} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, alignItems: 'end' }}>
+          <div>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>{copy.account.currentPasswordLabel}</label>
+            <input type="password" required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} style={{ width: '100%', padding: '8px 10px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', boxSizing: 'border-box' }} />
+          </div>
+          <div>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>{copy.account.newPasswordLabel}</label>
+            <input type="password" required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} style={{ width: '100%', padding: '8px 10px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', boxSizing: 'border-box' }} />
+          </div>
+          <div>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>{copy.account.confirmNewPasswordLabel}</label>
+            <input type="password" required value={confirmNewPassword} onChange={(e) => setConfirmNewPassword(e.target.value)} style={{ width: '100%', padding: '8px 10px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', boxSizing: 'border-box' }} />
+          </div>
+          <button type="submit" disabled={pwSaving} style={{ background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', padding: '9px 14px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+            {copy.account.changePasswordButton}
+          </button>
+        </form>
+        <p style={{ fontSize: 12, color: 'var(--color-muted)', margin: 0 }}>{copy.account.changePasswordHint}</p>
+        {pwMessage && <div style={{ fontSize: 13, color: pwMessage.ok ? 'var(--color-success)' : 'var(--color-danger)' }}>{pwMessage.text}</div>}
+      </div>
+
+      {/* Active Sessions */}
+      <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: 24, display: 'flex', flexDirection: 'column', gap: 14, boxShadow: 'var(--shadow-sm)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Laptop size={18} color="var(--color-primary)" />
+            <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>{copy.account.sessionsHeading}</h2>
+          </div>
+          <button type="button" onClick={handleRevokeOtherSessions} style={{ background: 'var(--color-surface-elevated)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '6px 12px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+            {copy.account.revokeOtherSessions}
+          </button>
+        </div>
+        {sessionsMsg && <div style={{ fontSize: 12, color: 'var(--color-success)' }}>{sessionsMsg}</div>}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {sessions.map((s) => (
+            <div key={s.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 12, borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', background: 'var(--color-surface-elevated)' }}>
+              <div>
+                <div style={{ fontSize: 13, fontWeight: 600 }}>
+                  {s.device_label}{' '}
+                  {s.is_current && <span style={{ fontSize: 11, color: 'var(--color-primary)', marginLeft: 6 }}>({copy.account.currentSessionBadge})</span>}
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--color-muted)' }}>
+                  IP: {s.masked_ip} • Last active: {new Date(s.last_active * 1000).toLocaleString()}
+                </div>
+              </div>
+              <button type="button" onClick={() => handleRevokeSession(s.id)} style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '6px 10px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+                {copy.account.revokeSessionButton}
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* AI Privacy & Consent */}
+      <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: 24, display: 'flex', flexDirection: 'column', gap: 14, boxShadow: 'var(--shadow-sm)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <ShieldCheck size={18} color="var(--color-primary)" />
+            <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>{copy.account.consentHeading}</h2>
+          </div>
+          <span style={{ fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: aiConsent?.consented ? 'var(--color-success-bg)' : 'var(--color-danger-bg)', color: aiConsent?.consented ? 'var(--color-success)' : 'var(--color-danger)' }}>
+            {aiConsent?.consented ? `${copy.account.consentGrantedLabel} (${aiConsent.required_version})` : copy.account.consentPendingLabel}
+          </span>
+        </div>
+        <p style={{ fontSize: 13, color: 'var(--color-muted)', margin: 0 }}>{copy.account.consentDescription}</p>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <button type="button" disabled={consentSaving} onClick={() => handleToggleAiConsent(true)} style={{ background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', padding: '8px 14px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+            {copy.account.consentGrantButton}
+          </button>
+          {aiConsent?.consented && (
+            <button type="button" disabled={consentSaving} onClick={() => handleToggleAiConsent(false)} style={{ background: 'var(--color-surface-elevated)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '8px 14px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+              {copy.account.consentRevokeButton}
+            </button>
+          )}
+        </div>
+        {aiConsent?.recent_usage_logs && aiConsent.recent_usage_logs.length > 0 && (
+          <div style={{ fontSize: 12, color: 'var(--color-muted)' }}>
+            <strong>{copy.account.recentAiLogsHeading}:</strong>{' '}
+            {aiConsent.recent_usage_logs.slice(0, 5).map((l) => `${l.provider} (${l.endpoint})`).join(', ')}
+          </div>
+        )}
+      </div>
+
+      {/* Data Export & Account Deletion */}
+      <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: 24, display: 'flex', flexDirection: 'column', gap: 16, boxShadow: 'var(--shadow-sm)' }}>
+        <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>{copy.account.privacyRightsHeading}</h2>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, padding: 14, borderRadius: 'var(--radius-md)', background: 'var(--color-surface-elevated)', border: '1px solid var(--color-border)' }}>
+          <div>
+            <div style={{ fontWeight: 600, fontSize: 14 }}>{copy.account.exportTitle}</div>
+            <div style={{ fontSize: 12, color: 'var(--color-muted)' }}>{copy.account.exportSubtitle}</div>
+          </div>
+          <button type="button" onClick={handleExportData} disabled={exporting} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '8px 14px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+            <Download size={15} />
+            <span>{copy.account.exportButton}</span>
+          </button>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, padding: 14, borderRadius: 'var(--radius-md)', background: 'var(--color-danger-bg)', border: '1px solid rgba(185, 28, 28, 0.25)' }}>
+          <div>
+            <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--color-danger)' }}>{copy.account.deleteTitle}</div>
+            <div style={{ fontSize: 12, color: 'var(--color-muted)' }}>{copy.account.deleteSubtitle}</div>
+          </div>
+          <button type="button" onClick={() => setShowDeleteModal(true)} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--color-danger)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', padding: '8px 14px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+            <Trash2 size={15} />
+            <span>{copy.account.deleteButton}</span>
+          </button>
+        </div>
+
+        {showDeleteModal && (
+          <form onSubmit={handleDeleteAccount} style={{ padding: 16, borderRadius: 'var(--radius-md)', border: '1px solid var(--color-danger)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {deleteError && <div style={{ fontSize: 13, color: 'var(--color-danger)' }}>{deleteError}</div>}
+            <div>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
+                {copy.account.deletePhrasePromptPrefix} <code>{deletePhraseExpected}</code>
+              </label>
+              <input type="text" required value={deletePhraseInput} onChange={(e) => setDeletePhraseInput(e.target.value)} style={{ width: '100%', padding: '8px 10px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', boxSizing: 'border-box' }} />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>{copy.account.deletePasswordPrompt}</label>
+              <input type="password" value={deletePasswordInput} onChange={(e) => setDeletePasswordInput(e.target.value)} style={{ width: '100%', padding: '8px 10px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', boxSizing: 'border-box' }} />
+            </div>
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button type="submit" disabled={deleting} style={{ background: 'var(--color-danger)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', padding: '8px 14px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+                {copy.account.deleteConfirmSubmit}
+              </button>
+              <button type="button" onClick={() => setShowDeleteModal(false)} style={{ background: 'var(--color-surface-elevated)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '8px 14px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+                {copy.account.cancelButton}
+              </button>
+            </div>
+          </form>
+        )}
       </div>
     </div>
   );

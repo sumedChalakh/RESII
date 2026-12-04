@@ -7,6 +7,7 @@ from api.ai.schemas import (
     CandidateEvidenceLedger
 )
 from api.ai.evidence import format_evidence_for_prompt
+from api.ai.privacy import minimize_ledger_for_llm
 from api.ai.providers.base import BaseLLMProvider, ProviderError
 from api.ai.providers.factory import get_provider
 from api.policy.matching import HeuristicAIMatchPolicy, DEFAULT_AI_MATCH_POLICY
@@ -166,8 +167,9 @@ def match_resume_to_job(
     Falls back gracefully to deterministic citation evaluation if provider is unavailable.
     """
     p = provider or get_provider()
-    
-    evidence_text = format_evidence_for_prompt(ledger)
+    minimized_ledger = minimize_ledger_for_llm(ledger, "resume_match")
+
+    evidence_text = format_evidence_for_prompt(minimized_ledger)
     prompt = f"""<<<CANDIDATE_EVIDENCE_START>>>
 {evidence_text}
 <<<CANDIDATE_EVIDENCE_END>>>
