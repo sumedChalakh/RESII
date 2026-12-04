@@ -1,14 +1,40 @@
-version: "3.8"
-
 services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: resii-caddy
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:2019/config/ >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+      marketing:
+        condition: service_healthy
+
   api:
     build:
       context: ./api
       dockerfile: Dockerfile
     container_name: resii-api
     restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
     ports:
-      - "8100:8100"
+      - "${API_PORT:-8100}:${PORT:-8100}"
     environment:
       - ENVIRONMENT=${ENVIRONMENT:-production}
       - API_HOST=${API_HOST:-0.0.0.0}
@@ -17,6 +43,7 @@ services:
       - RESII_STORAGE_DIR=/app/data/uploads
       - RESII_BACKUP_DIR=/app/data/backups
       - DATABASE_URL=${DATABASE_URL:-sqlite:////app/data/resii.db}
+      - API_URL=${API_URL:?Set API_URL in env}
       - FRONTEND_URL=${FRONTEND_URL:?Set FRONTEND_URL in env}
       - MARKETING_URL=${MARKETING_URL:-}
       - APP_NAME=${APP_NAME:?Set APP_NAME in env}
@@ -28,25 +55,62 @@ services:
     volumes:
       - resii_data:/app/data
     healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8100/api/health')\""]
+      test: ["CMD-SHELL", "python -c \"import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.getenv(\\\"PORT\\\", \\\"8100\\\")}/api/health')\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-${API_URL}}
+    container_name: resii-web
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "${WEB_PORT:-5173}:5173"
+    environment:
+      - WEB_PORT=${WEB_PORT:-5173}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5173/ >/dev/null || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 10s
-
-  web:
-    image: node:20-alpine
-    container_name: resii-web
-    restart: unless-stopped
-    working_dir: /app
-    ports:
-      - "5173:5173"
-    volumes:
-      - ./web:/app
-    command: sh -c "npm install && npm run build && npm run preview -- --host 0.0.0.0 --port 5173"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+
+  marketing:
+    build:
+      context: ./marketing
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-${FRONTEND_URL}}
+    container_name: resii-marketing
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "${MARKETING_PORT:-3000}:${MARKETING_PORT:-3000}"
+    environment:
+      - PORT=${MARKETING_PORT:-3000}
+      - NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL:-${FRONTEND_URL}}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:${MARKETING_PORT:-3000}/ >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
 
 volumes:
   resii_data:
     name: resii_data
+  caddy_data:
+  caddy_config:

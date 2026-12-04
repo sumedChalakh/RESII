@@ -308,4 +308,29 @@ def test_job_source_attribution_fields_and_url_safety():
                 db.commit()
 
 
+def test_dockerfiles_and_compose_hardening():
+    """Item D: Dockerfiles use non-root USER + HEALTHCHECK; Compose stacks cover all services cleanly."""
+    import os
+    import yaml
+
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    for rel_df in ("api/Dockerfile", "web/Dockerfile", "marketing/Dockerfile"):
+        txt = open(os.path.join(root, rel_df), "r", encoding="utf-8").read()
+        assert "USER " in txt and "USER root" not in txt, f"{rel_df} missing non-root USER"
+        assert "HEALTHCHECK " in txt, f"{rel_df} missing HEALTHCHECK"
+
+    for rel_cmp, expected_services in (
+        ("docker-compose.yml", {"caddy", "api", "web", "marketing"}),
+        ("infra/docker-compose.yml", {"caddy", "api", "web", "marketing", "postgres", "redis"}),
+    ):
+        raw = open(os.path.join(root, rel_cmp), "r", encoding="utf-8").read()
+        assert "resii.local" not in raw, f"{rel_cmp} still contains hardcoded resii.local"
+        data = yaml.safe_load(raw)
+        services = data.get("services", {})
+        assert expected_services.issubset(set(services.keys())), f"{rel_cmp} missing services"
+        for name, svc in services.items():
+            assert "healthcheck" in svc, f"{rel_cmp}:{name} missing healthcheck"
+            assert svc.get("restart") == "unless-stopped", f"{rel_cmp}:{name} missing restart policy"
+
+
 
