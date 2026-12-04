@@ -55,7 +55,7 @@ def unsign_session_id(cookie_value: Optional[str], secret_key: str) -> Optional[
         hashlib.sha256
     ).hexdigest()
 
-    if hmac.compare_digest(signature, expected_signature):
+    if hmac.compare_digest(signature.encode("utf-8"), expected_signature.encode("utf-8")):
         return session_id
     return None
 
@@ -69,11 +69,11 @@ def generate_csrf_token(session_id: str, secret_key: str) -> str:
     return token
 
 def verify_csrf_token(token: Optional[str], session_id: str, secret_key: str) -> bool:
-    """Verify CSRF token against session ID in constant time."""
+    """Verify CSRF token against session ID in constant time on bytes."""
     if not token:
         return False
     expected = generate_csrf_token(session_id, secret_key)
-    return hmac.compare_digest(token, expected)
+    return hmac.compare_digest(token.encode("utf-8"), expected.encode("utf-8"))
 
 def validate_docx_archive(content: bytes) -> None:
     """

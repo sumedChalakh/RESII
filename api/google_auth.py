@@ -1,3 +1,4 @@
+import hmac
 import time
 import secrets
 import uuid
@@ -66,7 +67,7 @@ def _verify_and_consume_state(state: str, cookie_state: Optional[str] = None) ->
     # Fallback to signed cookie verification if server was restarted between redirect and callback
     if cookie_state:
         unsigned = unsign_session_id(cookie_state, settings.SECRET_KEY)
-        if unsigned and unsigned == state:
+        if unsigned and hmac.compare_digest(unsigned.encode("utf-8"), state.encode("utf-8")):
             return {"nonce": "", "created_at": time.time(), "redirect_url": "/dashboard"}
 
     return None

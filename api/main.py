@@ -77,7 +77,10 @@ async def csrf_protect_middleware(request: Request, call_next):
                 if session_id:
                     csrf_header = request.headers.get("x-csrf-token")
                     expected_token = generate_csrf_token(session_id, settings.SECRET_KEY)
-                    if not csrf_header or not hmac.compare_digest(csrf_header, expected_token):
+                    if not csrf_header or not hmac.compare_digest(
+                        csrf_header.encode("utf-8"),
+                        expected_token.encode("utf-8"),
+                    ):
                         return JSONResponse(
                             status_code=403,
                             content={"detail": "CSRF token missing or invalid."}
