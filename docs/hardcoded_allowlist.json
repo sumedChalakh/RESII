@@ -22,21 +22,21 @@
   },
   {
     "file": "api/google_auth.py",
-    "line": 115,
+    "line": 116,
     "category": "URL_OR_HOST",
     "value": "https://accounts.google.com/o/oauth2/v2/auth?",
     "justification": "External Google OAuth 2.0 / Google Docs standard protocol URL."
   },
   {
     "file": "api/google_auth.py",
-    "line": 208,
+    "line": 209,
     "category": "URL_OR_HOST",
     "value": "https://oauth2.googleapis.com/token",
     "justification": "External Google OAuth 2.0 / Google Docs standard protocol URL."
   },
   {
     "file": "api/google_auth.py",
-    "line": 262,
+    "line": 263,
     "category": "URL_OR_HOST",
     "value": "https://accounts.google.com",
     "justification": "External Google OAuth 2.0 / Google Docs standard protocol URL."
@@ -78,28 +78,28 @@
   },
   {
     "file": "api/jobs.py",
-    "line": 175,
+    "line": 208,
     "category": "NUMERIC_LIMIT",
     "value": "15",
     "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/jobs.py",
-    "line": 175,
+    "line": 208,
     "category": "NUMERIC_LIMIT",
     "value": "100",
     "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/jobs.py",
-    "line": 411,
+    "line": 444,
     "category": "NUMERIC_LIMIT",
     "value": "4",
     "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/jobs.py",
-    "line": 538,
+    "line": 571,
     "category": "NUMERIC_LIMIT",
     "value": "3",
     "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
@@ -964,6 +964,20 @@
     "category": "BUSINESS_DATA",
     "value": "PROMO_CODE",
     "justification": "UI input label / state enum key for Stripe promo code field (no hardcoded promo secret)."
+  },
+  {
+    "file": "marketing/Dockerfile",
+    "line": 21,
+    "category": "URL_OR_HOST",
+    "value": "http://127.0.0.1:${PORT:-3000}/",
+    "justification": "In-container loopback HEALTHCHECK probe parameterized by container PORT."
+  },
+  {
+    "file": "web/Dockerfile",
+    "line": 30,
+    "category": "URL_OR_HOST",
+    "value": "http://127.0.0.1:${WEB_PORT:-5173}/",
+    "justification": "In-container loopback HEALTHCHECK probe parameterized by container WEB_PORT."
   },
   {
     "file": "web/src/utils/csrf.ts",

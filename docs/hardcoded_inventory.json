@@ -11,7 +11,7 @@
   },
   {
     "file": ".env.example",
-    "line": 36,
+    "line": 41,
     "category": "URL_OR_HOST",
     "value": "http://localhost:8100",
     "context": "API_URL=http://localhost:8100",
@@ -21,7 +21,7 @@
   },
   {
     "file": ".env.example",
-    "line": 36,
+    "line": 41,
     "category": "PORT",
     "value": ":8100",
     "context": "API_URL=http://localhost:8100",
@@ -31,7 +31,7 @@
   },
   {
     "file": ".env.example",
-    "line": 37,
+    "line": 42,
     "category": "URL_OR_HOST",
     "value": "http://localhost:5173",
     "context": "FRONTEND_URL=http://localhost:5173",
@@ -41,7 +41,7 @@
   },
   {
     "file": ".env.example",
-    "line": 37,
+    "line": 42,
     "category": "PORT",
     "value": ":5173",
     "context": "FRONTEND_URL=http://localhost:5173",
@@ -51,7 +51,7 @@
   },
   {
     "file": ".env.example",
-    "line": 38,
+    "line": 43,
     "category": "URL_OR_HOST",
     "value": "http://localhost:3000",
     "context": "MARKETING_URL=http://localhost:3000",
@@ -61,7 +61,7 @@
   },
   {
     "file": ".env.example",
-    "line": 38,
+    "line": 43,
     "category": "PORT",
     "value": ":3000",
     "context": "MARKETING_URL=http://localhost:3000",
@@ -71,7 +71,7 @@
   },
   {
     "file": ".env.example",
-    "line": 45,
+    "line": 50,
     "category": "URL_OR_HOST",
     "value": "127.0.0.1",
     "context": "TRUSTED_PROXIES=127.0.0.1,::1,localhost",
@@ -81,7 +81,7 @@
   },
   {
     "file": ".env.example",
-    "line": 45,
+    "line": 50,
     "category": "URL_OR_HOST",
     "value": "localhost",
     "context": "TRUSTED_PROXIES=127.0.0.1,::1,localhost",
@@ -91,7 +91,7 @@
   },
   {
     "file": ".env.example",
-    "line": 57,
+    "line": 62,
     "category": "COOKIE_OR_HEADER",
     "value": "resii_session",
     "context": "SESSION_COOKIE_NAME=resii_session",
@@ -101,7 +101,7 @@
   },
   {
     "file": ".env.example",
-    "line": 58,
+    "line": 63,
     "category": "COOKIE_OR_HEADER",
     "value": "resii_csrf",
     "context": "CSRF_COOKIE_NAME=resii_csrf",
@@ -111,7 +111,7 @@
   },
   {
     "file": ".env.example",
-    "line": 75,
+    "line": 80,
     "category": "EMAIL_OR_CREDENTIAL",
     "value": "usr_demo_101",
     "context": "DEMO_USER_ID=usr_demo_101",
@@ -121,7 +121,7 @@
   },
   {
     "file": ".env.example",
-    "line": 76,
+    "line": 81,
     "category": "EMAIL_OR_CREDENTIAL",
     "value": "demo@resii.com",
     "context": "DEMO_USER_EMAIL=demo@resii.com",
@@ -131,7 +131,7 @@
   },
   {
     "file": ".env.example",
-    "line": 130,
+    "line": 136,
     "category": "AI_MODEL",
     "value": "openrouter/free",
     "context": "OPENROUTER_MODEL=openrouter/free",
@@ -141,7 +141,7 @@
   },
   {
     "file": ".env.example",
-    "line": 131,
+    "line": 137,
     "category": "URL_OR_HOST",
     "value": "https://openrouter.ai/api/v1",
     "context": "OPENROUTER_BASE_URL=https://openrouter.ai/api/v1",
@@ -151,7 +151,7 @@
   },
   {
     "file": ".env.example",
-    "line": 136,
+    "line": 142,
     "category": "AI_MODEL",
     "value": "llama/Llama-3.2-3B-Instruct",
     "context": "HUGGINGFACE_MODEL=meta-llama/Llama-3.2-3B-Instruct",
@@ -161,7 +161,7 @@
   },
   {
     "file": ".env.example",
-    "line": 137,
+    "line": 143,
     "category": "URL_OR_HOST",
     "value": "https://api-inference.huggingface.co/models",
     "context": "HUGGINGFACE_BASE_URL=https://api-inference.huggingface.co/models",
@@ -171,7 +171,7 @@
   },
   {
     "file": ".env.example",
-    "line": 141,
+    "line": 147,
     "category": "AI_MODEL",
     "value": "gemini-2.5-flash",
     "context": "GEMINI_MODEL=gemini-2.5-flash",
@@ -181,7 +181,7 @@
   },
   {
     "file": ".env.example",
-    "line": 145,
+    "line": 151,
     "category": "URL_OR_HOST",
     "value": "https://api.openai.com/v1",
     "context": "OPENAI_BASE_URL=https://api.openai.com/v1",
@@ -191,7 +191,7 @@
   },
   {
     "file": ".env.example",
-    "line": 146,
+    "line": 152,
     "category": "AI_MODEL",
     "value": "gpt-4o-mini",
     "context": "OPENAI_MODEL=gpt-4o-mini",
@@ -201,7 +201,7 @@
   },
   {
     "file": ".env.example",
-    "line": 152,
+    "line": 158,
     "category": "URL_OR_HOST",
     "value": "http://127.0.0.1:8000/v1",
     "context": "FREEFLOW_API_URL=http://127.0.0.1:8000/v1",
@@ -211,7 +211,7 @@
   },
   {
     "file": ".env.example",
-    "line": 152,
+    "line": 158,
     "category": "PORT",
     "value": ":8000",
     "context": "FREEFLOW_API_URL=http://127.0.0.1:8000/v1",
@@ -221,7 +221,7 @@
   },
   {
     "file": ".env.example",
-    "line": 153,
+    "line": 159,
     "category": "URL_OR_HOST",
     "value": "http://127.0.0.1:11434",
     "context": "OLLAMA_API_URL=http://127.0.0.1:11434",
@@ -231,7 +231,7 @@
   },
   {
     "file": ".env.example",
-    "line": 153,
+    "line": 159,
     "category": "PORT",
     "value": ":11434",
     "context": "OLLAMA_API_URL=http://127.0.0.1:11434",
@@ -241,7 +241,7 @@
   },
   {
     "file": ".env.example",
-    "line": 154,
+    "line": 160,
     "category": "AI_MODEL",
     "value": "llama3.2",
     "context": "OLLAMA_MODEL=llama3.2",
@@ -251,7 +251,7 @@
   },
   {
     "file": ".env.example",
-    "line": 167,
+    "line": 173,
     "category": "URL_OR_HOST",
     "value": "http://localhost:8100/api/v3/auth/google/callback",
     "context": "GOOGLE_REDIRECT_URI=http://localhost:8100/api/v3/auth/google/callback",
@@ -261,7 +261,7 @@
   },
   {
     "file": ".env.example",
-    "line": 167,
+    "line": 173,
     "category": "PORT",
     "value": ":8100",
     "context": "GOOGLE_REDIRECT_URI=http://localhost:8100/api/v3/auth/google/callback",
@@ -271,17 +271,37 @@
   },
   {
     "file": "docker-compose.yml",
-    "line": 11,
+    "line": 7,
     "category": "PORT",
-    "value": ":8100",
-    "context": "- \"8100:8100\"",
+    "value": ":80",
+    "context": "- \"${HTTP_PORT:-80}:80\"",
     "classification": "INFRA_CONFIG",
-    "value_display": ":8100",
+    "value_display": ":80",
+    "area": "root"
+  },
+  {
+    "file": "docker-compose.yml",
+    "line": 8,
+    "category": "PORT",
+    "value": ":443",
+    "context": "- \"${HTTPS_PORT:-443}:443\"",
+    "classification": "INFRA_CONFIG",
+    "value_display": ":443",
     "area": "root"
   },
   {
     "file": "docker-compose.yml",
     "line": 14,
+    "category": "URL_OR_HOST",
+    "value": "http://127.0.0.1:2019/config/",
+    "context": "test: [\"CMD-SHELL\", \"wget -qO- http://127.0.0.1:2019/config/ >/dev/null || exit 1\"]",
+    "classification": "INFRA_CONFIG",
+    "value_display": "http://127.0.0.1:2019/config/",
+    "area": "root"
+  },
+  {
+    "file": "docker-compose.yml",
+    "line": 40,
     "category": "URL_OR_HOST",
     "value": "0.0.0.0",
     "context": "- API_HOST=${API_HOST:-0.0.0.0}",
@@ -291,42 +311,52 @@
   },
   {
     "file": "docker-compose.yml",
-    "line": 31,
+    "line": 58,
     "category": "URL_OR_HOST",
-    "value": "http://localhost:8100/api/health",
-    "context": "test: [\"CMD-SHELL\", \"python -c \\\"import urllib.request; urllib.request.urlopen('http://localhost:8100/api/health')\\\"\"]",
+    "value": "http://127.0.0.1:{os.getenv(\\\\\\",
+    "context": "test: [\"CMD-SHELL\", \"python -c \\\"import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.getenv(\\\\\\\"PORT\\\\\\\", \\\\\\\"8100\\\\\\\")}/api/health')\\\"\"]",
     "classification": "INFRA_CONFIG",
-    "value_display": "http://localhost:8100/api/health",
+    "value_display": "http://127.0.0.1:{os.getenv(\\\\\\",
     "area": "root"
   },
   {
     "file": "docker-compose.yml",
-    "line": 31,
-    "category": "PORT",
-    "value": ":8100",
-    "context": "test: [\"CMD-SHELL\", \"python -c \\\"import urllib.request; urllib.request.urlopen('http://localhost:8100/api/health')\\\"\"]",
-    "classification": "INFRA_CONFIG",
-    "value_display": ":8100",
-    "area": "root"
-  },
-  {
-    "file": "docker-compose.yml",
-    "line": 43,
+    "line": 76,
     "category": "PORT",
     "value": ":5173",
-    "context": "- \"5173:5173\"",
+    "context": "- \"${WEB_PORT:-5173}:5173\"",
     "classification": "INFRA_CONFIG",
     "value_display": ":5173",
     "area": "root"
   },
   {
     "file": "docker-compose.yml",
-    "line": 46,
+    "line": 80,
     "category": "URL_OR_HOST",
-    "value": "0.0.0.0",
-    "context": "command: sh -c \"npm install && npm run build && npm run preview -- --host 0.0.0.0 --port 5173\"",
+    "value": "http://127.0.0.1:5173/",
+    "context": "test: [\"CMD-SHELL\", \"wget -qO- http://127.0.0.1:5173/ >/dev/null || exit 1\"]",
     "classification": "INFRA_CONFIG",
-    "value_display": "0.0.0.0",
+    "value_display": "http://127.0.0.1:5173/",
+    "area": "root"
+  },
+  {
+    "file": "docker-compose.yml",
+    "line": 80,
+    "category": "PORT",
+    "value": ":5173",
+    "context": "test: [\"CMD-SHELL\", \"wget -qO- http://127.0.0.1:5173/ >/dev/null || exit 1\"]",
+    "classification": "INFRA_CONFIG",
+    "value_display": ":5173",
+    "area": "root"
+  },
+  {
+    "file": "docker-compose.yml",
+    "line": 106,
+    "category": "URL_OR_HOST",
+    "value": "http://127.0.0.1:${MARKETING_PORT:-3000}/",
+    "context": "test: [\"CMD-SHELL\", \"wget -qO- http://127.0.0.1:${MARKETING_PORT:-3000}/ >/dev/null || exit 1\"]",
+    "classification": "INFRA_CONFIG",
+    "value_display": "http://127.0.0.1:${MARKETING_PORT:-3000}/",
     "area": "root"
   },
   {
@@ -351,7 +381,7 @@
   },
   {
     "file": "api/billing.py",
-    "line": 31,
+    "line": 32,
     "category": "BUSINESS_DATA",
     "value": "free",
     "context": "free_plan = get_plan(db, \"free\") or {\"id\": \"free\", \"features\": [], \"quotas\": {}}",
@@ -361,7 +391,7 @@
   },
   {
     "file": "api/billing.py",
-    "line": 31,
+    "line": 32,
     "category": "BUSINESS_DATA",
     "value": "free",
     "context": "free_plan = get_plan(db, \"free\") or {\"id\": \"free\", \"features\": [], \"quotas\": {}}",
@@ -371,7 +401,7 @@
   },
   {
     "file": "api/billing.py",
-    "line": 72,
+    "line": 73,
     "category": "BUSINESS_DATA",
     "value": "free",
     "context": "tier=billing_data.get(\"tier\", \"free\"),",
@@ -381,7 +411,7 @@
   },
   {
     "file": "api/billing.py",
-    "line": 203,
+    "line": 204,
     "category": "NUMERIC_LIMIT",
     "value": 400,
     "context": "raise HTTPException(status_code=400, detail=\"Invalid or expired promo code.\")",
@@ -391,7 +421,7 @@
   },
   {
     "file": "api/billing.py",
-    "line": 207,
+    "line": 208,
     "category": "NUMERIC_LIMIT",
     "value": 400,
     "context": "raise HTTPException(status_code=400, detail=f\"Invalid promo code: {str(e)}\")",
@@ -401,20 +431,10 @@
   },
   {
     "file": "api/billing.py",
-    "line": 241,
-    "category": "BUSINESS_DATA",
-    "value": "pro",
-    "context": "tier = data_object.get(\"metadata\", {}).get(\"tier\", \"pro\")",
-    "classification": "DB",
-    "value_display": "pro",
-    "area": "api"
-  },
-  {
-    "file": "api/billing.py",
-    "line": 254,
+    "line": 218,
     "category": "BUSINESS_DATA",
     "value": "free",
-    "context": "user_billing[\"tier\"] = \"free\"",
+    "context": "_DEFAULT_FREE_TIER = \"free\"",
     "classification": "DB",
     "value_display": "free",
     "area": "api"
@@ -761,7 +781,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 139,
+    "line": 140,
     "category": "NUMERIC_LIMIT",
     "value": 10,
     "context": "MAX_UPLOAD_SIZE_BYTES: int = Field(default_factory=lambda: int(os.getenv(\"MAX_UPLOAD_SIZE_BYTES\", str(10 * 1024 * 1024))))",
@@ -771,7 +791,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 139,
+    "line": 140,
     "category": "NUMERIC_LIMIT",
     "value": 1024,
     "context": "MAX_UPLOAD_SIZE_BYTES: int = Field(default_factory=lambda: int(os.getenv(\"MAX_UPLOAD_SIZE_BYTES\", str(10 * 1024 * 1024))))",
@@ -781,7 +801,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 139,
+    "line": 140,
     "category": "NUMERIC_LIMIT",
     "value": 1024,
     "context": "MAX_UPLOAD_SIZE_BYTES: int = Field(default_factory=lambda: int(os.getenv(\"MAX_UPLOAD_SIZE_BYTES\", str(10 * 1024 * 1024))))",
@@ -791,7 +811,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 148,
+    "line": 149,
     "category": "URL_OR_HOST",
     "value": "0.0.0.0",
     "context": "API_HOST: str = Field(default_factory=lambda: os.getenv(\"API_HOST\", \"0.0.0.0\"))",
@@ -801,7 +821,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 150,
+    "line": 151,
     "category": "URL_OR_HOST",
     "value": "http://localhost:8100",
     "context": "API_URL: str = Field(default_factory=lambda: os.getenv(\"API_URL\", \"http://localhost:8100\"))",
@@ -811,7 +831,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 151,
+    "line": 152,
     "category": "URL_OR_HOST",
     "value": "http://localhost:5173",
     "context": "FRONTEND_URL: str = Field(default_factory=lambda: os.getenv(\"FRONTEND_URL\", \"http://localhost:5173\"))",
@@ -821,7 +841,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 152,
+    "line": 153,
     "category": "URL_OR_HOST",
     "value": "http://localhost:3000",
     "context": "MARKETING_URL: str = Field(default_factory=lambda: os.getenv(\"MARKETING_URL\", \"http://localhost:3000\"))",
@@ -831,7 +851,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 165,
+    "line": 166,
     "category": "AI_MODEL",
     "value": "openrouter/free",
     "context": "OPENROUTER_MODEL: str = Field(default_factory=lambda: os.getenv(\"OPENROUTER_MODEL\", \"openrouter/free\"))",
@@ -841,7 +861,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 166,
+    "line": 167,
     "category": "URL_OR_HOST",
     "value": "https://openrouter.ai/api/v1",
     "context": "OPENROUTER_BASE_URL: str = Field(default_factory=lambda: os.getenv(\"OPENROUTER_BASE_URL\", \"https://openrouter.ai/api/v1\"))",
@@ -851,7 +871,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 169,
+    "line": 170,
     "category": "AI_MODEL",
     "value": "meta-llama/Llama-3.2-3B-Instruct",
     "context": "HUGGINGFACE_MODEL: str = Field(default_factory=lambda: os.getenv(\"HUGGINGFACE_MODEL\", \"meta-llama/Llama-3.2-3B-Instruct\"))",
@@ -861,7 +881,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 170,
+    "line": 171,
     "category": "URL_OR_HOST",
     "value": "https://api-inference.huggingface.co/models",
     "context": "HUGGINGFACE_BASE_URL: str = Field(default_factory=lambda: os.getenv(\"HUGGINGFACE_BASE_URL\", \"https://api-inference.huggingface.co/models\"))",
@@ -871,7 +891,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 172,
+    "line": 173,
     "category": "AI_MODEL",
     "value": "gemini-2.5-flash",
     "context": "GEMINI_MODEL: str = Field(default_factory=lambda: os.getenv(\"GEMINI_MODEL\", \"gemini-2.5-flash\"))",
@@ -881,7 +901,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 174,
+    "line": 175,
     "category": "URL_OR_HOST",
     "value": "https://api.openai.com/v1",
     "context": "OPENAI_BASE_URL: str = Field(default_factory=lambda: os.getenv(\"OPENAI_BASE_URL\", \"https://api.openai.com/v1\"))",
@@ -891,7 +911,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 175,
+    "line": 176,
     "category": "AI_MODEL",
     "value": "gpt-4o-mini",
     "context": "OPENAI_MODEL: str = Field(default_factory=lambda: os.getenv(\"OPENAI_MODEL\", \"gpt-4o-mini\"))",
@@ -901,7 +921,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 177,
+    "line": 178,
     "category": "URL_OR_HOST",
     "value": "http://127.0.0.1:8000/v1",
     "context": "FREEFLOW_API_URL: str = Field(default_factory=lambda: os.getenv(\"FREEFLOW_API_URL\", \"http://127.0.0.1:8000/v1\"))",
@@ -911,7 +931,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 178,
+    "line": 179,
     "category": "URL_OR_HOST",
     "value": "http://127.0.0.1:11434",
     "context": "OLLAMA_API_URL: str = Field(default_factory=lambda: os.getenv(\"OLLAMA_API_URL\", \"http://127.0.0.1:11434\"))",
@@ -921,7 +941,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 179,
+    "line": 180,
     "category": "AI_MODEL",
     "value": "llama3.2",
     "context": "OLLAMA_MODEL: str = Field(default_factory=lambda: os.getenv(\"OLLAMA_MODEL\", \"llama3.2\"))",
@@ -931,7 +951,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 224,
+    "line": 225,
     "category": "URL_OR_HOST",
     "value": "http://localhost:8100/api/v3/auth/google/callback",
     "context": "GOOGLE_REDIRECT_URI: str = Field(default_factory=lambda: os.getenv(\"GOOGLE_REDIRECT_URI\", \"http://localhost:8100/api/v3/auth/google/callback\"))",
@@ -941,7 +961,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 514,
+    "line": 517,
     "category": "URL_OR_HOST",
     "value": "localhost",
     "context": "if \"localhost\" in s.branding.BRAND_DOMAIN:",
@@ -951,7 +971,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 516,
+    "line": 519,
     "category": "URL_OR_HOST",
     "value": "Production deployment cannot use localhost as BRAND_DOMAIN.",
     "context": "\"Production deployment cannot use localhost as BRAND_DOMAIN.\"",
@@ -961,7 +981,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 520,
+    "line": 523,
     "category": "AI_MODEL",
     "value": "gemini-1.5-",
     "context": "if model_val and (\"gemini-1.5-\" in model_val or \":free\" in model_val or model_val == \"openrouter/free\"):",
@@ -971,7 +991,7 @@
   },
   {
     "file": "api/config.py",
-    "line": 520,
+    "line": 523,
     "category": "AI_MODEL",
     "value": "openrouter/free",
     "context": "if model_val and (\"gemini-1.5-\" in model_val or \":free\" in model_val or model_val == \"openrouter/free\"):",
@@ -1071,7 +1091,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 178,
+    "line": 179,
     "category": "URL_OR_HOST",
     "value": "https://www.inmobi.com/company/careers",
     "context": "\"career_page_url\": \"https://www.inmobi.com/company/careers\",",
@@ -1081,7 +1101,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 179,
+    "line": 180,
     "category": "BUSINESS_DATA",
     "value": "greenhouse",
     "context": "\"ats_provider\": \"greenhouse\",",
@@ -1091,7 +1111,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 181,
+    "line": 182,
     "category": "URL_OR_HOST",
     "value": "https://inmobi.com",
     "context": "\"website_url\": \"https://inmobi.com\",",
@@ -1101,7 +1121,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 187,
+    "line": 188,
     "category": "URL_OR_HOST",
     "value": "https://stripe.com/jobs",
     "context": "\"career_page_url\": \"https://stripe.com/jobs\",",
@@ -1111,7 +1131,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 188,
+    "line": 189,
     "category": "BUSINESS_DATA",
     "value": "greenhouse",
     "context": "\"ats_provider\": \"greenhouse\",",
@@ -1121,7 +1141,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 190,
+    "line": 191,
     "category": "URL_OR_HOST",
     "value": "https://stripe.com",
     "context": "\"website_url\": \"https://stripe.com\",",
@@ -1131,7 +1151,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 196,
+    "line": 197,
     "category": "URL_OR_HOST",
     "value": "https://www.datadoghq.com/careers",
     "context": "\"career_page_url\": \"https://www.datadoghq.com/careers\",",
@@ -1141,7 +1161,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 197,
+    "line": 198,
     "category": "BUSINESS_DATA",
     "value": "greenhouse",
     "context": "\"ats_provider\": \"greenhouse\",",
@@ -1151,7 +1171,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 199,
+    "line": 200,
     "category": "URL_OR_HOST",
     "value": "https://datadoghq.com",
     "context": "\"website_url\": \"https://datadoghq.com\",",
@@ -1161,7 +1181,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 205,
+    "line": 206,
     "category": "URL_OR_HOST",
     "value": "https://www.cloudflare.com/careers/jobs",
     "context": "\"career_page_url\": \"https://www.cloudflare.com/careers/jobs\",",
@@ -1171,7 +1191,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 206,
+    "line": 207,
     "category": "BUSINESS_DATA",
     "value": "greenhouse",
     "context": "\"ats_provider\": \"greenhouse\",",
@@ -1181,7 +1201,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 208,
+    "line": 209,
     "category": "URL_OR_HOST",
     "value": "https://cloudflare.com",
     "context": "\"website_url\": \"https://cloudflare.com\",",
@@ -1191,7 +1211,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 215,
+    "line": 216,
     "category": "URL_OR_HOST",
     "value": "https://www.meesho.io/jobs",
     "context": "\"career_page_url\": \"https://www.meesho.io/jobs\",",
@@ -1201,7 +1221,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 216,
+    "line": 217,
     "category": "BUSINESS_DATA",
     "value": "lever",
     "context": "\"ats_provider\": \"lever\",",
@@ -1211,7 +1231,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 218,
+    "line": 219,
     "category": "URL_OR_HOST",
     "value": "https://meesho.io",
     "context": "\"website_url\": \"https://meesho.io\",",
@@ -1221,7 +1241,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 224,
+    "line": 225,
     "category": "URL_OR_HOST",
     "value": "https://www.freshworks.com/company/careers",
     "context": "\"career_page_url\": \"https://www.freshworks.com/company/careers\",",
@@ -1231,7 +1251,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 225,
+    "line": 226,
     "category": "BUSINESS_DATA",
     "value": "lever",
     "context": "\"ats_provider\": \"lever\",",
@@ -1241,7 +1261,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 227,
+    "line": 228,
     "category": "URL_OR_HOST",
     "value": "https://freshworks.com",
     "context": "\"website_url\": \"https://freshworks.com\",",
@@ -1251,7 +1271,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 233,
+    "line": 234,
     "category": "URL_OR_HOST",
     "value": "https://www.lifeatspotify.com/jobs",
     "context": "\"career_page_url\": \"https://www.lifeatspotify.com/jobs\",",
@@ -1261,7 +1281,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 234,
+    "line": 235,
     "category": "BUSINESS_DATA",
     "value": "lever",
     "context": "\"ats_provider\": \"lever\",",
@@ -1271,7 +1291,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 236,
+    "line": 237,
     "category": "URL_OR_HOST",
     "value": "https://spotify.com",
     "context": "\"website_url\": \"https://spotify.com\",",
@@ -1281,7 +1301,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 243,
+    "line": 244,
     "category": "URL_OR_HOST",
     "value": "https://signoz.io/careers",
     "context": "\"career_page_url\": \"https://signoz.io/careers\",",
@@ -1291,7 +1311,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 244,
+    "line": 245,
     "category": "BUSINESS_DATA",
     "value": "ashby",
     "context": "\"ats_provider\": \"ashby\",",
@@ -1301,7 +1321,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 246,
+    "line": 247,
     "category": "URL_OR_HOST",
     "value": "https://signoz.io",
     "context": "\"website_url\": \"https://signoz.io\",",
@@ -1311,7 +1331,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 252,
+    "line": 253,
     "category": "URL_OR_HOST",
     "value": "https://openai.com/careers",
     "context": "\"career_page_url\": \"https://openai.com/careers\",",
@@ -1321,7 +1341,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 253,
+    "line": 254,
     "category": "BUSINESS_DATA",
     "value": "ashby",
     "context": "\"ats_provider\": \"ashby\",",
@@ -1331,7 +1351,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 255,
+    "line": 256,
     "category": "URL_OR_HOST",
     "value": "https://openai.com",
     "context": "\"website_url\": \"https://openai.com\",",
@@ -1341,7 +1361,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 261,
+    "line": 262,
     "category": "URL_OR_HOST",
     "value": "https://ramp.com/careers",
     "context": "\"career_page_url\": \"https://ramp.com/careers\",",
@@ -1351,7 +1371,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 262,
+    "line": 263,
     "category": "BUSINESS_DATA",
     "value": "ashby",
     "context": "\"ats_provider\": \"ashby\",",
@@ -1361,7 +1381,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 264,
+    "line": 265,
     "category": "URL_OR_HOST",
     "value": "https://ramp.com",
     "context": "\"website_url\": \"https://ramp.com\",",
@@ -1371,7 +1391,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 270,
+    "line": 271,
     "category": "URL_OR_HOST",
     "value": "https://www.ashbyhq.com/careers",
     "context": "\"career_page_url\": \"https://www.ashbyhq.com/careers\",",
@@ -1381,7 +1401,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 271,
+    "line": 272,
     "category": "BUSINESS_DATA",
     "value": "ashby",
     "context": "\"ats_provider\": \"ashby\",",
@@ -1391,7 +1411,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 272,
+    "line": 273,
     "category": "BUSINESS_DATA",
     "value": "ashby",
     "context": "\"ats_board_token\": \"ashby\",",
@@ -1401,7 +1421,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 273,
+    "line": 274,
     "category": "URL_OR_HOST",
     "value": "https://ashbyhq.com",
     "context": "\"website_url\": \"https://ashbyhq.com\",",
@@ -1411,7 +1431,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 279,
+    "line": 280,
     "category": "URL_OR_HOST",
     "value": "https://vapi.ai/careers",
     "context": "\"career_page_url\": \"https://vapi.ai/careers\",",
@@ -1421,7 +1441,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 280,
+    "line": 281,
     "category": "BUSINESS_DATA",
     "value": "ashby",
     "context": "\"ats_provider\": \"ashby\",",
@@ -1431,7 +1451,7 @@
   },
   {
     "file": "api/db.py",
-    "line": 282,
+    "line": 283,
     "category": "URL_OR_HOST",
     "value": "https://vapi.ai",
     "context": "\"website_url\": \"https://vapi.ai\",",
@@ -1441,17 +1461,37 @@
   },
   {
     "file": "api/Dockerfile",
-    "line": 12,
+    "line": 5,
     "category": "URL_OR_HOST",
     "value": "0.0.0.0",
-    "context": "CMD [\"uvicorn\", \"api.main:app\", \"--host\", \"0.0.0.0\", \"--port\", \"8100\"]",
+    "context": "API_HOST=0.0.0.0 \\",
+    "classification": "INFRA_CONFIG",
+    "value_display": "0.0.0.0",
+    "area": "api"
+  },
+  {
+    "file": "api/Dockerfile",
+    "line": 24,
+    "category": "URL_OR_HOST",
+    "value": "http://127.0.0.1:{os.getenv(\\",
+    "context": "CMD python -c \"import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.getenv(\\\"PORT\\\", \\\"8100\\\")}/api/health')\" || exit 1",
+    "classification": "INFRA_CONFIG",
+    "value_display": "http://127.0.0.1:{os.getenv(\\",
+    "area": "api"
+  },
+  {
+    "file": "api/Dockerfile",
+    "line": 26,
+    "category": "URL_OR_HOST",
+    "value": "0.0.0.0",
+    "context": "CMD [\"sh\", \"-c\", \"uvicorn api.main:app --host ${API_HOST:-0.0.0.0} --port ${PORT:-8100}\"]",
     "classification": "INFRA_CONFIG",
     "value_display": "0.0.0.0",
     "area": "api"
   },
   {
     "file": "api/google_auth.py",
-    "line": 115,
+    "line": 116,
     "category": "URL_OR_HOST",
     "value": "https://accounts.google.com/o/oauth2/v2/auth?",
     "context": "google_auth_url = f\"https://accounts.google.com/o/oauth2/v2/auth?{urllib.parse.urlencode(params)}\"",
@@ -1461,7 +1501,7 @@
   },
   {
     "file": "api/google_auth.py",
-    "line": 208,
+    "line": 209,
     "category": "URL_OR_HOST",
     "value": "https://oauth2.googleapis.com/token",
     "context": "token_url = \"https://oauth2.googleapis.com/token\"",
@@ -1471,7 +1511,7 @@
   },
   {
     "file": "api/google_auth.py",
-    "line": 262,
+    "line": 263,
     "category": "URL_OR_HOST",
     "value": "https://accounts.google.com",
     "context": "if id_info.get(\"iss\") not in [\"accounts.google.com\", \"https://accounts.google.com\"]:",
@@ -1481,7 +1521,7 @@
   },
   {
     "file": "api/google_auth.py",
-    "line": 394,
+    "line": 395,
     "category": "BUSINESS_DATA",
     "value": "free",
     "context": "free_plan = get_plan(db, \"free\") or {\"id\": \"free\", \"features\": [], \"quotas\": {}}",
@@ -1491,7 +1531,7 @@
   },
   {
     "file": "api/google_auth.py",
-    "line": 394,
+    "line": 395,
     "category": "BUSINESS_DATA",
     "value": "free",
     "context": "free_plan = get_plan(db, \"free\") or {\"id\": \"free\", \"features\": [], \"quotas\": {}}",
@@ -1551,7 +1591,7 @@
   },
   {
     "file": "api/jobs.py",
-    "line": 175,
+    "line": 208,
     "category": "NUMERIC_LIMIT",
     "value": 15,
     "context": "page_size: int = Query(15, ge=1, le=100),",
@@ -1561,7 +1601,7 @@
   },
   {
     "file": "api/jobs.py",
-    "line": 175,
+    "line": 208,
     "category": "NUMERIC_LIMIT",
     "value": 100,
     "context": "page_size: int = Query(15, ge=1, le=100),",
@@ -1571,7 +1611,7 @@
   },
   {
     "file": "api/jobs.py",
-    "line": 411,
+    "line": 444,
     "category": "NUMERIC_LIMIT",
     "value": 4,
     "context": ").limit(4).all()",
@@ -1581,7 +1621,7 @@
   },
   {
     "file": "api/jobs.py",
-    "line": 474,
+    "line": 507,
     "category": "NUMERIC_LIMIT",
     "value": 400,
     "context": "status_code=400,",
@@ -1591,7 +1631,7 @@
   },
   {
     "file": "api/jobs.py",
-    "line": 489,
+    "line": 522,
     "category": "NUMERIC_LIMIT",
     "value": 400,
     "context": "raise HTTPException(status_code=400, detail=str(ve))",
@@ -1601,7 +1641,7 @@
   },
   {
     "file": "api/jobs.py",
-    "line": 538,
+    "line": 571,
     "category": "NUMERIC_LIMIT",
     "value": 3,
     "context": "\"top_aligned_skills\": report[\"matched_skills\"][:3],",
@@ -1671,7 +1711,7 @@
   },
   {
     "file": "api/models.py",
-    "line": 445,
+    "line": 454,
     "category": "NUMERIC_LIMIT",
     "value": 30.0,
     "context": "timeout_seconds: Mapped[float] = mapped_column(Float, default=30.0, nullable=False)",
@@ -1681,7 +1721,7 @@
   },
   {
     "file": "api/models.py",
-    "line": 491,
+    "line": 500,
     "category": "NUMERIC_LIMIT",
     "value": 24,
     "context": "sync_frequency_hours: Mapped[int] = mapped_column(Integer, default=24, nullable=False)",
@@ -1691,7 +1731,7 @@
   },
   {
     "file": "api/models.py",
-    "line": 521,
+    "line": 530,
     "category": "NUMERIC_LIMIT",
     "value": 64,
     "context": "experience_level: Mapped[str] = mapped_column(String(64), index=True, default=\"mid\", nullable=False)  # internship, fresher, 0-2 yrs, mid, senior, lead",
@@ -1701,7 +1741,7 @@
   },
   {
     "file": "api/models.py",
-    "line": 529,
+    "line": 538,
     "category": "NUMERIC_LIMIT",
     "value": 64,
     "context": "expires_at: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)",
@@ -1711,7 +1751,7 @@
   },
   {
     "file": "api/models.py",
-    "line": 532,
+    "line": 541,
     "category": "NUMERIC_LIMIT",
     "value": 32,
     "context": "verification_status: Mapped[str] = mapped_column(String(32), default=\"verified\", nullable=False)  # verified, unverified, temporarily_unavailable, expired",
@@ -1721,7 +1761,7 @@
   },
   {
     "file": "api/models.py",
-    "line": 590,
+    "line": 599,
     "category": "NUMERIC_LIMIT",
     "value": 32,
     "context": "id: Mapped[str] = mapped_column(String(32), primary_key=True)  # free, pro, unlimited",
@@ -1731,7 +1771,7 @@
   },
   {
     "file": "api/models.py",
-    "line": 593,
+    "line": 602,
     "category": "NUMERIC_LIMIT",
     "value": 64,
     "context": "stripe_price_env_key: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)",
@@ -1741,7 +1781,7 @@
   },
   {
     "file": "api/models.py",
-    "line": 606,
+    "line": 615,
     "category": "NUMERIC_LIMIT",
     "value": 64,
     "context": "quota_key: Mapped[str] = mapped_column(String(64), nullable=False)",
@@ -4971,97 +5011,47 @@
   },
   {
     "file": "infra/docker-compose.yml",
-    "line": 9,
+    "line": 7,
     "category": "PORT",
     "value": ":80",
-    "context": "- \"80:80\"",
+    "context": "- \"${HTTP_PORT:-80}:80\"",
     "classification": "INFRA_CONFIG",
     "value_display": ":80",
     "area": "infra"
   },
   {
     "file": "infra/docker-compose.yml",
-    "line": 10,
+    "line": 8,
     "category": "PORT",
     "value": ":443",
-    "context": "- \"443:443\"",
+    "context": "- \"${HTTPS_PORT:-443}:443\"",
     "classification": "INFRA_CONFIG",
     "value_display": ":443",
     "area": "infra"
   },
   {
     "file": "infra/docker-compose.yml",
-    "line": 27,
-    "category": "PORT",
-    "value": ":8100",
-    "context": "- \"8100:8100\"",
-    "classification": "INFRA_CONFIG",
-    "value_display": ":8100",
-    "area": "infra"
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 31,
+    "line": 14,
     "category": "URL_OR_HOST",
-    "value": "http://api.resii.local:8100}",
-    "context": "- API_URL=${API_URL:-http://api.resii.local:8100}",
+    "value": "http://127.0.0.1:2019/config/",
+    "context": "test: [\"CMD-SHELL\", \"wget -qO- http://127.0.0.1:2019/config/ >/dev/null || exit 1\"]",
     "classification": "INFRA_CONFIG",
-    "value_display": "http://api.resii.local:8100}",
+    "value_display": "http://127.0.0.1:2019/config/",
     "area": "infra"
   },
   {
     "file": "infra/docker-compose.yml",
-    "line": 31,
-    "category": "PORT",
-    "value": ":8100",
-    "context": "- API_URL=${API_URL:-http://api.resii.local:8100}",
-    "classification": "INFRA_CONFIG",
-    "value_display": ":8100",
-    "area": "infra"
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 32,
+    "line": 40,
     "category": "URL_OR_HOST",
-    "value": "http://app.resii.local:5173}",
-    "context": "- FRONTEND_URL=${FRONTEND_URL:-http://app.resii.local:5173}",
+    "value": "0.0.0.0",
+    "context": "- API_HOST=${API_HOST:-0.0.0.0}",
     "classification": "INFRA_CONFIG",
-    "value_display": "http://app.resii.local:5173}",
+    "value_display": "0.0.0.0",
     "area": "infra"
   },
   {
     "file": "infra/docker-compose.yml",
-    "line": 32,
-    "category": "PORT",
-    "value": ":5173",
-    "context": "- FRONTEND_URL=${FRONTEND_URL:-http://app.resii.local:5173}",
-    "classification": "INFRA_CONFIG",
-    "value_display": ":5173",
-    "area": "infra"
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 33,
-    "category": "URL_OR_HOST",
-    "value": "http://resii.local:3000}",
-    "context": "- MARKETING_URL=${MARKETING_URL:-http://resii.local:3000}",
-    "classification": "INFRA_CONFIG",
-    "value_display": "http://resii.local:3000}",
-    "area": "infra"
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 33,
-    "category": "PORT",
-    "value": ":3000",
-    "context": "- MARKETING_URL=${MARKETING_URL:-http://resii.local:3000}",
-    "classification": "INFRA_CONFIG",
-    "value_display": ":3000",
-    "area": "infra"
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 34,
+    "line": 51,
     "category": "PORT",
     "value": ":5432",
     "context": "- DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in env}@postgres:5432/${POSTGRES_DB:-resii_db}",
@@ -5071,7 +5061,7 @@
   },
   {
     "file": "infra/docker-compose.yml",
-    "line": 35,
+    "line": 52,
     "category": "PORT",
     "value": ":6379",
     "context": "- REDIS_URL=${REDIS_URL:-redis://redis:6379/0}",
@@ -5081,83 +5071,83 @@
   },
   {
     "file": "infra/docker-compose.yml",
-    "line": 49,
-    "category": "PORT",
-    "value": ":5173",
-    "context": "- \"5173:5173\"",
-    "classification": "INFRA_CONFIG",
-    "value_display": ":5173",
-    "area": "infra"
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 51,
+    "line": 59,
     "category": "URL_OR_HOST",
-    "value": "http://api.resii.local:8100",
-    "context": "- VITE_API_URL=http://api.resii.local:8100",
+    "value": "http://127.0.0.1:{os.getenv(\\\\\\",
+    "context": "test: [\"CMD-SHELL\", \"python -c \\\"import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.getenv(\\\\\\\"PORT\\\\\\\", \\\\\\\"8100\\\\\\\")}/api/health')\\\"\"]",
     "classification": "INFRA_CONFIG",
-    "value_display": "http://api.resii.local:8100",
-    "area": "infra"
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 51,
-    "category": "PORT",
-    "value": ":8100",
-    "context": "- VITE_API_URL=http://api.resii.local:8100",
-    "classification": "INFRA_CONFIG",
-    "value_display": ":8100",
-    "area": "infra"
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 60,
-    "category": "PORT",
-    "value": ":3000",
-    "context": "- \"3000:3000\"",
-    "classification": "INFRA_CONFIG",
-    "value_display": ":3000",
-    "area": "infra"
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 62,
-    "category": "URL_OR_HOST",
-    "value": "http://app.resii.local:5173",
-    "context": "- NEXT_PUBLIC_APP_URL=http://app.resii.local:5173",
-    "classification": "INFRA_CONFIG",
-    "value_display": "http://app.resii.local:5173",
-    "area": "infra"
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 62,
-    "category": "PORT",
-    "value": ":5173",
-    "context": "- NEXT_PUBLIC_APP_URL=http://app.resii.local:5173",
-    "classification": "INFRA_CONFIG",
-    "value_display": ":5173",
-    "area": "infra"
-  },
-  {
-    "file": "infra/docker-compose.yml",
-    "line": 73,
-    "category": "PORT",
-    "value": ":5432",
-    "context": "- \"5432:5432\"",
-    "classification": "INFRA_CONFIG",
-    "value_display": ":5432",
+    "value_display": "http://127.0.0.1:{os.getenv(\\\\\\",
     "area": "infra"
   },
   {
     "file": "infra/docker-compose.yml",
     "line": 82,
     "category": "PORT",
+    "value": ":5173",
+    "context": "- \"${WEB_PORT:-5173}:5173\"",
+    "classification": "INFRA_CONFIG",
+    "value_display": ":5173",
+    "area": "infra"
+  },
+  {
+    "file": "infra/docker-compose.yml",
+    "line": 87,
+    "category": "URL_OR_HOST",
+    "value": "http://127.0.0.1:5173/",
+    "context": "test: [\"CMD-SHELL\", \"wget -qO- http://127.0.0.1:5173/ >/dev/null || exit 1\"]",
+    "classification": "INFRA_CONFIG",
+    "value_display": "http://127.0.0.1:5173/",
+    "area": "infra"
+  },
+  {
+    "file": "infra/docker-compose.yml",
+    "line": 87,
+    "category": "PORT",
+    "value": ":5173",
+    "context": "test: [\"CMD-SHELL\", \"wget -qO- http://127.0.0.1:5173/ >/dev/null || exit 1\"]",
+    "classification": "INFRA_CONFIG",
+    "value_display": ":5173",
+    "area": "infra"
+  },
+  {
+    "file": "infra/docker-compose.yml",
+    "line": 113,
+    "category": "URL_OR_HOST",
+    "value": "http://127.0.0.1:${MARKETING_PORT:-3000}/",
+    "context": "test: [\"CMD-SHELL\", \"wget -qO- http://127.0.0.1:${MARKETING_PORT:-3000}/ >/dev/null || exit 1\"]",
+    "classification": "INFRA_CONFIG",
+    "value_display": "http://127.0.0.1:${MARKETING_PORT:-3000}/",
+    "area": "infra"
+  },
+  {
+    "file": "infra/docker-compose.yml",
+    "line": 128,
+    "category": "PORT",
+    "value": ":5432",
+    "context": "- \"${POSTGRES_PORT:-5432}:5432\"",
+    "classification": "INFRA_CONFIG",
+    "value_display": ":5432",
+    "area": "infra"
+  },
+  {
+    "file": "infra/docker-compose.yml",
+    "line": 143,
+    "category": "PORT",
     "value": ":6379",
-    "context": "- \"6379:6379\"",
+    "context": "- \"${REDIS_PORT:-6379}:6379\"",
     "classification": "INFRA_CONFIG",
     "value_display": ":6379",
     "area": "infra"
+  },
+  {
+    "file": "marketing/Dockerfile",
+    "line": 21,
+    "category": "URL_OR_HOST",
+    "value": "http://127.0.0.1:${PORT:-3000}/",
+    "context": "CMD wget -qO- \"http://127.0.0.1:${PORT:-3000}/\" >/dev/null || exit 1",
+    "classification": "CONFIG",
+    "value_display": "http://127.0.0.1:${PORT:-3000}/",
+    "area": "marketing"
   },
   {
     "file": "scripts/classify_users.py",
@@ -5890,6 +5880,16 @@
     "area": "scripts"
   },
   {
+    "file": "web/Dockerfile",
+    "line": 30,
+    "category": "URL_OR_HOST",
+    "value": "http://127.0.0.1:${WEB_PORT:-5173}/",
+    "context": "CMD wget -qO- \"http://127.0.0.1:${WEB_PORT:-5173}/\" >/dev/null || exit 1",
+    "classification": "CONFIG",
+    "value_display": "http://127.0.0.1:${WEB_PORT:-5173}/",
+    "area": "web"
+  },
+  {
     "file": "web/nginx.conf",
     "line": 3,
     "category": "URL_OR_HOST",
@@ -5903,40 +5903,20 @@
     "file": "web/vite.config.ts",
     "line": 11,
     "category": "URL_OR_HOST",
-    "value": "http://127.0.0.1:8100",
-    "context": "target: process.env.VITE_API_TARGET || 'http://127.0.0.1:8100',",
+    "value": "http://127.0.0.1:${process.env.PORT",
+    "context": "target: process.env.VITE_API_TARGET || `http://127.0.0.1:${process.env.PORT || 8100}`,",
     "classification": "INFRA_CONFIG",
-    "value_display": "http://127.0.0.1:8100",
-    "area": "web"
-  },
-  {
-    "file": "web/vite.config.ts",
-    "line": 11,
-    "category": "PORT",
-    "value": ":8100",
-    "context": "target: process.env.VITE_API_TARGET || 'http://127.0.0.1:8100',",
-    "classification": "INFRA_CONFIG",
-    "value_display": ":8100",
+    "value_display": "http://127.0.0.1:${process.env.PORT",
     "area": "web"
   },
   {
     "file": "web/vite.config.ts",
     "line": 16,
     "category": "URL_OR_HOST",
-    "value": "http://127.0.0.1:8100",
-    "context": "target: process.env.VITE_API_TARGET || 'http://127.0.0.1:8100',",
+    "value": "http://127.0.0.1:${process.env.PORT",
+    "context": "target: process.env.VITE_API_TARGET || `http://127.0.0.1:${process.env.PORT || 8100}`,",
     "classification": "INFRA_CONFIG",
-    "value_display": "http://127.0.0.1:8100",
-    "area": "web"
-  },
-  {
-    "file": "web/vite.config.ts",
-    "line": 16,
-    "category": "PORT",
-    "value": ":8100",
-    "context": "target: process.env.VITE_API_TARGET || 'http://127.0.0.1:8100',",
-    "classification": "INFRA_CONFIG",
-    "value_display": ":8100",
+    "value_display": "http://127.0.0.1:${process.env.PORT",
     "area": "web"
   },
   {
