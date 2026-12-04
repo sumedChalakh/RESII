@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
-import { loginDemo } from '../store/authSlice';
+import { fetchSession } from '../store/authSlice';
 import { addXp } from '../store/seasonSlice';
 import { Check, ShieldCheck, ArrowRight, Sparkles } from 'lucide-react';
 
@@ -14,9 +14,13 @@ export const KeepCheckPage: React.FC = () => {
   const handleClaimResume = async () => {
     setLoading(true);
     try {
-      await (dispatch as any)(loginDemo()).unwrap();
-      dispatch(addXp({ amount: 100, reason: 'Saved ATS Check to Account' }));
-      navigate('/edit/primary');
+      const user = await (dispatch as any)(fetchSession()).unwrap();
+      if (user) {
+        dispatch(addXp({ amount: 100, reason: 'Saved ATS Check to Account' }));
+        navigate('/edit/primary');
+      } else {
+        navigate('/login');
+      }
     } catch {
       navigate('/login');
     } finally {

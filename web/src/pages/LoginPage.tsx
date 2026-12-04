@@ -13,11 +13,27 @@ export const LoginPage: React.FC = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [enabledProviders, setEnabledProviders] = useState<string[]>(['email', 'google']);
 
   const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as any)?.from?.pathname || '/';
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/auth/enabled-providers', { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (active && data && Array.isArray(data.providers)) {
+          setEnabledProviders(data.providers);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -484,45 +500,49 @@ export const LoginPage: React.FC = () => {
           </form>
         )}
 
-        {/* Demo Login Divider & Option */}
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          margin: '22px 0 16px',
-          gap: 12
-        }}>
-          <div style={{ flex: 1, height: 1, background: 'var(--color-border)' }} />
-          <span style={{ fontSize: 11, color: 'var(--color-faint)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-            developer demo
-          </span>
-          <div style={{ flex: 1, height: 1, background: 'var(--color-border)' }} />
-        </div>
+        {/* Demo Login Divider & Option (only shown when backend enables developer demo mode) */}
+        {enabledProviders.includes('demo') && (
+          <>
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              margin: '22px 0 16px',
+              gap: 12
+            }}>
+              <div style={{ flex: 1, height: 1, background: 'var(--color-border)' }} />
+              <span style={{ fontSize: 11, color: 'var(--color-faint)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                developer demo
+              </span>
+              <div style={{ flex: 1, height: 1, background: 'var(--color-border)' }} />
+            </div>
 
-        <button
-          onClick={handleDemoLogin}
-          disabled={loading}
-          type="button"
-          style={{
-            width: '100%',
-            background: 'var(--color-surface-elevated)',
-            color: 'var(--color-muted)',
-            border: '1px solid var(--color-border)',
-            borderRadius: 'var(--radius-md)',
-            padding: '10px 14px',
-            fontSize: 13,
-            fontWeight: 500,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 8,
-            transition: 'all 150ms ease'
-          }}
-        >
-          <Sparkles size={15} color="var(--color-lavender)" />
-          <span>1-Click Demo Login (Alex Rivera)</span>
-          <ArrowRight size={14} />
-        </button>
+            <button
+              onClick={handleDemoLogin}
+              disabled={loading}
+              type="button"
+              style={{
+                width: '100%',
+                background: 'var(--color-surface-elevated)',
+                color: 'var(--color-muted)',
+                border: '1px solid var(--color-border)',
+                borderRadius: 'var(--radius-md)',
+                padding: '10px 14px',
+                fontSize: 13,
+                fontWeight: 500,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                transition: 'all 150ms ease'
+              }}
+            >
+              <Sparkles size={15} color="var(--color-lavender)" />
+              <span>1-Click Demo Login (Alex Rivera)</span>
+              <ArrowRight size={14} />
+            </button>
+          </>
+        )}
 
         {/* Public Funnel Check Link */}
         <div style={{ marginTop: 22, textAlign: 'center', fontSize: 13, color: 'var(--color-muted)' }}>
