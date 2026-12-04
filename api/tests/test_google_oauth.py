@@ -23,6 +23,7 @@ from api.google_auth import (
     _purge_expired_states,
 )
 from api.security import hash_password, sign_session_id, generate_csrf_token
+from api.timeutil import utc_now_iso
 
 client = TestClient(app)
 
@@ -265,7 +266,7 @@ def test_callback_rejects_unverified_email():
 def test_account_linking_existing_password_user():
     """When an existing password-based candidate logs in with verified Google email, link safely."""
     # Pre-create user with password
-    now_iso = datetime.datetime.utcnow().isoformat()
+    now_iso = utc_now_iso()
     pre_user_id = f"usr_{uuid.uuid4().hex[:12]}"
     with SessionLocal() as db:
         user = UserModel(
@@ -331,7 +332,7 @@ def test_account_linking_existing_password_user():
 
 def test_oauth_unlink_security_check():
     """A Google-only user without a password cannot unlink their account (lockout prevention)."""
-    now_iso = datetime.datetime.utcnow().isoformat()
+    now_iso = utc_now_iso()
     user_id = f"usr_{uuid.uuid4().hex[:12]}"
     with SessionLocal() as db:
         user = UserModel(

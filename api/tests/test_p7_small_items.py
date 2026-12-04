@@ -77,3 +77,33 @@ def test_lifespan_starts_and_stops_scheduler():
     assert not on_event_warnings
 
 
+def test_utc_helper_and_no_utcnow_in_repo():
+    """Item F: unified UTC helper returns tz-aware UTC and no utcnow() calls remain."""
+    import ast
+    import os
+    from datetime import timezone
+    from api.timeutil import utc_now, utc_now_iso
+
+    dt = utc_now()
+    assert dt.tzinfo == timezone.utc
+    iso = utc_now_iso()
+    assert iso.endswith("+00:00")
+
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    hits = []
+    for sub in ("api", "scripts"):
+        base = os.path.join(root, sub)
+        for dirpath, dirnames, filenames in os.walk(base):
+            dirnames[:] = [d for d in dirnames if d not in ("__pycache__", ".pytest_cache")]
+            for fn in filenames:
+                if fn.endswith(".py"):
+                    fp = os.path.join(dirpath, fn)
+                    txt = open(fp, "r", encoding="utf-8", errors="ignore").read()
+                    tree = ast.parse(txt, filename=fp)
+                    for node in ast.walk(tree):
+                        if isinstance(node, ast.Attribute) and node.attr == "utcnow":
+                            hits.append(f"{os.path.relpath(fp, root)}:{node.lineno}")
+    assert not hits, f"Deprecated utcnow attributes found in: {hits}"
+
+
+

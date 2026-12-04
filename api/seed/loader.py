@@ -4,8 +4,8 @@ Idempotent business-data seeder backed by api/seed/*.json and tracked via seed_v
 
 import os
 import json
-from datetime import datetime, timezone
 from sqlalchemy.orm import Session
+from api.timeutil import utc_now_iso
 from api.models import (
     SeedVersionModel,
     PlanModel,
@@ -29,7 +29,7 @@ def _needs_seed(db: Session, seed_name: str, target_version: str) -> bool:
 
 
 def _mark_seeded(db: Session, seed_name: str, target_version: str) -> None:
-    now_iso = datetime.now(timezone.utc).isoformat()
+    now_iso = utc_now_iso()
     rec = db.query(SeedVersionModel).filter(SeedVersionModel.seed_name == seed_name).first()
     if rec:
         rec.version = target_version

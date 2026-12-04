@@ -5,8 +5,8 @@ import uuid
 import threading
 import urllib.parse
 from typing import Optional, Dict, Any
-from datetime import datetime, timezone
 import httpx
+from api.timeutil import utc_now_iso
 from fastapi import APIRouter, Request, Response, HTTPException, Depends, status
 from fastapi.responses import RedirectResponse, JSONResponse
 from google.oauth2 import id_token as google_id_token
@@ -286,7 +286,7 @@ async def google_oauth_callback(
             detail="Google email is not verified. RESII requires a verified email address."
         )
 
-    now_iso = datetime.now(timezone.utc).isoformat()
+    now_iso = utc_now_iso()
 
     # 6. Database Account Provisioning / Linking
     with SessionLocal() as db:
