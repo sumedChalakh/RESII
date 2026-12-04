@@ -4,16 +4,16 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   server: {
-    port: 5173,
+    port: Number(process.env.WEB_PORT) || 5173,
     host: true,
     proxy: {
       '/api': {
-        target: process.env.VITE_API_TARGET || 'http://127.0.0.1:8100',
+        target: process.env.VITE_API_TARGET || `http://127.0.0.1:${process.env.PORT || 8100}`,
         changeOrigin: true,
         secure: false,
       },
       '/public': {
-        target: process.env.VITE_API_TARGET || 'http://127.0.0.1:8100',
+        target: process.env.VITE_API_TARGET || `http://127.0.0.1:${process.env.PORT || 8100}`,
         changeOrigin: true,
         secure: false,
       }

@@ -333,4 +333,25 @@ def test_dockerfiles_and_compose_hardening():
             assert svc.get("restart") == "unless-stopped", f"{rel_cmp}:{name} missing restart policy"
 
 
+def test_single_port_source_consistency():
+    """Item G: dev:api and runtime entrypoints must agree on default API port 8100 (never 8000) and read env/config."""
+    import json
+    import os
+
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    pkg = json.load(open(os.path.join(root, "package.json"), "r", encoding="utf-8"))
+    dev_api = pkg["scripts"]["dev:api"]
+    assert "8000" not in dev_api
+    assert "settings.urls.PORT" in dev_api
+
+    dockerfile_txt = open(os.path.join(root, "api/Dockerfile"), "r", encoding="utf-8").read()
+    assert "--port 8000" not in dockerfile_txt
+    assert "${PORT:-8100}" in dockerfile_txt
+
+    vite_txt = open(os.path.join(root, "web/vite.config.ts"), "r", encoding="utf-8").read()
+    assert ":8000" not in vite_txt
+    assert "8100" in vite_txt
+    assert "WEB_PORT" in vite_txt
+
+
 

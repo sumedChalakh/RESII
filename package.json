@@ -10,7 +10,7 @@
   "scripts": {
     "dev:web": "npm --prefix web run dev",
     "dev:marketing": "npm --prefix marketing run dev",
-    "dev:api": "python -m uvicorn api.main:app --reload --port 8000",
+    "dev:api": "python -c \"import subprocess, sys; from api.config import settings; sys.exit(subprocess.call([sys.executable, '-m', 'uvicorn', 'api.main:app', '--reload', '--host', settings.urls.API_HOST, '--port', str(settings.urls.PORT)]))\"",
     "build:web": "npm --prefix web run build",
     "build:marketing": "npm --prefix marketing run build"
   }
