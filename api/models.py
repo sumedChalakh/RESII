@@ -403,6 +403,15 @@ class UserBillingModel(Base):
     payment_history: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
 
 
+class StripeEventModel(Base):
+    __tablename__ = "stripe_events"
+
+    event_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    event_type: Mapped[str] = mapped_column(String(128), nullable=False)
+    received_at: Mapped[str] = mapped_column(String(64), nullable=False)
+    processed_at: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+
+
 class PublicCheckModel(Base):
     __tablename__ = "public_checks"
 

@@ -22,6 +22,7 @@ from api.models import (
     UserPreferenceModel,
     UserSeasonModel,
     UserBillingModel,
+    StripeEventModel,
     CoverLetterModel,
     AIProviderSettingModel,
     ExtensionPairingCodeModel,

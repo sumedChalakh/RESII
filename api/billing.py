@@ -1,17 +1,18 @@
 import os
 import uuid
+import copy
 from typing import Optional, Dict, Any, List
-from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, Depends, Request, status, Header
 from pydantic import BaseModel
-import copy
+from sqlalchemy.exc import IntegrityError
 from api.auth import get_current_user_required
 from api.schemas import UserSession
 from api.db import SessionLocal
-from api.models import UserBillingModel
+from api.models import UserBillingModel, StripeEventModel
 from api.config import settings
 from api.rate_limiter import check_rate_limit
-from api.repositories.business_data import get_plan
+from api.repositories.business_data import get_plan, get_plans
+from api.timeutil import utc_now_iso
 
 router = APIRouter(prefix="/api/billing", tags=["Billing"])
 
@@ -214,10 +215,75 @@ def get_payment_history(user: UserSession = Depends(get_current_user_required)):
             return {"invoices": record.payment_history}
     return {"invoices": []}
 
+_DEFAULT_FREE_TIER = "free"
+_SUBSCRIPTION_CANCELLED_STATUSES = frozenset({"canceled", "unpaid"})
+_HANDLED_SUBSCRIPTION_EVENTS = frozenset({"customer.subscription.deleted", "customer.subscription.updated"})
+
+
+def _resolve_plan_from_stripe_object(db, data_object: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Resolves a DB plan from Stripe subscription/checkout price IDs, falling back to validated metadata tier."""
+    plans = get_plans(db)
+    price_ids: List[str] = []
+
+    items_data = (data_object.get("items") or {}).get("data") or []
+    for item in items_data:
+        pid = (item.get("price") or {}).get("id")
+        if isinstance(pid, str) and pid:
+            price_ids.append(pid)
+
+    line_items_data = (data_object.get("line_items") or {}).get("data") or []
+    for item in line_items_data:
+        pid = (item.get("price") or {}).get("id")
+        if isinstance(pid, str) and pid:
+            price_ids.append(pid)
+
+    for pid in price_ids:
+        matched = next((p for p in plans if p.get("stripe_price_id") and p.get("stripe_price_id") == pid), None)
+        if matched:
+            return matched
+
+    metadata_tier = (data_object.get("metadata") or {}).get("tier")
+    if isinstance(metadata_tier, str) and metadata_tier.strip():
+        return get_plan(db, metadata_tier.strip())
+    return None
+
+
+def _upsert_user_billing_in_tx(
+    db,
+    user_id: str,
+    plan: Optional[Dict[str, Any]] = None,
+    status_val: Optional[str] = None,
+) -> None:
+    """Mutates UserBillingModel inside an active DB transaction without committing prematurely."""
+    record = db.query(UserBillingModel).filter(UserBillingModel.user_id == user_id).first()
+    if not record:
+        base_plan = plan or get_plan(db, _DEFAULT_FREE_TIER) or {"id": _DEFAULT_FREE_TIER, "features": [], "quotas": {}}
+        record = UserBillingModel(
+            user_id=user_id,
+            tier=base_plan["id"],
+            status=status_val or "active",
+            renewal_date=None,
+            payment_method="None",
+            features=list(base_plan.get("features") or []),
+            quotas=dict(base_plan.get("quotas") or {}),
+            payment_history=[],
+        )
+        db.add(record)
+        return
+
+    if plan:
+        record.tier = plan["id"]
+        record.features = list(plan.get("features") or [])
+        record.quotas = dict(plan.get("quotas") or {})
+    if status_val:
+        record.status = status_val
+
+
 @router.post("/webhook")
 async def stripe_webhook(request: Request, stripe_signature: Optional[str] = Header(None, alias="Stripe-Signature")):
     """
-    Handles Stripe subscription and payment webhooks with cryptographic signature verification.
+    Handles Stripe subscription and payment webhooks with cryptographic signature verification,
+    configurable replay tolerance, and DB-backed atomic event idempotency.
     """
     webhook_secret = settings.STRIPE_WEBHOOK_SECRET
     stripe_key = settings.STRIPE_SECRET_KEY
@@ -229,40 +295,79 @@ async def stripe_webhook(request: Request, stripe_signature: Optional[str] = Hea
     body = await request.body()
 
     try:
-        event = stripe.Webhook.construct_event(body, stripe_signature, webhook_secret)
+        event = stripe.Webhook.construct_event(
+            body,
+            stripe_signature,
+            webhook_secret,
+            tolerance=settings.billing.STRIPE_WEBHOOK_TOLERANCE_SECONDS,
+        )
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Webhook signature verification failed: {str(e)}")
 
+    event_id = event.get("id")
     event_type = event.get("type")
-    data_object = event.get("data", {}).get("object", {})
+    if not event_id or not isinstance(event_id, str):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Webhook payload missing event id.")
+    if not event_type or not isinstance(event_type, str):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Webhook payload missing event type.")
 
-    if event_type == "checkout.session.completed":
-        user_id = data_object.get("client_reference_id")
-        tier = data_object.get("metadata", {}).get("tier", "pro")
-        if user_id:
-            user_billing = _get_user_billing(user_id)
-            user_billing["tier"] = tier
-            user_billing["status"] = "active"
-            _save_user_billing(user_id, user_billing)
+    data_object = (event.get("data") or {}).get("object") or {}
+    metadata = data_object.get("metadata") or {}
+    received_at = utc_now_iso()
 
-    elif event_type in ("customer.subscription.deleted", "customer.subscription.updated"):
-        status_val = data_object.get("status")
-        user_id = data_object.get("metadata", {}).get("user_id")
-        if user_id and status_val:
-            user_billing = _get_user_billing(user_id)
-            if status_val in ("canceled", "unpaid"):
-                user_billing["tier"] = "free"
-                user_billing["status"] = "inactive"
+    with SessionLocal() as db:
+        event_record = StripeEventModel(
+            event_id=event_id,
+            event_type=event_type,
+            received_at=received_at,
+            processed_at=None,
+        )
+        try:
+            db.add(event_record)
+            db.flush()
+        except IntegrityError:
+            db.rollback()
+            return {"status": "duplicate", "event_id": event_id}
+
+        result_status = "processed"
+        try:
+            if event_type == "checkout.session.completed":
+                user_id = data_object.get("client_reference_id") or metadata.get("user_id")
+                if user_id:
+                    plan = _resolve_plan_from_stripe_object(db, data_object)
+                    _upsert_user_billing_in_tx(db, user_id, plan=plan, status_val="active")
+
+            elif event_type in _HANDLED_SUBSCRIPTION_EVENTS:
+                status_val = data_object.get("status")
+                user_id = metadata.get("user_id")
+                if user_id:
+                    if event_type == "customer.subscription.deleted" or status_val in _SUBSCRIPTION_CANCELLED_STATUSES:
+                        free_plan = get_plan(db, _DEFAULT_FREE_TIER)
+                        _upsert_user_billing_in_tx(db, user_id, plan=free_plan, status_val="inactive")
+                    else:
+                        plan = _resolve_plan_from_stripe_object(db, data_object)
+                        _upsert_user_billing_in_tx(db, user_id, plan=plan, status_val=status_val)
+
+            elif event_type == "invoice.payment_failed":
+                sub_details_meta = (data_object.get("subscription_details") or {}).get("metadata") or {}
+                user_id = metadata.get("user_id") or sub_details_meta.get("user_id")
+                if user_id:
+                    _upsert_user_billing_in_tx(db, user_id, plan=None, status_val="past_due")
+
             else:
-                user_billing["status"] = status_val
-            _save_user_billing(user_id, user_billing)
+                result_status = "ignored"
 
-    return {"status": "processed"}
+            event_record.processed_at = utc_now_iso()
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            return {"status": "duplicate", "event_id": event_id}
+        except Exception:
+            db.rollback()
+            raise
+
+    return {"status": result_status, "event_id": event_id}
 
 @router.post("/touch")
 def touch_session(user: UserSession = Depends(get_current_user_required)):
-    return {"status": "refreshed", "timestamp": datetime.now(timezone.utc).isoformat()}
-
-@router.post("/touch")
-def touch_session(user: UserSession = Depends(get_current_user_required)):
-    return {"status": "refreshed", "timestamp": datetime.now(timezone.utc).isoformat()}
+    return {"status": "refreshed", "timestamp": utc_now_iso()}

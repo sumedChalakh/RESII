@@ -130,6 +130,7 @@ class RateLimitConfig(BaseModel):
 class BillingConfig(BaseModel):
     STRIPE_SECRET_KEY: Optional[str] = Field(default_factory=lambda: os.getenv("STRIPE_SECRET_KEY", None))
     STRIPE_WEBHOOK_SECRET: Optional[str] = Field(default_factory=lambda: os.getenv("STRIPE_WEBHOOK_SECRET", None))
+    STRIPE_WEBHOOK_TOLERANCE_SECONDS: int = Field(default_factory=lambda: int(os.getenv("STRIPE_WEBHOOK_TOLERANCE_SECONDS", "300")))
     STRIPE_PRICE_ID_PRO: Optional[str] = Field(default_factory=lambda: os.getenv("STRIPE_PRICE_ID_PRO", None))
     STRIPE_PRICE_ID_UNLIMITED: Optional[str] = Field(default_factory=lambda: os.getenv("STRIPE_PRICE_ID_UNLIMITED", None))
     PLAN_CACHE_TTL_SECONDS: int = Field(default_factory=lambda: int(os.getenv("PLAN_CACHE_TTL_SECONDS", "300")))
@@ -229,7 +230,7 @@ class Settings(BaseModel):
         brand_keys = {"APP_NAME", "BRAND_DOMAIN", "SUPPORT_EMAIL"}
         url_keys = {"API_HOST", "PORT", "API_URL", "FRONTEND_URL", "MARKETING_URL", "TRUSTED_PROXIES", "LOGO_PROVIDER_URL_TEMPLATE"}
         upload_keys = {"MAX_UPLOAD_SIZE", "MAX_UPLOAD_SIZE_BYTES", "DATA_DIR", "STORAGE_DIR", "BACKUP_DIR"}
-        billing_keys = {"STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_PRICE_ID_PRO", "STRIPE_PRICE_ID_UNLIMITED", "PLAN_CACHE_TTL_SECONDS"}
+        billing_keys = {"STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_WEBHOOK_TOLERANCE_SECONDS", "STRIPE_PRICE_ID_PRO", "STRIPE_PRICE_ID_UNLIMITED", "PLAN_CACHE_TTL_SECONDS"}
         ai_keys = {"LLM_PROVIDER", "LLM_MODEL", "OPENROUTER_MODEL", "OPENROUTER_BASE_URL", "OPENROUTER_API_KEY", "OPENROUTER_API_KEY_BACKUP", "HUGGINGFACE_API_KEY", "HUGGINGFACE_API_KEY_BACKUP", "FREEFLOW_API_URL", "OLLAMA_API_URL", "LLM_TIMEOUT_SECONDS"}
         job_keys = {"JOB_SYNC_INTERVAL_HOURS", "JOB_SYNC_LEASE_DURATION_SECONDS", "MAINTENANCE_LEASE_DURATION_SECONDS", "MAINTENANCE_AUTO_DELETE_ORPHANS", "ADZUNA_APP_ID", "ADZUNA_APP_KEY", "ADZUNA_DEFAULT_COUNTRY", "ADZUNA_DEFAULT_QUERY"}
 
@@ -458,6 +459,8 @@ class Settings(BaseModel):
     def STRIPE_SECRET_KEY(self) -> Optional[str]: return self.billing.STRIPE_SECRET_KEY
     @property
     def STRIPE_WEBHOOK_SECRET(self) -> Optional[str]: return self.billing.STRIPE_WEBHOOK_SECRET
+    @property
+    def STRIPE_WEBHOOK_TOLERANCE_SECONDS(self) -> int: return self.billing.STRIPE_WEBHOOK_TOLERANCE_SECONDS
     @property
     def STRIPE_PRICE_ID_PRO(self) -> Optional[str]: return self.billing.STRIPE_PRICE_ID_PRO
     @property

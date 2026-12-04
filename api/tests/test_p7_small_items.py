@@ -106,4 +106,144 @@ def test_utc_helper_and_no_utcnow_in_repo():
     assert not hits, f"Deprecated utcnow attributes found in: {hits}"
 
 
+def test_stripe_webhook_idempotency_raw_body_and_events():
+    """Item B: Stripe webhook verifies raw body+tolerance, deduplicates via stripe_events, handles failures & unknown events."""
+    import json
+    import sys
+    import types
+    import uuid
+    from api.config import settings
+    from api.db import SessionLocal
+    from api.models import UserModel, UserBillingModel, StripeEventModel
+    from api.repositories.business_data import invalidate_business_cache
+    from api.timeutil import utc_now_iso
+
+    uid = f"usr_wh_{uuid.uuid4().hex[:10]}"
+    with SessionLocal() as db:
+        db.add(UserModel(
+            id=uid,
+            email=f"{uid}@example.com",
+            name="Webhook User",
+            created_at=utc_now_iso(),
+            password_hash="test_hash",
+        ))
+        db.commit()
+
+    captured_calls = []
+
+    class FakeWebhook:
+        @staticmethod
+        def construct_event(payload, sig_header, secret, tolerance=None):
+            captured_calls.append({
+                "is_bytes": isinstance(payload, (bytes, bytearray)),
+                "sig": sig_header,
+                "secret": secret,
+                "tolerance": tolerance,
+            })
+            if sig_header == "bad_sig":
+                raise ValueError("Invalid signature")
+            return json.loads(payload.decode("utf-8"))
+
+    fake_stripe = types.SimpleNamespace(api_key=None, Webhook=FakeWebhook)
+
+    orig_secret = settings.billing.STRIPE_WEBHOOK_SECRET
+    orig_key = settings.billing.STRIPE_SECRET_KEY
+    orig_price_pro = settings.billing.STRIPE_PRICE_ID_PRO
+    orig_tol = settings.billing.STRIPE_WEBHOOK_TOLERANCE_SECONDS
+    event_ids = []
+
+    try:
+        settings.billing.STRIPE_WEBHOOK_SECRET = "whsec_test_secret_123"
+        settings.billing.STRIPE_SECRET_KEY = "sk_test_key_123"
+        settings.billing.STRIPE_PRICE_ID_PRO = "price_pro_test_123"
+        settings.billing.STRIPE_WEBHOOK_TOLERANCE_SECONDS = 180
+        invalidate_business_cache("plans")
+
+        with patch.dict(sys.modules, {"stripe": fake_stripe}):
+            with TestClient(app) as client:
+                # 1. Invalid signature -> 400
+                r_bad = client.post(
+                    "/api/billing/webhook",
+                    content=b"{}",
+                    headers={"Stripe-Signature": "bad_sig"},
+                )
+                assert r_bad.status_code == 400
+
+                # 2. checkout.session.completed upgrades tier + features + quotas, and replay is deduplicated
+                evt1 = f"evt_{uuid.uuid4().hex[:12]}"
+                event_ids.append(evt1)
+                payload1 = json.dumps({
+                    "id": evt1,
+                    "type": "checkout.session.completed",
+                    "data": {
+                        "object": {
+                            "client_reference_id": uid,
+                            "line_items": {"data": [{"price": {"id": "price_pro_test_123"}}]},
+                            "metadata": {"user_id": uid, "tier": "pro"},
+                        }
+                    },
+                }).encode("utf-8")
+
+                r1 = client.post("/api/billing/webhook", content=payload1, headers={"Stripe-Signature": "t=1,v1=ok"})
+                assert r1.status_code == 200
+                assert r1.json() == {"status": "processed", "event_id": evt1}
+
+                r1_replay = client.post("/api/billing/webhook", content=payload1, headers={"Stripe-Signature": "t=1,v1=ok"})
+                assert r1_replay.status_code == 200
+                assert r1_replay.json() == {"status": "duplicate", "event_id": evt1}
+
+                # Check DB state after checkout + replay
+                with SessionLocal() as db:
+                    ub = db.query(UserBillingModel).filter(UserBillingModel.user_id == uid).first()
+                    assert ub is not None
+                    assert ub.tier == "pro"
+                    assert ub.status == "active"
+                    assert ub.features  # populated from pro plan catalog
+                    assert db.query(StripeEventModel).filter(StripeEventModel.event_id == evt1).count() == 1
+
+                # 3. invoice.payment_failed -> past_due (keeps tier intact)
+                evt2 = f"evt_{uuid.uuid4().hex[:12]}"
+                event_ids.append(evt2)
+                payload2 = json.dumps({
+                    "id": evt2,
+                    "type": "invoice.payment_failed",
+                    "data": {"object": {"metadata": {"user_id": uid}}},
+                }).encode("utf-8")
+                r2 = client.post("/api/billing/webhook", content=payload2, headers={"Stripe-Signature": "t=2,v1=ok"})
+                assert r2.status_code == 200
+                assert r2.json() == {"status": "processed", "event_id": evt2}
+                with SessionLocal() as db:
+                    ub = db.query(UserBillingModel).filter(UserBillingModel.user_id == uid).first()
+                    assert ub.status == "past_due"
+                    assert ub.tier == "pro"
+
+                # 4. Unhandled event type -> 200 ignored & recorded once
+                evt3 = f"evt_{uuid.uuid4().hex[:12]}"
+                event_ids.append(evt3)
+                payload3 = json.dumps({
+                    "id": evt3,
+                    "type": "payment_intent.created",
+                    "data": {"object": {"id": "pi_123"}},
+                }).encode("utf-8")
+                r3 = client.post("/api/billing/webhook", content=payload3, headers={"Stripe-Signature": "t=3,v1=ok"})
+                assert r3.status_code == 200
+                assert r3.json() == {"status": "ignored", "event_id": evt3}
+
+        assert len(captured_calls) >= 4
+        assert all(c["is_bytes"] for c in captured_calls)
+        assert all(c["tolerance"] == 180 for c in captured_calls)
+    finally:
+        settings.billing.STRIPE_WEBHOOK_SECRET = orig_secret
+        settings.billing.STRIPE_SECRET_KEY = orig_key
+        settings.billing.STRIPE_PRICE_ID_PRO = orig_price_pro
+        settings.billing.STRIPE_WEBHOOK_TOLERANCE_SECONDS = orig_tol
+        invalidate_business_cache("plans")
+        with SessionLocal() as db:
+            if event_ids:
+                db.query(StripeEventModel).filter(StripeEventModel.event_id.in_(event_ids)).delete(synchronize_session=False)
+            db.query(UserBillingModel).filter(UserBillingModel.user_id == uid).delete()
+            db.query(UserModel).filter(UserModel.id == uid).delete()
+            db.commit()
+
+
 

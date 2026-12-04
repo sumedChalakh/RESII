@@ -2,7 +2,7 @@
 
 > Auto-generated from `api/config.py` by `scripts/generate_config_docs.py`. Do not edit manually.
 
-Total configuration fields: **99**
+Total configuration fields: **100**
 
 ## Group: `branding`
 
@@ -64,6 +64,7 @@ Total configuration fields: **99**
 | --- | --- | --- | --- | --- |
 | `billing.STRIPE_SECRET_KEY` | `STRIPE_SECRET_KEY` | `Optional[str]` | `(secret / unset by default)` | No |
 | `billing.STRIPE_WEBHOOK_SECRET` | `STRIPE_WEBHOOK_SECRET` | `Optional[str]` | `(secret / unset by default)` | No |
+| `billing.STRIPE_WEBHOOK_TOLERANCE_SECONDS` | `STRIPE_WEBHOOK_TOLERANCE_SECONDS` | `int` | `300` | No |
 | `billing.STRIPE_PRICE_ID_PRO` | `STRIPE_PRICE_ID_PRO` | `Optional[str]` | `None` | No |
 | `billing.STRIPE_PRICE_ID_UNLIMITED` | `STRIPE_PRICE_ID_UNLIMITED` | `Optional[str]` | `None` | No |
 | `billing.PLAN_CACHE_TTL_SECONDS` | `PLAN_CACHE_TTL_SECONDS` | `int` | `300` | No |
