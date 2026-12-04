@@ -58,3 +58,22 @@ def test_constant_time_bytes_compare_digest_on_secrets():
     assert len(calls) >= 4
     assert all(a is bytes and b is bytes for a, b in calls)
 
+
+def test_lifespan_starts_and_stops_scheduler():
+    """Item E: FastAPI lifespan handler invokes start_scheduler_task on startup and stop_scheduler_task on shutdown."""
+    import warnings
+    from unittest.mock import AsyncMock
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", DeprecationWarning)
+        with patch("api.jobs_engine.scheduler.start_scheduler_task") as mock_start, \
+             patch("api.jobs_engine.scheduler.stop_scheduler_task", new_callable=AsyncMock) as mock_stop:
+            with TestClient(app) as client:
+                r = client.get("/api/health")
+                assert r.status_code == 200
+            mock_start.assert_called_once()
+            mock_stop.assert_awaited_once()
+    on_event_warnings = [w for w in caught if "on_event" in str(w.message)]
+    assert not on_event_warnings
+
+

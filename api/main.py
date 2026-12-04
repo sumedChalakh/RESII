@@ -1,6 +1,7 @@
 import os
 import time
 import hmac
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Response, status
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -26,10 +27,21 @@ from api.db import init_db
 init_db()
 validate_production_config(settings)
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    from api.jobs_engine.scheduler import start_scheduler_task, stop_scheduler_task
+    start_scheduler_task()
+    try:
+        yield
+    finally:
+        await stop_scheduler_task()
+
+
 app = FastAPI(
     title=settings.APP_NAME,
     version="1.0.0",
-    description="RESII Backend API - AI Career Platform (Security Hardened)"
+    description="RESII Backend API - AI Career Platform (Security Hardened)",
+    lifespan=lifespan,
 )
 
 # CORS configuration matching Rezifi's exposed headers specification
@@ -122,16 +134,6 @@ app.include_router(extension_router)
 app.include_router(google_docs_router)
 app.include_router(google_auth_router)
 app.include_router(google_auth_alias_router)
-
-@app.on_event("startup")
-async def on_startup():
-    from api.jobs_engine.scheduler import start_scheduler_task
-    start_scheduler_task()
-
-@app.on_event("shutdown")
-async def on_shutdown():
-    from api.jobs_engine.scheduler import stop_scheduler_task
-    await stop_scheduler_task()
 
 @app.get("/api/config/public")
 def get_public_config():
