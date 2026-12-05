@@ -91,10 +91,15 @@ for (const size of [16, 48, 128]) {
 const projectRoot = path.resolve(rootDir, '..');
 const webDir = path.resolve(projectRoot, 'web');
 
+const storageCacheTtlSeconds = parseInt(
+  process.env.EXTENSION_STORAGE_CACHE_TTL_SECONDS || '900',
+  10
+);
+
 // 4. Bundle TypeScript modules via esbuild with env-injected API origin
 console.log(`[RESII Extension Build] Bundling with API origin ${apiOrigin} (prod=${isProd})...`);
 const esbuildCmd = `npx --prefix "${webDir}" esbuild`;
-const defineFlags = `--define:__RESII_API_URL__=${JSON.stringify(JSON.stringify(configuredApiUrl))} --define:__RESII_APP_URL__=${JSON.stringify(JSON.stringify(configuredAppUrl))}`;
+const defineFlags = `--define:__RESII_API_URL__=${JSON.stringify(JSON.stringify(configuredApiUrl))} --define:__RESII_APP_URL__=${JSON.stringify(JSON.stringify(configuredAppUrl))} --define:__RESII_STORAGE_TTL_SECONDS__=${Number.isFinite(storageCacheTtlSeconds) ? storageCacheTtlSeconds : 900}`;
 
 execSync(
   `${esbuildCmd} "${path.join(rootDir, 'src/background/service-worker.ts')}" --bundle --format=esm ${defineFlags} --outfile="${path.join(distDir, 'background/service-worker.js')}"`,

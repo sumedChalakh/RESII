@@ -110,6 +110,8 @@ class RateLimitConfig(BaseModel):
     RATE_LIMIT_EMAIL_VERIFY_USER: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_EMAIL_VERIFY_USER", "3/300s"))
     RATE_LIMIT_ACCOUNT_EXPORT: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_ACCOUNT_EXPORT", "3/3600s"))
     RATE_LIMIT_ACCOUNT_DELETE: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_ACCOUNT_DELETE", "5/300s"))
+    RATE_LIMIT_EXT_TOKEN_REFRESH: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_EXT_TOKEN_REFRESH", "10/60s"))
+    RATE_LIMIT_EXT_DEVICES: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_EXT_DEVICES", "30/60s"))
     RATE_LIMIT_BACKEND: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_BACKEND", "memory"))
     RATE_LIMIT_FAIL_CLOSED: bool = Field(default_factory=lambda: os.getenv("RATE_LIMIT_FAIL_CLOSED", "true").lower() == "true")
     RATE_LIMIT_GC_INTERVAL_SECONDS: int = Field(default_factory=lambda: int(os.getenv("RATE_LIMIT_GC_INTERVAL_SECONDS", "300")))
@@ -251,6 +253,21 @@ class JobSyncConfig(BaseModel):
     TOP_MATCHES_PREVIEW_LIMIT: int = Field(default_factory=lambda: int(os.getenv("TOP_MATCHES_PREVIEW_LIMIT", "5")))
 
 
+class ExtensionConfig(BaseModel):
+    EXTENSION_TOKEN_REFRESH_GRACE_SECONDS: int = Field(default_factory=lambda: int(os.getenv("EXTENSION_TOKEN_REFRESH_GRACE_SECONDS", "60")))
+    EXTENSION_LAST_USED_THROTTLE_SECONDS: int = Field(default_factory=lambda: int(os.getenv("EXTENSION_LAST_USED_THROTTLE_SECONDS", "60")))
+    EXTENSION_PAIRING_CODE_LENGTH: int = Field(default_factory=lambda: int(os.getenv("EXTENSION_PAIRING_CODE_LENGTH", "16")))
+    EXTENSION_PAIRING_CODE_ALPHABET: str = Field(default_factory=lambda: os.getenv("EXTENSION_PAIRING_CODE_ALPHABET", "0123456789ABCDEFGHJKMNPQRSTVWXYZ"))
+    EXTENSION_PAIRING_MAX_ATTEMPTS_PER_CODE: int = Field(default_factory=lambda: int(os.getenv("EXTENSION_PAIRING_MAX_ATTEMPTS_PER_CODE", "5")))
+    EXTENSION_PAIRING_LOCKOUT_THRESHOLD: int = Field(default_factory=lambda: int(os.getenv("EXTENSION_PAIRING_LOCKOUT_THRESHOLD", "3")))
+    EXTENSION_PAIRING_BACKOFF_BASE_SECONDS: float = Field(default_factory=lambda: float(os.getenv("EXTENSION_PAIRING_BACKOFF_BASE_SECONDS", "2.0")))
+    EXTENSION_PAIRING_BACKOFF_MAX_SECONDS: float = Field(default_factory=lambda: float(os.getenv("EXTENSION_PAIRING_BACKOFF_MAX_SECONDS", "60.0")))
+    EXTENSION_PAIRING_GLOBAL_LOCKOUT_MAX: int = Field(default_factory=lambda: int(os.getenv("EXTENSION_PAIRING_GLOBAL_LOCKOUT_MAX", "20")))
+    EXTENSION_PAIRING_GLOBAL_WINDOW_SECONDS: int = Field(default_factory=lambda: int(os.getenv("EXTENSION_PAIRING_GLOBAL_WINDOW_SECONDS", "300")))
+    EXTENSION_PAIRING_TIMING_FLOOR_MS: int = Field(default_factory=lambda: int(os.getenv("EXTENSION_PAIRING_TIMING_FLOOR_MS", "40")))
+    EXTENSION_STORAGE_CACHE_TTL_SECONDS: int = Field(default_factory=lambda: int(os.getenv("EXTENSION_STORAGE_CACHE_TTL_SECONDS", "900")))
+
+
 class Settings(BaseModel):
     """Unified application settings with modular sub-model hierarchy and backwards-compatible delegation."""
     branding: BrandingConfig = Field(default_factory=BrandingConfig)
@@ -264,6 +281,7 @@ class Settings(BaseModel):
     jobs: JobSyncConfig = Field(default_factory=JobSyncConfig)
     email: EmailConfig = Field(default_factory=EmailConfig)
     privacy: PrivacyConfig = Field(default_factory=PrivacyConfig)
+    extension: ExtensionConfig = Field(default_factory=ExtensionConfig)
 
     # Database URL
     DATABASE_URL: Optional[str] = None

@@ -54,6 +54,16 @@ export const AccountPage: React.FC = () => {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [extDevices, setExtDevices] = useState<any[]>([]);
+
+  const loadExtDevices = () => {
+    fetch('/api/v3/extension/devices', { credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && Array.isArray(data.devices)) setExtDevices(data.devices);
+      })
+      .catch(() => {});
+  };
 
   const loadSessions = () => {
     fetch('/api/auth/sessions', { credentials: 'include' })
@@ -112,6 +122,7 @@ export const AccountPage: React.FC = () => {
 
     loadSessions();
     loadAiConsent();
+    loadExtDevices();
     fetch('/api/config/public')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -177,6 +188,13 @@ export const AccountPage: React.FC = () => {
       } else {
         loadSessions();
       }
+    }
+  };
+
+  const handleRevokeExtDevice = async (deviceId: string) => {
+    const res = await fetch(`/api/v3/extension/devices/${deviceId}`, { method: 'DELETE', credentials: 'include' });
+    if (res.ok) {
+      loadExtDevices();
     }
   };
 
@@ -829,6 +847,38 @@ export const AccountPage: React.FC = () => {
             </div>
           ))}
         </div>
+      </div>
+
+      {/* Connected Browser Extensions */}
+      <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: 24, display: 'flex', flexDirection: 'column', gap: 12, boxShadow: 'var(--shadow-sm)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Laptop size={18} color="var(--color-primary)" />
+          <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>{copy.account.extDevicesHeading}</h2>
+        </div>
+        {extDevices.length === 0 ? (
+          <div style={{ fontSize: 13, color: 'var(--color-muted)' }}>{copy.account.extDevicesEmpty}</div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {extDevices.map((d) => (
+              <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 12, borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', background: 'var(--color-surface-elevated)' }}>
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 600 }}>
+                    {d.device_label || d.name}
+                    {d.revoked && <span style={{ fontSize: 11, color: 'var(--color-danger)', marginLeft: 8 }}>({copy.account.extDeviceRevokedBadge})</span>}
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--color-muted)' }}>
+                    Last used: {d.last_used_at ? new Date(d.last_used_at * 1000).toLocaleString() : 'Never'} • Expires: {new Date(d.expires_at * 1000).toLocaleDateString()}
+                  </div>
+                </div>
+                {!d.revoked && (
+                  <button type="button" onClick={() => handleRevokeExtDevice(d.id)} style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '6px 10px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+                    {copy.account.extDeviceRevokeButton}
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* AI Privacy & Consent */}

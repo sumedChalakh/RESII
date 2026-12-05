@@ -20,7 +20,10 @@ def _get_paired_extension_token():
         headers={"X-CSRF-Token": csrf},
     )
     assert consent_res.status_code == 200
-    code_res = TestClient(app, cookies=login_res.cookies).post("/api/v3/extension/pairing-code")
+    code_res = TestClient(app, cookies=login_res.cookies).post(
+        "/api/v3/extension/pairing-code",
+        headers={"X-CSRF-Token": csrf},
+    )
     assert code_res.status_code == 200
     code = code_res.json()["pairing_code"]
     pair_res = client.post("/api/v3/extension/pair", json={"pairing_code": code})
@@ -32,7 +35,12 @@ def test_extension_pair_and_status():
     # 1. Pair with valid generated code
     login_res = client.post("/api/auth/demo-login")
     assert login_res.status_code == 200
-    code_res = TestClient(app, cookies=login_res.cookies).post("/api/v3/extension/pairing-code")
+    sid = unsign_session_id(login_res.cookies.get(settings.COOKIE_NAME), settings.SECRET_KEY)
+    csrf = generate_csrf_token(sid, settings.SECRET_KEY)
+    code_res = TestClient(app, cookies=login_res.cookies).post(
+        "/api/v3/extension/pairing-code",
+        headers={"X-CSRF-Token": csrf},
+    )
     code = code_res.json()["pairing_code"]
 
     pair_res = client.post("/api/v3/extension/pair", json={"pairing_code": code})
@@ -66,15 +74,20 @@ def test_single_use_pairing_code_lifecycle():
     login_res = client.post("/api/auth/demo-login")
     assert login_res.status_code == 200, login_res.text
     cookies = login_res.cookies
+    sid = unsign_session_id(cookies.get(settings.COOKIE_NAME), settings.SECRET_KEY)
+    csrf = generate_csrf_token(sid, settings.SECRET_KEY)
 
-    # 2. Generate cryptographically random pairing code (>= 128 bits entropy)
-    code_res = TestClient(app, cookies=cookies).post("/api/v3/extension/pairing-code")
+    # 2. Generate cryptographically random Crockford Base32 pairing code
+    code_res = TestClient(app, cookies=cookies).post(
+        "/api/v3/extension/pairing-code",
+        headers={"X-CSRF-Token": csrf},
+    )
     assert code_res.status_code == 200, code_res.text
     code_data = code_res.json()
     assert "pairing_code" in code_data
     code = code_data["pairing_code"]
     assert code.startswith("RESII-")
-    assert len(code) == 38  # "RESII-" (6) + 32 hex chars (128 bits)
+    assert len(code) == len("RESII-") + settings.extension.EXTENSION_PAIRING_CODE_LENGTH
     assert code_data["ttl_seconds"] == 300
 
     # 3. Pair extension using the single-use code

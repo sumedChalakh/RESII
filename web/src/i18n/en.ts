@@ -56,5 +56,9 @@ export const copy = {
     deletePasswordPrompt: 'Current password (or leave blank if Google-only fresh login)',
     deleteConfirmSubmit: 'Permanently Delete Account',
     cancelButton: 'Cancel',
+    extDevicesHeading: 'Connected Browser Extensions',
+    extDevicesEmpty: 'No paired browser extensions found.',
+    extDeviceRevokedBadge: 'Revoked',
+    extDeviceRevokeButton: 'Revoke Device',
   },
 } as const;

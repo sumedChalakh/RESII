@@ -2,15 +2,29 @@ import uuid
 import time
 import secrets
 import hashlib
+import hmac
 from typing import Optional, List, Dict, Any
 from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, Depends, Header, Request, status
 from pydantic import BaseModel
 from sqlalchemy import update
 from api.config import settings
+from api.constants import (
+    EXPONENTIAL_BACKOFF_BASE,
+    EXTENSION_AUTH_TOKEN_PREFIX,
+    EXTENSION_PAIRING_CODE_PREFIX,
+    MIN_PAIRING_CODE_LENGTH,
+)
 from api.schemas import UserSession
-from api.auth import get_current_user, get_current_user_required, require_verified_email
-from api.ai.privacy import require_ai_consent
+from api.auth import (
+    extract_extension_token,
+    get_current_user_required,
+    get_extension_bearer_user,
+    parse_device_label,
+    require_extension_verified_user,
+    require_verified_email,
+)
+from api.ai.privacy import require_extension_ai_consent
 from api.database import users_db
 from api.timeutil import utc_now_iso
 from api.db import SessionLocal
@@ -55,15 +69,30 @@ class GenerateExtensionAnswersRequest(BaseModel):
     questions: List[str]
 
 
+def _generate_pairing_code() -> str:
+    """Generates a single-use Crockford Base32 pairing code using configured length & alphabet."""
+    alphabet = settings.extension.EXTENSION_PAIRING_CODE_ALPHABET
+    length = max(MIN_PAIRING_CODE_LENGTH, int(settings.extension.EXTENSION_PAIRING_CODE_LENGTH))
+    body = "".join(secrets.choice(alphabet) for _ in range(length))
+    return f"{EXTENSION_PAIRING_CODE_PREFIX}{body}"
+
+
+def _pad_pairing_timing(start_ms: float) -> None:
+    """Enforces a constant minimum response latency on pairing rejections to prevent timing oracles."""
+    floor_ms = max(0, int(settings.extension.EXTENSION_PAIRING_TIMING_FLOOR_MS))
+    elapsed_ms = (time.monotonic() * 1000.0) - start_ms
+    if elapsed_ms < floor_ms:
+        time.sleep((floor_ms - elapsed_ms) / 1000.0)
+
+
 @router.post("/pairing-code")
 def generate_extension_pairing_code(user: UserSession = Depends(require_verified_email)):
     """
-    Generates a cryptographically random, single-use pairing code with >= 128 bits of entropy
-    valid for 5 minutes (300 seconds). Bound strictly to the authenticated user.
+    Generates a cryptographically random, single-use Crockford Base32 pairing code
+    valid for PAIRING_CODE_TTL_SECONDS. Bound strictly to the authenticated cookie user.
     Only the SHA-256 hash of the code is stored in the database.
     """
-    token_entropy = secrets.token_hex(16).upper()  # 16 bytes = 128 bits of entropy
-    raw_code = f"RESII-{token_entropy}"
+    raw_code = _generate_pairing_code()
     code_hash = hashlib.sha256(raw_code.encode("utf-8")).hexdigest()
 
     now = time.time()
@@ -110,10 +139,11 @@ def quick_pair_extension(request: Request, user: UserSession = Depends(require_v
     user_name = user.name
     user_email = user.email
 
-    raw_token = f"rezifi_ext_{secrets.token_urlsafe(32)}"
+    raw_token = f"{EXTENSION_AUTH_TOKEN_PREFIX}{secrets.token_urlsafe(32)}"
     token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
     expires_at = now + float(settings.session.EXTENSION_TOKEN_TTL_SECONDS)
     tok_id = f"ext_tok_{uuid.uuid4().hex[:12]}"
+    device_label = parse_device_label(request.headers.get("user-agent", ""))
 
     with SessionLocal() as db:
         tok_entry = ExtensionTokenModel(
@@ -121,6 +151,7 @@ def quick_pair_extension(request: Request, user: UserSession = Depends(require_v
             user_id=user_id,
             token_hash=token_hash,
             name="Chrome Extension Quick Pair",
+            device_label=device_label,
             created_at=now,
             expires_at=expires_at,
             last_used_at=now,
@@ -147,9 +178,11 @@ def quick_pair_extension(request: Request, user: UserSession = Depends(require_v
 def pair_extension(req: ExtensionPairRequest, request: Request):
     """
     Pairs the browser extension with RESII by credentials or single-use pairing code.
-    Enforces IP/account rate-limiting, SHA-256 hash verification, atomic single-use consumption,
-    and production demo lockout.
+    Enforces IP/account rate-limiting, global & per-code attempt lockout/backoff,
+    constant-time hash comparison, timing floor, and atomic single-use consumption.
     """
+    start_ms = time.monotonic() * 1000.0
+
     # 1. Account-level rate limiting if email provided
     if req.email:
         email_norm = req.email.strip().lower()
@@ -158,17 +191,30 @@ def pair_extension(req: ExtensionPairRequest, request: Request):
         if not allowed_email:
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail=f"Too many login attempts for this account. Please wait {retry_after_email} seconds."
+                detail=f"Too many login attempts for this account. Please wait {retry_after_email} seconds.",
+                headers={"Retry-After": str(retry_after_email)},
             )
 
-    # 2. IP-based rate limiting via resolve_client_ip and RateLimiterBackend
+    # 2. IP-based rate limiting via resolve_client_ip (X-Forwarded-For only trusted from TRUSTED_PROXIES)
     client_ip = resolve_client_ip(request)
     ip_limit, ip_win = settings.rate_limits.get_pair("RATE_LIMIT_EXT_PAIR_IP")
     allowed, retry_after = limiter.is_allowed(f"ext_pair_ip:{client_ip}", limit=ip_limit, window_seconds=ip_win)
     if not allowed:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=f"Too many pairing attempts. Please wait {retry_after} seconds before trying again."
+            detail=f"Too many pairing attempts. Please wait {retry_after} seconds before trying again.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    # 3. Global pairing failure lockout across all IPs (prevents distributed XFF rotation brute force)
+    global_max = max(1, int(settings.extension.EXTENSION_PAIRING_GLOBAL_LOCKOUT_MAX))
+    global_win = max(1, int(settings.extension.EXTENSION_PAIRING_GLOBAL_WINDOW_SECONDS))
+    global_allowed, global_retry = limiter.is_allowed("ext_pair_global_lockout", limit=global_max, window_seconds=global_win)
+    if not global_allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Pairing temporarily locked due to repeated failed attempts. Retry in {global_retry} seconds.",
+            headers={"Retry-After": str(global_retry)},
         )
 
     user_id = None
@@ -180,8 +226,6 @@ def pair_extension(req: ExtensionPairRequest, request: Request):
     # Mode 1: Pairing code
     if req.pairing_code:
         code_input = req.pairing_code.strip().upper()
-
-        # Single-use database pairing code with SHA-256 verification and atomic consumption
         target_hash = hashlib.sha256(code_input.encode("utf-8")).hexdigest()
         with SessionLocal() as db:
             stmt = (
@@ -189,7 +233,8 @@ def pair_extension(req: ExtensionPairRequest, request: Request):
                 .where(
                     ExtensionPairingCodeModel.code_hash == target_hash,
                     ExtensionPairingCodeModel.consumed == False,
-                    ExtensionPairingCodeModel.expires_at > now
+                    ExtensionPairingCodeModel.expires_at > now,
+                    (ExtensionPairingCodeModel.locked_until.is_(None)) | (ExtensionPairingCodeModel.locked_until <= now),
                 )
                 .values(consumed=True)
             )
@@ -200,12 +245,44 @@ def pair_extension(req: ExtensionPairRequest, request: Request):
                 p_entry = db.query(ExtensionPairingCodeModel).filter(
                     ExtensionPairingCodeModel.code_hash == target_hash
                 ).first()
-                if p_entry:
+                if p_entry and hmac.compare_digest(p_entry.code_hash.encode("utf-8"), target_hash.encode("utf-8")):
                     user = db.query(UserModel).filter(UserModel.id == p_entry.user_id).first()
                     if user:
                         user_id = user.id
                         user_email = user.email
                         user_name = user.name
+
+            if not user_id:
+                # Increment failed_attempts on active unconsumed codes & invalidate after max attempts
+                max_attempts = max(1, int(settings.extension.EXTENSION_PAIRING_MAX_ATTEMPTS_PER_CODE))
+                lock_thresh = max(1, int(settings.extension.EXTENSION_PAIRING_LOCKOUT_THRESHOLD))
+                base_backoff = float(settings.extension.EXTENSION_PAIRING_BACKOFF_BASE_SECONDS)
+                max_backoff = float(settings.extension.EXTENSION_PAIRING_BACKOFF_MAX_SECONDS)
+
+                active_codes = db.query(ExtensionPairingCodeModel).filter(
+                    ExtensionPairingCodeModel.consumed == False,
+                    ExtensionPairingCodeModel.expires_at > now,
+                ).all()
+                any_locked = False
+                max_retry = 0
+                for ac in active_codes:
+                    ac.failed_attempts = int(ac.failed_attempts or 0) + 1
+                    if ac.failed_attempts >= max_attempts:
+                        ac.consumed = True
+                    elif ac.failed_attempts >= lock_thresh:
+                        exp_backoff = min(max_backoff, base_backoff * (EXPONENTIAL_BACKOFF_BASE ** (ac.failed_attempts - lock_thresh)))
+                        ac.locked_until = now + exp_backoff
+                        any_locked = True
+                        max_retry = max(max_retry, int(exp_backoff))
+                if active_codes:
+                    db.commit()
+                if any_locked:
+                    _pad_pairing_timing(start_ms)
+                    raise HTTPException(
+                        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                        detail=f"Pairing code temporarily locked due to failed attempts. Retry in {max_retry} seconds.",
+                        headers={"Retry-After": str(max_retry)},
+                    )
 
     # Mode 2: Email and password authentication
     elif req.email and req.password:
@@ -217,16 +294,18 @@ def pair_extension(req: ExtensionPairRequest, request: Request):
                 user_name = user.name
 
     if not user_id:
+        _pad_pairing_timing(start_ms)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid pairing credentials or pairing code."
         )
 
     # Generate high-entropy persistent extension credential (>= 256 bits entropy)
-    raw_token = f"rezifi_ext_{secrets.token_urlsafe(32)}"
+    raw_token = f"{EXTENSION_AUTH_TOKEN_PREFIX}{secrets.token_urlsafe(32)}"
     token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
     expires_at = now + float(settings.session.EXTENSION_TOKEN_TTL_SECONDS)
     tok_id = f"ext_tok_{uuid.uuid4().hex[:12]}"
+    device_label = parse_device_label(request.headers.get("user-agent", ""))
 
     with SessionLocal() as db:
         tok_entry = ExtensionTokenModel(
@@ -234,6 +313,7 @@ def pair_extension(req: ExtensionPairRequest, request: Request):
             user_id=user_id,
             token_hash=token_hash,
             name="Chrome Extension",
+            device_label=device_label,
             created_at=now,
             expires_at=expires_at,
             last_used_at=now,
@@ -259,18 +339,13 @@ def pair_extension(req: ExtensionPairRequest, request: Request):
 @router.post("/disconnect")
 def disconnect_extension(
     request: Request,
-    user: UserSession = Depends(get_current_user_required)
+    user: UserSession = Depends(get_extension_bearer_user)
 ):
     """
-    Revokes the active extension session token both in-memory and persistently in the database,
+    Revokes the active extension session token persistently in the database,
     ensuring complete session invalidation when a candidate disconnects or revokes pairing.
     """
-    auth_hdr = request.headers.get("authorization", "")
-    session_token = None
-    if auth_hdr.lower().startswith("bearer "):
-        session_token = auth_hdr.split(" ", 1)[1].strip()
-    elif request.headers.get("x-extension-token"):
-        session_token = request.headers.get("x-extension-token").strip()
+    session_token = extract_extension_token(request)
 
     if session_token:
         tok_hash = hashlib.sha256(session_token.encode("utf-8")).hexdigest()
@@ -294,23 +369,18 @@ def disconnect_extension(
 @router.post("/rotate-token")
 def rotate_extension_token(
     request: Request,
-    user: UserSession = Depends(require_verified_email)
+    user: UserSession = Depends(require_extension_verified_user)
 ):
     """
     Securely rotates the candidate's extension credential.
-    Revokes the current token and returns a fresh, high-entropy extension token.
+    Revokes the current token immediately and returns a fresh, high-entropy extension token.
     """
-    auth_hdr = request.headers.get("authorization", "")
-    old_token = None
-    if auth_hdr.lower().startswith("bearer "):
-        old_token = auth_hdr.split(" ", 1)[1].strip()
-    elif request.headers.get("x-extension-token"):
-        old_token = request.headers.get("x-extension-token").strip()
-
+    old_token = extract_extension_token(request)
     now = time.time()
-    new_raw_token = f"rezifi_ext_{secrets.token_urlsafe(32)}"
+    new_raw_token = f"{EXTENSION_AUTH_TOKEN_PREFIX}{secrets.token_urlsafe(32)}"
     new_token_hash = hashlib.sha256(new_raw_token.encode("utf-8")).hexdigest()
     expires_at = now + float(settings.session.EXTENSION_TOKEN_TTL_SECONDS)
+    device_label = parse_device_label(request.headers.get("user-agent", ""))
 
     with SessionLocal() as db:
         if old_token:
@@ -330,6 +400,7 @@ def rotate_extension_token(
             user_id=user.id,
             token_hash=new_token_hash,
             name="Chrome Extension (Rotated)",
+            device_label=device_label,
             created_at=now,
             expires_at=expires_at,
             last_used_at=now,
@@ -346,8 +417,131 @@ def rotate_extension_token(
     }
 
 
+@router.post("/token/refresh")
+def refresh_extension_token(
+    request: Request,
+    user: UserSession = Depends(require_extension_verified_user),
+):
+    """
+    Sliding refresh & rotation: issues a new extension token and shortens the old token's
+    expiration to a brief configured grace window (EXTENSION_TOKEN_REFRESH_GRACE_SECONDS).
+    """
+    client_ip = resolve_client_ip(request)
+    ref_lim, ref_win = settings.rate_limits.get_pair("RATE_LIMIT_EXT_TOKEN_REFRESH")
+    allowed, retry_after = limiter.is_allowed(f"ext_refresh:{user.id}:{client_ip}", limit=ref_lim, window_seconds=ref_win)
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Too many token refresh requests. Retry in {retry_after} seconds.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    old_token = extract_extension_token(request)
+    now = time.time()
+    grace_sec = max(0, int(settings.extension.EXTENSION_TOKEN_REFRESH_GRACE_SECONDS))
+    grace_expires_at = now + float(grace_sec)
+
+    new_raw_token = f"{EXTENSION_AUTH_TOKEN_PREFIX}{secrets.token_urlsafe(32)}"
+    new_token_hash = hashlib.sha256(new_raw_token.encode("utf-8")).hexdigest()
+    expires_at = now + float(settings.session.EXTENSION_TOKEN_TTL_SECONDS)
+    device_label = parse_device_label(request.headers.get("user-agent", ""))
+
+    with SessionLocal() as db:
+        if old_token:
+            old_hash = hashlib.sha256(old_token.encode("utf-8")).hexdigest()
+            old_row = db.query(ExtensionTokenModel).filter(
+                ExtensionTokenModel.user_id == user.id,
+                ExtensionTokenModel.token_hash == old_hash,
+                ExtensionTokenModel.revoked == False,
+            ).first()
+            if old_row:
+                old_row.expires_at = min(old_row.expires_at, grace_expires_at)
+
+        new_tok_entry = ExtensionTokenModel(
+            id=f"ext_tok_{uuid.uuid4().hex[:12]}",
+            user_id=user.id,
+            token_hash=new_token_hash,
+            name="Chrome Extension",
+            device_label=device_label,
+            created_at=now,
+            expires_at=expires_at,
+            last_used_at=now,
+            revoked=False,
+            scope="extension:full",
+        )
+        db.add(new_tok_entry)
+        db.commit()
+
+    return {
+        "status": "refreshed",
+        "token": new_raw_token,
+        "expires_at": expires_at,
+        "grace_seconds": grace_sec,
+    }
+
+
+@router.get("/devices")
+def list_extension_devices(
+    request: Request,
+    user: UserSession = Depends(get_current_user_required),
+):
+    """Web-only (cookie-authenticated) endpoint listing paired extension devices for the user."""
+    dev_lim, dev_win = settings.rate_limits.get_pair("RATE_LIMIT_EXT_DEVICES")
+    allowed, retry_after = limiter.is_allowed(f"ext_devices:{user.id}", limit=dev_lim, window_seconds=dev_win)
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many requests.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    now = time.time()
+    with SessionLocal() as db:
+        rows = (
+            db.query(ExtensionTokenModel)
+            .filter(ExtensionTokenModel.user_id == user.id)
+            .order_by(ExtensionTokenModel.created_at.desc())
+            .all()
+        )
+        devices = [
+            {
+                "id": r.id,
+                "name": r.name,
+                "device_label": r.device_label or r.name,
+                "scope": r.scope,
+                "created_at": r.created_at,
+                "expires_at": r.expires_at,
+                "last_used_at": r.last_used_at,
+                "revoked": bool(r.revoked or r.expires_at <= now),
+                "revoked_at": r.revoked_at,
+            }
+            for r in rows
+        ]
+    return {"devices": devices}
+
+
+@router.delete("/devices/{device_id}")
+def revoke_extension_device(
+    device_id: str,
+    user: UserSession = Depends(get_current_user_required),
+):
+    """Web-only (cookie-authenticated + CSRF-protected) endpoint revoking a paired extension device."""
+    with SessionLocal() as db:
+        row = db.query(ExtensionTokenModel).filter(
+            ExtensionTokenModel.id == device_id,
+            ExtensionTokenModel.user_id == user.id,
+        ).first()
+        if not row:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Extension device not found.")
+        if not row.revoked:
+            row.revoked = True
+            row.revoked_at = utc_now_iso()
+            db.commit()
+    return {"status": "revoked", "device_id": device_id}
+
+
 @router.get("/status")
-def get_extension_status(user: UserSession = Depends(get_current_user_required)):
+def get_extension_status(user: UserSession = Depends(get_extension_bearer_user)):
     """Validates that the extension is paired and connected to RESII."""
     return {
         "status": "connected",
@@ -361,7 +555,7 @@ def get_extension_status(user: UserSession = Depends(get_current_user_required))
 
 
 @router.get("/candidate-profile")
-def get_candidate_profile(user: UserSession = Depends(get_current_user_required)):
+def get_candidate_profile(user: UserSession = Depends(get_extension_bearer_user)):
     """
     Consolidated profile for the browser extension containing:
     - User contact information (strict un-fabricated data from authenticated profile)
@@ -468,8 +662,8 @@ class ExtensionTailorRequest(BaseModel):
 @router.post("/tailor")
 def extension_tailor_resume(
     req: ExtensionTailorRequest,
-    _verified: UserSession = Depends(require_verified_email),
-    user: UserSession = Depends(require_ai_consent),
+    _verified: UserSession = Depends(require_extension_verified_user),
+    user: UserSession = Depends(require_extension_ai_consent),
 ):
     """
     Real evidence-grounded resume tailoring for the Chrome Extension.
@@ -493,8 +687,8 @@ class ExtensionMatchRequest(BaseModel):
 @router.post("/match")
 def extension_match_resume(
     req: ExtensionMatchRequest,
-    _verified: UserSession = Depends(require_verified_email),
-    user: UserSession = Depends(require_ai_consent),
+    _verified: UserSession = Depends(require_extension_verified_user),
+    user: UserSession = Depends(require_extension_ai_consent),
 ):
     """
     Evaluates real ATS keyword and requirement match between target job and candidate resume.
@@ -510,7 +704,7 @@ def extension_match_resume(
 @router.post("/generate-answers")
 def generate_extension_answers(
     req: GenerateExtensionAnswersRequest,
-    user: UserSession = Depends(get_current_user_required)
+    user: UserSession = Depends(get_extension_bearer_user)
 ):
     """
     Generates grounded answers for custom screening questions.
@@ -576,7 +770,7 @@ def generate_extension_answers(
 @router.post("/track-application")
 def track_extension_application(
     req: TrackApplicationRequest,
-    user: UserSession = Depends(get_current_user_required)
+    user: UserSession = Depends(get_extension_bearer_user)
 ):
     """
     Records an application in RESII tracker after human-reviewed submission.

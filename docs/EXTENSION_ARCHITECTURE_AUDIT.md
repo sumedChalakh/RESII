@@ -63,4 +63,4 @@ This architecture audit evaluates the state of the RESII Chrome Extension (`exte
 
 1. **Token Persistence**: Raw tokens are strictly held in `chrome.storage.local` within the extension's isolated background context. Web page scripts cannot access extension storage or postMessage intercept tokens.
 2. **Database Integrity**: Raw tokens are never stored in the database. Only `token_hash = hashlib.sha256(raw_token.encode()).hexdigest()` is stored.
-3. **No Automated Submission**: The final submission button explicitly leaves the final click to the human candidate to prevent accidental submissions, TOS violations, or anti-bot blocks.
+3. **User-Reviewed Autofill Only**: `extension/src/content/submit-guard.ts` + `extension/submit_blocklist.json` block programmatic clicking of final submit/apply controls; the extension highlights the submit button for human review and never submits applications. (Site-specific ToS compliance for third-party boards such as LinkedIn remains subject to legal/human review.)

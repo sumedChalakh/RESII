@@ -9,6 +9,12 @@ from api.config import settings
 from api.rate_limiter import limiter
 from api.db import SessionLocal
 from api.models import ExtensionPairingCodeModel, UserModel, ResumeModel
+from api.security import unsign_session_id, generate_csrf_token
+
+
+def _csrf_header(cookies):
+    sid = unsign_session_id(cookies.get(settings.COOKIE_NAME), settings.SECRET_KEY)
+    return {"X-CSRF-Token": generate_csrf_token(sid, settings.SECRET_KEY)}
 
 client = TestClient(app)
 
@@ -42,16 +48,19 @@ def test_pairing_code_entropy_and_hashing():
     cookies = login_res.cookies
 
     # 2. Request pairing code
-    code_res = TestClient(app, cookies=cookies).post("/api/v3/extension/pairing-code")
+    code_res = TestClient(app, cookies=cookies).post(
+        "/api/v3/extension/pairing-code",
+        headers=_csrf_header(cookies),
+    )
     assert code_res.status_code == 200
     data = code_res.json()
     raw_code = data["pairing_code"]
 
-    # Entropy check: "RESII-" (6 chars) + 32 hex chars (16 bytes = 128 bits)
+    # Entropy & alphabet check: "RESII-" + configured Crockford Base32 length
     assert raw_code.startswith("RESII-")
-    hex_part = raw_code.replace("RESII-", "")
-    assert len(hex_part) == 32
-    assert len(raw_code) == 38
+    body_part = raw_code.replace("RESII-", "")
+    assert len(body_part) == settings.extension.EXTENSION_PAIRING_CODE_LENGTH
+    assert all(ch in settings.extension.EXTENSION_PAIRING_CODE_ALPHABET for ch in body_part)
     assert data["ttl_seconds"] == 300
 
     # Verify SHA-256 hash in database
@@ -83,7 +92,10 @@ def test_atomic_concurrent_pairing_consumption():
     # 1. Log in and get code
     login_res = client.post("/api/auth/demo-login")
     cookies = login_res.cookies
-    code_res = TestClient(app, cookies=cookies).post("/api/v3/extension/pairing-code")
+    code_res = TestClient(app, cookies=cookies).post(
+        "/api/v3/extension/pairing-code",
+        headers=_csrf_header(cookies),
+    )
     raw_code = code_res.json()["pairing_code"]
 
     # 2. Fire 10 concurrent requests to /api/v3/extension/pair using identical code
@@ -97,7 +109,7 @@ def test_atomic_concurrent_pairing_consumption():
 
     status_codes = [r.status_code for r in results]
     success_count = status_codes.count(200)
-    rejected_count = status_codes.count(401)
+    rejected_count = status_codes.count(401) + status_codes.count(429)
 
     assert success_count == 1, f"Atomic concurrency violation: Expected exactly 1 success, got {success_count} ({status_codes})"
     assert rejected_count >= 1, f"Expected rejected attempts, got {rejected_count}"
@@ -116,7 +128,10 @@ def test_pairing_code_expiration():
     """Verifies that expired pairing codes are rejected."""
     login_res = client.post("/api/auth/demo-login")
     cookies = login_res.cookies
-    code_res = TestClient(app, cookies=cookies).post("/api/v3/extension/pairing-code")
+    code_res = TestClient(app, cookies=cookies).post(
+        "/api/v3/extension/pairing-code",
+        headers=_csrf_header(cookies),
+    )
     raw_code = code_res.json()["pairing_code"]
     code_hash = hashlib.sha256(raw_code.encode("utf-8")).hexdigest()
 
@@ -171,7 +186,10 @@ def test_multi_process_atomic_pairing_concurrency():
     limiter.reset()
     login_res = client.post("/api/auth/demo-login")
     cookies = login_res.cookies
-    code_res = TestClient(app, cookies=cookies).post("/api/v3/extension/pairing-code")
+    code_res = TestClient(app, cookies=cookies).post(
+        "/api/v3/extension/pairing-code",
+        headers=_csrf_header(cookies),
+    )
     raw_code = code_res.json()["pairing_code"]
 
     with concurrent.futures.ProcessPoolExecutor(max_workers=4) as executor:
@@ -192,7 +210,10 @@ def test_extension_session_revocation_on_disconnect():
     client.cookies.clear()
     login_res = client.post("/api/auth/demo-login")
     assert login_res.status_code == 200
-    code_res = TestClient(app, cookies=login_res.cookies).post("/api/v3/extension/pairing-code")
+    code_res = TestClient(app, cookies=login_res.cookies).post(
+        "/api/v3/extension/pairing-code",
+        headers=_csrf_header(login_res.cookies),
+    )
     assert code_res.status_code == 200
     code = code_res.json()["pairing_code"]
     pair_res = client.post("/api/v3/extension/pair", json={"pairing_code": code})

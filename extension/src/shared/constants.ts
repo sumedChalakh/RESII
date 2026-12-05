@@ -1,9 +1,12 @@
 declare const __RESII_API_URL__: string | undefined;
 declare const __RESII_APP_URL__: string | undefined;
+declare const __RESII_STORAGE_TTL_SECONDS__: number | undefined;
 export const RESII_API_DEFAULT =
   typeof __RESII_API_URL__ !== 'undefined' ? __RESII_API_URL__ : '';
 export const RESII_APP_DEFAULT =
   typeof __RESII_APP_URL__ !== 'undefined' ? __RESII_APP_URL__ : '';
+export const RESII_STORAGE_CACHE_TTL_SECONDS =
+  typeof __RESII_STORAGE_TTL_SECONDS__ !== 'undefined' ? __RESII_STORAGE_TTL_SECONDS__ : 900;
 
 export const SENSITIVE_KEYWORDS = [
   'gender',

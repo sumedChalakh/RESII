@@ -887,4 +887,36 @@ test('29. Cornerstone OnDemand (CSOD) Adapter Detection & Field Classification',
   assert.equal(classifyElement(emEl, 'Email*').category, 'email');
 });
 
+test('30. Submit Guard & All 11 Adapters Are Strictly Fill-Only (No Auto-Submit)', () => {
+  const blocklist = JSON.parse(
+    fs.readFileSync(path.resolve(__dirname, '..', 'submit_blocklist.json'), 'utf8')
+  );
+  assert.ok(Array.isArray(blocklist.blocked_selectors) && blocklist.blocked_selectors.length >= 3);
+  assert.ok(Array.isArray(blocklist.blocked_keywords) && blocklist.blocked_keywords.length >= 5);
+
+  const adaptersDir = path.resolve(__dirname, '..', 'src', 'content', 'adapters');
+  const adapterFiles = fs.readdirSync(adaptersDir).filter((f) => f.endsWith('-adapter.ts') && f !== 'base-adapter.ts');
+  assert.equal(adapterFiles.length, 11, 'Expected all 11 ATS adapters to be checked');
+  for (const file of adapterFiles) {
+    const src = fs.readFileSync(path.join(adaptersDir, file), 'utf8');
+    assert.ok(!src.includes('.click('), `Adapter ${file} must never call .click()`);
+    assert.ok(!src.includes('.submit('), `Adapter ${file} must never call .submit()`);
+  }
+
+  const overlaySrc = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'content', 'review-overlay.ts'), 'utf8');
+  assert.ok(!overlaySrc.includes('submitBtn.click()'), 'review-overlay.ts must never click final submitBtn');
+  assert.ok(overlaySrc.includes('safeHighlightSubmitTarget'), 'review-overlay.ts must use safeHighlightSubmitTarget');
+
+  const guardSrc = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'content', 'submit-guard.ts'), 'utf8');
+  assert.ok(guardSrc.includes('assertNotSubmitAction'), 'submit-guard.ts must export assertNotSubmitAction');
+});
+
+test('31. Extension Storage Minimization, TTL Expiry & Unpair Clearing', () => {
+  const swSrc = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'background', 'service-worker.ts'), 'utf8');
+  assert.ok(swSrc.includes('buildMinimalStorageCache'), 'Service worker must minimize cached storage');
+  assert.ok(swSrc.includes('expiresAt'), 'Service worker cache must enforce TTL expiresAt');
+  assert.ok(!swSrc.includes("resii_resumes: data.resumes"), 'Full resume objects must not be stored in chrome.storage.local');
+  assert.ok(swSrc.includes("await apiClient.disconnect()") && swSrc.includes("chrome.storage?.local?.clear()"), 'DISCONNECT_EXTENSION must disconnect server-side and clear local storage');
+});
+
 console.log('[Rezifi Extension Tests] All test suites passed!');

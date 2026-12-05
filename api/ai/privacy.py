@@ -9,7 +9,7 @@ from typing import Any, Dict, List, Optional, Sequence
 from fastapi import Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from api.auth import get_current_user_required
+from api.auth import get_current_user_required, get_extension_bearer_user
 from api.config import settings
 from api.constants import (
     CODE_AI_CONSENT_REQUIRED,
@@ -214,7 +214,7 @@ def minimize_ledger_for_llm(
     return minimized
 
 
-def require_ai_consent(user: UserSession = Depends(get_current_user_required)) -> UserSession:
+def check_user_ai_consent(user: UserSession) -> UserSession:
     """Rejects AI processing requests until the user consents to the active AI_CONSENT_VERSION."""
     required_ver = settings.privacy.AI_CONSENT_VERSION
     with SessionLocal() as db:
@@ -233,6 +233,16 @@ def require_ai_consent(user: UserSession = Depends(get_current_user_required)) -
             },
         )
     return user
+
+
+def require_ai_consent(user: UserSession = Depends(get_current_user_required)) -> UserSession:
+    """Cookie-authenticated AI consent dependency."""
+    return check_user_ai_consent(user)
+
+
+def require_extension_ai_consent(user: UserSession = Depends(get_extension_bearer_user)) -> UserSession:
+    """Extension Bearer-authenticated AI consent dependency."""
+    return check_user_ai_consent(user)
 
 
 def record_ai_usage(

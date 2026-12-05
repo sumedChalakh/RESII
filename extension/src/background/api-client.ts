@@ -93,6 +93,21 @@ export class ResiiApiClient {
     }
   }
 
+  async refreshToken() {
+    const res = await fetch(`${this.baseUrl}/api/v3/extension/token/refresh`, {
+      method: 'POST',
+      headers: this.getHeaders()
+    });
+    if (!res.ok) {
+      throw new Error('Failed to refresh extension token');
+    }
+    const data = await res.json();
+    if (data?.token) {
+      this.setToken(data.token);
+    }
+    return data;
+  }
+
   async getCandidateProfile(): Promise<{
     profile: CandidateProfile;
     facts: CandidateFacts;

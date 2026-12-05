@@ -2,6 +2,7 @@ import time
 import secrets
 import uuid
 import hashlib
+import hmac
 import ipaddress
 import logging
 from fastapi import APIRouter, Request, Response, HTTPException, Depends, status
@@ -252,66 +253,20 @@ def _set_auth_cookies(response: Response, session_id: str):
         path="/"
     )
 
-def get_current_user(request: Request) -> Optional[UserSession]:
+def get_cookie_user(request: Request) -> Optional[UserSession]:
     """
-    Extracts and cryptographically validates the signed session cookie or Bearer/Extension token.
-    Enforces maximum age and idle expiration.
+    Validates ONLY signed web session cookies via database-backed active_sessions.
+    Never accepts Bearer or X-Extension-Token headers (strict cookie-vs-Bearer separation).
     """
-    session_id = None
-    raw_token = None
-    # 1. Prioritize explicit Authorization or X-Extension-Token header
-    auth_hdr = request.headers.get("authorization")
-    if auth_hdr and auth_hdr.lower().startswith("bearer "):
-        raw_token = auth_hdr.split(" ", 1)[1].strip()
-        session_id = unsign_session_id(raw_token, settings.SECRET_KEY)
-    elif request.headers.get("x-extension-token"):
-        raw_token = request.headers.get("x-extension-token").strip()
-        session_id = unsign_session_id(raw_token, settings.SECRET_KEY)
+    cookie_val = request.cookies.get(settings.COOKIE_NAME)
+    if not cookie_val:
+        return None
+
+    session_id = unsign_session_id(cookie_val, settings.SECRET_KEY)
+    if not session_id:
+        return None
 
     now = time.time()
-
-    # 2. If raw_token is a persistent extension token (not a signed web session), verify strictly against DB
-    if raw_token and not session_id:
-        tok_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
-        try:
-            with SessionLocal() as db:
-                ext_tok = db.query(ExtensionTokenModel).filter(
-                    ExtensionTokenModel.token_hash == tok_hash,
-                    ExtensionTokenModel.revoked == False,
-                    ExtensionTokenModel.expires_at > now
-                ).first()
-                if ext_tok:
-                    db_user = db.query(UserModel).filter(UserModel.id == ext_tok.user_id).first()
-                    if db_user:
-                        ext_tok.last_used_at = now
-                        db.commit()
-                        user_data = {
-                            "id": db_user.id,
-                            "email": db_user.email,
-                            "name": db_user.name,
-                            "role": db_user.role,
-                            "avatar_url": db_user.avatar_url,
-                            "created_at": db_user.created_at,
-                            "entitlements": db_user.entitlements,
-                            "email_verified_at": db_user.email_verified_at,
-                            "ai_consent_at": db_user.ai_consent_at,
-                            "ai_consent_version": db_user.ai_consent_version,
-                        }
-                        return UserSession(**user_data)
-        except Exception:
-            pass
-        return None
-
-    # 3. Fall back to ambient signed session cookie
-    if not session_id:
-        cookie_val = request.cookies.get(settings.COOKIE_NAME)
-        if cookie_val:
-            session_id = unsign_session_id(cookie_val, settings.SECRET_KEY)
-
-    if not session_id:
-        return None
-
-    # 4. Validate web session via database-backed active_sessions proxy
     if session_id in active_sessions:
         session_entry = active_sessions[session_id]
         if session_entry.get("revoked", False):
@@ -331,10 +286,76 @@ def get_current_user(request: Request) -> Optional[UserSession]:
 
     return None
 
-get_current_user_optional = get_current_user
 
-def get_current_user_required(user: Optional[UserSession] = Depends(get_current_user)) -> UserSession:
-    """Dependency that strictly requires an authenticated session."""
+get_current_user = get_cookie_user
+get_current_user_optional = get_cookie_user
+
+
+def extract_extension_token(request: Request) -> Optional[str]:
+    """Extracts Bearer or X-Extension-Token credential from request headers."""
+    auth_hdr = request.headers.get("authorization")
+    if auth_hdr and auth_hdr.lower().startswith("bearer "):
+        return auth_hdr.split(" ", 1)[1].strip()
+    ext_hdr = request.headers.get("x-extension-token")
+    if ext_hdr:
+        return ext_hdr.strip()
+    return None
+
+
+def get_extension_bearer_user(request: Request) -> UserSession:
+    """
+    Authenticates extension requests strictly via Bearer or X-Extension-Token against DB ExtensionTokenModel.
+    Never accepts web session cookies. Enforces expires_at, revoked, and throttled last_used_at updates.
+    """
+    raw_token = extract_extension_token(request)
+    if not raw_token or unsign_session_id(raw_token, settings.SECRET_KEY):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Valid extension Bearer token required.",
+        )
+
+    now = time.time()
+    tok_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    throttle_sec = float(settings.extension.EXTENSION_LAST_USED_THROTTLE_SECONDS)
+
+    try:
+        with SessionLocal() as db:
+            ext_tok = db.query(ExtensionTokenModel).filter(
+                ExtensionTokenModel.token_hash == tok_hash,
+                ExtensionTokenModel.revoked == False,
+                ExtensionTokenModel.expires_at > now,
+            ).first()
+            if ext_tok and hmac.compare_digest(ext_tok.token_hash.encode("utf-8"), tok_hash.encode("utf-8")):
+                db_user = db.query(UserModel).filter(UserModel.id == ext_tok.user_id).first()
+                if db_user:
+                    if ext_tok.last_used_at is None or (now - ext_tok.last_used_at) >= throttle_sec:
+                        ext_tok.last_used_at = now
+                        db.commit()
+                    return UserSession(
+                        id=db_user.id,
+                        email=db_user.email,
+                        name=db_user.name,
+                        role=db_user.role,
+                        avatar_url=db_user.avatar_url,
+                        created_at=db_user.created_at,
+                        entitlements=db_user.entitlements,
+                        email_verified_at=db_user.email_verified_at,
+                        ai_consent_at=db_user.ai_consent_at,
+                        ai_consent_version=db_user.ai_consent_version,
+                    )
+    except HTTPException:
+        raise
+    except Exception:
+        pass
+
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Extension token invalid, expired, or revoked.",
+    )
+
+
+def get_current_user_required(user: Optional[UserSession] = Depends(get_cookie_user)) -> UserSession:
+    """Dependency that strictly requires an authenticated web cookie session."""
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -343,8 +364,8 @@ def get_current_user_required(user: Optional[UserSession] = Depends(get_current_
     return user
 
 
-def require_verified_email(user: UserSession = Depends(get_current_user_required)) -> UserSession:
-    """Configurable dependency requiring verified email before extension pairing or LLM use."""
+def check_verified_email(user: UserSession) -> UserSession:
+    """Enforces REQUIRE_EMAIL_VERIFICATION policy against a resolved UserSession."""
     if settings.security.REQUIRE_EMAIL_VERIFICATION and not user.email_verified_at:
         with SessionLocal() as db:
             db_user = db.query(UserModel).filter(UserModel.id == user.id).first()
@@ -358,6 +379,16 @@ def require_verified_email(user: UserSession = Depends(get_current_user_required
                 },
             )
     return user
+
+
+def require_verified_email(user: UserSession = Depends(get_current_user_required)) -> UserSession:
+    """Configurable cookie-auth dependency requiring verified email before extension pairing or LLM use."""
+    return check_verified_email(user)
+
+
+def require_extension_verified_user(user: UserSession = Depends(get_extension_bearer_user)) -> UserSession:
+    """Extension Bearer-auth dependency enforcing REQUIRE_EMAIL_VERIFICATION."""
+    return check_verified_email(user)
 
 @router.get("/csrf-token")
 def get_csrf_token(request: Request, response: Response):

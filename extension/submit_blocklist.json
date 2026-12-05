@@ -1,0 +1,19 @@
+{
+  "blocked_selectors": [
+    "button[type=\"submit\"]",
+    "input[type=\"submit\"]",
+    "[data-automation-id=\"createAccountSubmitButton\"]",
+    "[data-automation-id=\"bottom-navigation-next-button\"]",
+    "[role=\"button\"][jsname=\"M2vTae\"]"
+  ],
+  "blocked_keywords": [
+    "submit",
+    "submit application",
+    "submit your application",
+    "review and submit",
+    "send application",
+    "apply now",
+    "complete application",
+    "finish application"
+  ]
+}

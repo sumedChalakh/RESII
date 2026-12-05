@@ -2,6 +2,7 @@ import { ClassifiedField, JobContext, ResumeOption, SidebarStep, TailorEditItem,
 import { RESII_API_DEFAULT, RESII_APP_DEFAULT } from '../shared/constants';
 import { formFiller } from './form-filler';
 import { inPageAnimator } from './in-page-animator';
+import { safeHighlightSubmitTarget } from './submit-guard';
 
 export interface SaidForYouItem {
   id: string;
@@ -857,10 +858,10 @@ export class ReviewOverlay {
             Application Populated!
           </div>
           <div style="color: #64748b; font-size: 12px; max-width: 300px; margin: 0 auto 20px auto;">
-            All eligible fields have been entered with verified evidence.
+            All eligible fields have been entered with verified evidence. Review on the page and click Submit manually — the extension never submits applications.
           </div>
           <button id="btn-page-submit-trigger" style="width: 100%; background: #0f4c3a; color: #ffffff; border: none; border-radius: 8px; padding: 12px 16px; font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: 0 2px 6px rgba(15, 76, 58, 0.25);">
-            Submit Application on Page
+            Highlight Submit Button &amp; Track Draft
           </button>
         </div>
 
@@ -996,41 +997,8 @@ export class ReviewOverlay {
   }
 
   private triggerPageSubmitAndTrack(doc: Document) {
-    const submitSelectors = [
-      'button[type="submit"]',
-      'input[type="submit"]',
-      '[data-automation-id="createAccountSubmitButton"]',
-      '[data-automation-id="bottom-navigation-next-button"]',
-      '[role="button"][jsname="M2vTae"]',
-      'button',
-      '[role="button"]'
-    ];
-    let submitBtn: HTMLElement | null = null;
-    for (const sel of submitSelectors) {
-      try {
-        const els = Array.from(doc.querySelectorAll<HTMLElement>(sel));
-        for (const el of els) {
-          const txt = (el.textContent || (el as any).value || '').toLowerCase().trim();
-          if (
-            txt.includes('submit') ||
-            txt.includes('apply') ||
-            txt.includes('send') ||
-            txt.includes('review and submit') ||
-            txt.includes('submit application')
-          ) {
-            submitBtn = el;
-            break;
-          }
-        }
-      } catch (_) {}
-      if (submitBtn) break;
-    }
-
-    if (submitBtn) {
-      submitBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      submitBtn.focus();
-      submitBtn.click();
-    }
+    // Hard no-auto-submit guarantee: only highlight & scroll to the submit control for human review.
+    safeHighlightSubmitTarget(doc);
 
     if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
       chrome.runtime.sendMessage({
@@ -1040,9 +1008,9 @@ export class ReviewOverlay {
           company: this.jobContext?.company || 'Target Employer',
           job_url: this.jobContext?.url || window.location.href,
           form_provider: this.jobContext?.adapterName || 'Generic',
-          stage: 'applied',
+          stage: 'draft',
           resume_id: this.selectedResumeId || undefined,
-          notes: 'Submitted and tracked via RESII Extension.'
+          notes: 'Autofilled & highlighted for human submission via RESII Extension.'
         }
       }, (res) => {
         this.hasTracked = true;
@@ -1050,7 +1018,7 @@ export class ReviewOverlay {
         this.updateContent(doc);
       });
     } else if (this.onTrackCallback) {
-      this.onTrackCallback('applied');
+      this.onTrackCallback('draft');
       this.hasTracked = true;
       this.updateContent(doc);
     }

@@ -1,23 +1,48 @@
 import { apiClient } from './api-client';
 import { ExtensionState, TrackApplicationPayload, TabStateRecord } from '../shared/types';
 import { ExtensionMessage } from '../shared/messages';
+import { RESII_STORAGE_CACHE_TTL_SECONDS } from '../shared/constants';
 
 let currentState: ExtensionState = {
   isConnected: false,
   resumes: []
 };
 
-// Initialize state from storage on startup
-chrome.storage?.local?.get(['resii_token', 'resii_user', 'resii_profile', 'resii_facts', 'resii_resumes'], (data) => {
-  if (data?.resii_token && data?.resii_user) {
+function buildMinimalStorageCache(state: ExtensionState) {
+  const nowMs = Date.now();
+  const ttlMs = Math.max(60, RESII_STORAGE_CACHE_TTL_SECONDS) * 1000;
+  return {
+    user: state.user || null,
+    profile: state.profile ? {
+      name: state.profile.name,
+      email: state.profile.email,
+      phone: state.profile.phone,
+      location: state.profile.location,
+    } : null,
+    resumeMeta: (state.resumes || []).map((r) => ({
+      id: r.id,
+      title: r.title,
+      ats_score: r.ats_score,
+    })),
+    cachedAt: nowMs,
+    expiresAt: nowMs + ttlMs,
+  };
+}
+
+// Initialize state from storage on startup (enforcing TTL and clearing legacy resume/facts keys)
+chrome.storage?.local?.get(['resii_token', 'resii_cache', 'resii_user'], (data) => {
+  const cacheValid = data?.resii_cache && typeof data.resii_cache.expiresAt === 'number' && data.resii_cache.expiresAt > Date.now();
+  if (!cacheValid) {
+    chrome.storage?.local?.remove(['resii_cache', 'resii_profile', 'resii_facts', 'resii_resumes', 'resii_user']);
+  }
+  if (data?.resii_token) {
     apiClient.setToken(data.resii_token);
     currentState = {
       isConnected: true,
       token: data.resii_token,
-      user: data.resii_user,
-      profile: data.resii_profile,
-      facts: data.resii_facts,
-      resumes: data.resii_resumes || []
+      user: cacheValid ? (data.resii_cache.user || data.resii_user) : undefined,
+      profile: cacheValid ? data.resii_cache.profile : undefined,
+      resumes: cacheValid ? (data.resii_cache.resumeMeta || []) : []
     };
     // Refresh in background
     syncCandidateData();
@@ -29,10 +54,10 @@ chrome.storage?.local?.get(['resii_token', 'resii_user', 'resii_profile', 'resii
       currentState.user = result.user;
       chrome.storage?.local?.set({
         resii_token: result.token,
-        resii_user: result.user
+        resii_cache: buildMinimalStorageCache(currentState),
       });
       syncCandidateData();
-    }).catch((e) => {
+    }).catch(() => {
       console.log('[RESII] Standby - manual connection ready');
     });
   }
@@ -234,9 +259,7 @@ async function syncCandidateData() {
     currentState.isConnected = true;
 
     chrome.storage?.local?.set({
-      resii_profile: data.profile,
-      resii_facts: data.facts,
-      resii_resumes: data.resumes
+      resii_cache: buildMinimalStorageCache(currentState),
     });
 
     notifyStateUpdate();
@@ -725,7 +748,7 @@ chrome.runtime?.onMessage?.addListener((message: ExtensionMessage, sender, sendR
 
           chrome.storage?.local?.set({
             resii_token: result.token,
-            resii_user: result.user
+            resii_cache: buildMinimalStorageCache(currentState),
           });
 
           await syncCandidateData();

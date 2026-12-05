@@ -6,6 +6,7 @@ from fastapi import FastAPI, Request, Response, status
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from api.config import settings, validate_production_config
+from api.constants import EXTENSION_CSRF_EXEMPT_PATHS
 from api.auth import router as auth_router
 from api.public import router as public_router
 from api.resumes import router as resumes_router
@@ -86,7 +87,11 @@ async def csrf_protect_middleware(request: Request, call_next):
                 "/api/auth/email-verification/confirm",
                 "/api/v3/extension/pair"
             ]
-            is_exempt = any(path == ep or path.startswith("/public/") or path.startswith("/api/v3/extension/") for ep in exempt_paths)
+            is_exempt = (
+                path in exempt_paths
+                or path in EXTENSION_CSRF_EXEMPT_PATHS
+                or path.startswith("/public/")
+            )
             if not is_exempt:
                 session_id = unsign_session_id(session_cookie, settings.SECRET_KEY)
                 if session_id:
@@ -160,6 +165,10 @@ def get_public_config():
             "ai_consent_version": settings.privacy.AI_CONSENT_VERSION,
             "delete_confirmation_phrase": settings.privacy.ACCOUNT_DELETE_CONFIRMATION_PHRASE,
             "require_email_verification": settings.security.REQUIRE_EMAIL_VERIFICATION,
+        },
+        "extension": {
+            "storage_cache_ttl_seconds": settings.extension.EXTENSION_STORAGE_CACHE_TTL_SECONDS,
+            "pairing_code_length": settings.extension.EXTENSION_PAIRING_CODE_LENGTH,
         },
         "billing": {
             "stripe_configured": bool(settings.billing.STRIPE_SECRET_KEY),

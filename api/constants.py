@@ -124,3 +124,21 @@ SECONDS_PER_MINUTE: int = 60
 EXPORT_JSON_INDENT: int = 2
 EXPORT_SPOOL_MEMORY_BYTES: int = 4 * 1024 * 1024
 PROMPT_CLAIM_PREVIEW_LIMIT: int = 10
+
+# Extension Auth & CSRF Invariants
+EXTENSION_AUTH_TOKEN_PREFIX: str = "rezifi_ext_"
+EXTENSION_PAIRING_CODE_PREFIX: str = "RESII-"
+MIN_PAIRING_CODE_LENGTH: int = 8
+EXPONENTIAL_BACKOFF_BASE: int = 2
+# Explicit list of extension routes that authenticate via Bearer token or single-use pairing code
+# (Cookie-authenticated web routes such as /pairing-code, /quick-pair, /devices MUST remain CSRF-protected)
+EXTENSION_CSRF_EXEMPT_PATHS = frozenset({
+    "/api/v3/extension/pair",
+    "/api/v3/extension/disconnect",
+    "/api/v3/extension/rotate-token",
+    "/api/v3/extension/token/refresh",
+    "/api/v3/extension/tailor",
+    "/api/v3/extension/match",
+    "/api/v3/extension/generate-answers",
+    "/api/v3/extension/track-application",
+})

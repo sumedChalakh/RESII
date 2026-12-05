@@ -519,6 +519,8 @@ class ExtensionPairingCodeModel(Base):
     created_at: Mapped[float] = mapped_column(Float, nullable=False)
     expires_at: Mapped[float] = mapped_column(Float, nullable=False)
     consumed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    failed_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    locked_until: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
 
     user = relationship("UserModel")
 
@@ -530,6 +532,7 @@ class ExtensionTokenModel(Base):
     user_id: Mapped[str] = mapped_column(String(64), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
     token_hash: Mapped[str] = mapped_column(String(128), unique=True, index=True, nullable=False)
     name: Mapped[str] = mapped_column(String(128), default="Chrome Extension", nullable=False)
+    device_label: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
     created_at: Mapped[float] = mapped_column(Float, nullable=False)
     expires_at: Mapped[float] = mapped_column(Float, nullable=False)
     last_used_at: Mapped[Optional[float]] = mapped_column(Float, nullable=True)

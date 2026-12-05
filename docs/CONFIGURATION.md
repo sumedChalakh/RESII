@@ -2,7 +2,7 @@
 
 > Auto-generated from `api/config.py` by `scripts/generate_config_docs.py`. Do not edit manually.
 
-Total configuration fields: **130**
+Total configuration fields: **144**
 
 ## Group: `branding`
 
@@ -59,6 +59,8 @@ Total configuration fields: **130**
 | `rate_limits.RATE_LIMIT_EMAIL_VERIFY_USER` | `RATE_LIMIT_EMAIL_VERIFY_USER` | `str` | `3/300s` | No |
 | `rate_limits.RATE_LIMIT_ACCOUNT_EXPORT` | `RATE_LIMIT_ACCOUNT_EXPORT` | `str` | `3/3600s` | No |
 | `rate_limits.RATE_LIMIT_ACCOUNT_DELETE` | `RATE_LIMIT_ACCOUNT_DELETE` | `str` | `5/300s` | No |
+| `rate_limits.RATE_LIMIT_EXT_TOKEN_REFRESH` | `RATE_LIMIT_EXT_TOKEN_REFRESH` | `str` | `(masked)` | No |
+| `rate_limits.RATE_LIMIT_EXT_DEVICES` | `RATE_LIMIT_EXT_DEVICES` | `str` | `30/60s` | No |
 | `rate_limits.RATE_LIMIT_BACKEND` | `RATE_LIMIT_BACKEND` | `str` | `memory` | No |
 | `rate_limits.RATE_LIMIT_FAIL_CLOSED` | `RATE_LIMIT_FAIL_CLOSED` | `bool` | `True` | No |
 | `rate_limits.RATE_LIMIT_GC_INTERVAL_SECONDS` | `RATE_LIMIT_GC_INTERVAL_SECONDS` | `int` | `300` | No |
@@ -184,6 +186,23 @@ Total configuration fields: **130**
 | `privacy.ACCOUNT_DELETE_CONFIRMATION_PHRASE` | `ACCOUNT_DELETE_CONFIRMATION_PHRASE` | `str` | `DELETE MY ACCOUNT` | No |
 | `privacy.BACKUP_DELETED_USER_RETENTION_DAYS` | `BACKUP_DELETED_USER_RETENTION_DAYS` | `int` | `30` | No |
 | `privacy.OAUTH_REAUTH_MAX_AGE_SECONDS` | `OAUTH_REAUTH_MAX_AGE_SECONDS` | `int` | `300` | No |
+
+## Group: `extension`
+
+| Field Path | Env Variable | Type | Default | Required in Prod |
+| --- | --- | --- | --- | --- |
+| `extension.EXTENSION_TOKEN_REFRESH_GRACE_SECONDS` | `EXTENSION_TOKEN_REFRESH_GRACE_SECONDS` | `int` | `(masked)` | No |
+| `extension.EXTENSION_LAST_USED_THROTTLE_SECONDS` | `EXTENSION_LAST_USED_THROTTLE_SECONDS` | `int` | `60` | No |
+| `extension.EXTENSION_PAIRING_CODE_LENGTH` | `EXTENSION_PAIRING_CODE_LENGTH` | `int` | `16` | No |
+| `extension.EXTENSION_PAIRING_CODE_ALPHABET` | `EXTENSION_PAIRING_CODE_ALPHABET` | `str` | `0123456789ABCDEFGHJKMNPQRSTVWXYZ` | No |
+| `extension.EXTENSION_PAIRING_MAX_ATTEMPTS_PER_CODE` | `EXTENSION_PAIRING_MAX_ATTEMPTS_PER_CODE` | `int` | `5` | No |
+| `extension.EXTENSION_PAIRING_LOCKOUT_THRESHOLD` | `EXTENSION_PAIRING_LOCKOUT_THRESHOLD` | `int` | `3` | No |
+| `extension.EXTENSION_PAIRING_BACKOFF_BASE_SECONDS` | `EXTENSION_PAIRING_BACKOFF_BASE_SECONDS` | `float` | `2.0` | No |
+| `extension.EXTENSION_PAIRING_BACKOFF_MAX_SECONDS` | `EXTENSION_PAIRING_BACKOFF_MAX_SECONDS` | `float` | `60.0` | No |
+| `extension.EXTENSION_PAIRING_GLOBAL_LOCKOUT_MAX` | `EXTENSION_PAIRING_GLOBAL_LOCKOUT_MAX` | `int` | `20` | No |
+| `extension.EXTENSION_PAIRING_GLOBAL_WINDOW_SECONDS` | `EXTENSION_PAIRING_GLOBAL_WINDOW_SECONDS` | `int` | `300` | No |
+| `extension.EXTENSION_PAIRING_TIMING_FLOOR_MS` | `EXTENSION_PAIRING_TIMING_FLOOR_MS` | `int` | `40` | No |
+| `extension.EXTENSION_STORAGE_CACHE_TTL_SECONDS` | `EXTENSION_STORAGE_CACHE_TTL_SECONDS` | `int` | `900` | No |
 
 ## Group: `core`
 

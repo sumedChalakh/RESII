@@ -15,7 +15,7 @@
 The RESII Browser Extension bridges candidate intelligence from the RESII desktop/cloud platform directly into third-party job application portals (Greenhouse, Lever, Workday, LinkedIn, and generic career pages).
 
 ### Core Invariants:
-1. **Human-in-the-Loop Supervision:** The extension identifies form fields, classifies their semantic intent, retrieves verified candidate data, and presents a structured review interface. **The user must explicitly approve proposed values. The extension NEVER submits an application autonomously.**
+1. **User-Reviewed Autofill:** The extension identifies form fields, classifies their semantic intent, retrieves verified candidate data, and presents a structured review interface. **The user must explicitly approve proposed values. Enforced by `submit-guard.ts`, the extension performs user-reviewed autofill only and never submits applications.**
 2. **Strict Evidence Provenance:** Every proposed field value is tagged with its evidence source:
    - `[Verified Profile]`: From user account profile (`api/account.py`).
    - `[Candidate Fact]`: From candidate facts store (`api/auto_apply.py`).

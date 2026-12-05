@@ -22,6 +22,15 @@ def test_quick_pair_without_auth_fails_with_401():
 
 def test_demo_pairing_codes_are_rejected():
     """Hardcoded demo pairing codes (DEMO, RESII-DEMO-2026) must NOT bypass authentication."""
+    from api.rate_limiter import limiter
+    from api.db import SessionLocal
+    from api.models import ExtensionPairingCodeModel
+
+    limiter.reset()
+    with SessionLocal() as db:
+        db.query(ExtensionPairingCodeModel).delete()
+        db.commit()
+
     for code in ["DEMO", "RESII-DEMO-2026", "demo"]:
         resp = client.post("/api/v3/extension/pair", json={"pairing_code": code})
         # Should be rejected with 401 (Invalid pairing credentials or pairing code)

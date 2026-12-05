@@ -813,14 +813,14 @@
   },
   {
     "file": "extension/src/background/service-worker.ts",
-    "line": 70,
+    "line": 95,
     "category": "URL_OR_HOST",
     "value": "localhost",
     "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/src/background/service-worker.ts",
-    "line": 71,
+    "line": 96,
     "category": "URL_OR_HOST",
     "value": "127.0.0.1",
     "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
@@ -841,112 +841,112 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 591,
+    "line": 609,
     "category": "URL_OR_HOST",
     "value": "https://openrouter.ai/api/v1",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 591,
+    "line": 609,
     "category": "AI_MODEL",
     "value": "deepseek/deepseek-r1:free",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 592,
+    "line": 610,
     "category": "URL_OR_HOST",
     "value": "https://api-inference.huggingface.co/models",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 592,
+    "line": 610,
     "category": "AI_MODEL",
     "value": "llama/Llama-3.2-3B-Instruct",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 593,
+    "line": 611,
     "category": "AI_MODEL",
     "value": "llama3.2",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 594,
+    "line": 612,
     "category": "AI_MODEL",
     "value": "deepseek-r1-distill-qwen-14b",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 595,
+    "line": 613,
     "category": "AI_MODEL",
     "value": "gemini-2.5-flash",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 596,
+    "line": 614,
     "category": "AI_MODEL",
     "value": "gpt-4o-mini",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 625,
+    "line": 643,
     "category": "AI_MODEL",
     "value": "openrouter/free",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 625,
+    "line": 643,
     "category": "AI_MODEL",
     "value": "llama3.2",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 625,
+    "line": 643,
     "category": "AI_MODEL",
     "value": "gemini-2.5-flash",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 647,
+    "line": 665,
     "category": "URL_OR_HOST",
     "value": "http://127.0.0.1:11434",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 647,
+    "line": 665,
     "category": "URL_OR_HOST",
     "value": "http://127.0.0.1:8000/v1",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 647,
+    "line": 665,
     "category": "URL_OR_HOST",
     "value": "https://api.openai.com/v1",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 647,
+    "line": 665,
     "category": "PORT",
     "value": ":11434",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 647,
+    "line": 665,
     "category": "PORT",
     "value": ":8000",
     "justification": "UI provider-selector hint / placeholder metadata for user-configurable external LLM endpoints."
