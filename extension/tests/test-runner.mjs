@@ -919,4 +919,48 @@ test('31. Extension Storage Minimization, TTL Expiry & Unpair Clearing', () => {
   assert.ok(swSrc.includes("await apiClient.disconnect()") && swSrc.includes("chrome.storage?.local?.clear()"), 'DISCONNECT_EXTENSION must disconnect server-side and clear local storage');
 });
 
+test('32. Common Career Fields: Name, Full Name, Sirname/Surname, College, Degree Rules', () => {
+  const constantsSrc = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'shared', 'constants.ts'), 'utf8');
+  const classifierSrc = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'content', 'field-classifier.ts'), 'utf8');
+  const genericSrc = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'content', 'adapters', 'generic-adapter.ts'), 'utf8');
+
+  // Verify sirname/surname, institute/college, and degree/qualification rules exist
+  assert.ok(constantsSrc.includes('sir[_\\-\\s]?name'), 'last_name regex must match sirname');
+  assert.ok(constantsSrc.includes('educational[_\\-\\s]?institution'), 'university_name regex must match educational institution');
+  assert.ok(constantsSrc.includes('qualification'), 'highest_education regex must match qualification');
+  assert.ok(constantsSrc.includes('specialization'), 'highest_education regex must match specialization');
+
+  // Verify generic adapter no longer has greedy full_name: input[name*="name" i]
+  assert.ok(!genericSrc.includes("full_name: ['input[name*=\"name\" i]'"), 'GenericFormAdapter must not use greedy *name* selector for full_name');
+
+  // Verify field-classifier handles bare "name" label and runs rules before adapter selectors
+  assert.ok(classifierSrc.includes("normalizedLabel === 'name'"), 'FieldClassifier must handle standalone Name label');
+  assert.ok(!classifierSrc.includes('el.offsetParent === null'), 'FieldClassifier must not drop position:fixed modal or Shadow DOM inputs via offsetParent === null');
+});
+
+test('33. Shadow DOM Traversal & Expanded ATS Hosts', () => {
+  const classifierSrc = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'content', 'field-classifier.ts'), 'utf8');
+  const fillerSrc = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'content', 'form-filler.ts'), 'utf8');
+  const genericSrc = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'content', 'adapters', 'generic-adapter.ts'), 'utf8');
+  const atsHosts = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'ats_hosts.json'), 'utf8'));
+
+  assert.ok(classifierSrc.includes('shadowRoot'), 'FieldClassifier must traverse Open Shadow DOM');
+  assert.ok(fillerSrc.includes('shadowRoot'), 'FormFiller must traverse Open Shadow DOM');
+  assert.ok(genericSrc.includes('shadowRoot'), 'GenericFormAdapter must traverse Open Shadow DOM');
+
+  for (const host of ['https://*.oraclecloud.com/*', 'https://*.successfactors.com/*', 'https://*.rippling.com/*', 'https://*.darwinbox.in/*']) {
+    assert.ok(atsHosts.ats_matches.includes(host), `ats_hosts.json must include ${host}`);
+  }
+});
+
+test('34. EvidenceMapper Has No Fabricated Candidate Fallbacks', () => {
+  const mapperSrc = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'content', 'evidence-mapper.ts'), 'utf8');
+  assert.ok(!mapperSrc.includes('JD College of Engineering, Nagpur'), 'Must not contain hardcoded college fallback');
+  assert.ok(!mapperSrc.includes("'26016042'"), 'Must not contain hardcoded job_id fallback');
+  assert.ok(!mapperSrc.includes('Premium Membership Group'), 'Must not contain hardcoded membership_group fallback');
+  assert.ok(!mapperSrc.includes("Bachelor's Degree"), 'Must not contain hardcoded highest_education fallback');
+  assert.ok(mapperSrc.includes('college_name'), 'EvidenceMapper should read college_name from facts');
+  assert.ok(mapperSrc.includes('qualification'), 'EvidenceMapper should read qualification from facts');
+});
+
 console.log('[Rezifi Extension Tests] All test suites passed!');
