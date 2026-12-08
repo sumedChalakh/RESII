@@ -44,46 +44,43 @@ flowchart TB
 ## Directory Structure
 
 ```
-├── /web            # React 18 + TypeScript + Vite SPA (Client App)
+├── /web            # React 18 + TypeScript + Vite SPA (18 pages)
 ├── /marketing      # Next.js App Router Marketing Site
-├── /api            # FastAPI (Python 3.12) REST API
+├── /api            # FastAPI (Python 3.12) REST API + Alembic + Jobs Engine
+├── /extension      # Manifest V3 Browser Extension (12 ATS/form adapters)
+├── /docs           # Architecture, audit, configuration & progress reports
 └── /infra          # Docker Compose, Caddyfile, and environment configs
 ```
 
 ---
 
-## Phase 1 Deliverables Summary
+## Current Capabilities & Completed Milestones
 
-1. **Monorepo Scaffold:**
-   - Modular workspaces (`/web`, `/marketing`, `/api`, `/infra`).
-   - Root `package.json` with multi-project scripts.
+1. **Web SPA (`/web` — 18 Pages):**
+   - Lazy-loaded React 18 + TypeScript + Vite application (`web/src/pages/`) covering Dashboard, Resume Tree Editor, ATS Keep/Check, AI Tailoring, Jobs Feed, Job Tracker, Auto-Apply, Billing, Season/XP, Account & Privacy Controls, and Email/Password Recovery flows.
+   - Design system tokens in `web/src/styles/tokens.css` with dark theme support (`[data-theme="dark"]`).
 
-2. **Design System & Tokens (`web/src/styles/tokens.css`):**
-   - Palette: Warm architectural canvas (`#f8f6f0`), Deep Spruce emerald (`#0f4c3a`), Indigo accent (`#6366f1`), Lavender (`#c4adff`).
-   - Dark theme support via `[data-theme="dark"]`.
-   - Sheet shadows, accessible focus rings, and typography hierarchy.
+2. **FastAPI Backend, AI Engine & Document Pipeline (`/api`):**
+   - Modular REST API with Alembic migrations, unified port configuration (`8100`/`PORT`), FastAPI `lifespan` lifecycle hooks, and unified UTC helpers (`api/timeutil.py`).
+   - Resume ingestion, layout/ATS scoring, immutable original resume preservation, DOCX/PDF export, and AI tailoring/cover-letter generation with explicit user consent (`ai_consent_at`) and PII minimization (`minimize_ledger_for_llm`, `strip_pii_from_text`).
+   - Stripe billing integration with DB-backed webhook idempotency and timestamp tolerance checks.
 
-3. **Inline SVG Splash (`#splash`):**
-   - Inlined architectural pen-and-sheet SVG animation in `web/index.html`.
-   - `<link rel="preconnect">` to the API origin.
-   - `<meta name="robots" content="noindex">` to prevent SPA competition with marketing domain SEO.
-   - Seamless fadeout once `GET /api/auth/get-session` resolves.
+3. **Multi-Source Job Discovery (`/api/jobs_engine`):**
+   - Connectors for Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Remotive, Arbeitnow, Jobicy, Adzuna, and LinkedIn public guest search (`api/jobs_engine/connectors/linkedin.py`), with SSRF validation, source attribution back-links, and distributed DB sync leases.
 
-4. **Routing & Code-Splitting:**
-   - 15 route-level lazy chunks via React `Suspense` and `React.lazy`.
-   - Automatic redirection to marketing / login when unauthenticated on protected routes.
-   - Public unauthenticated workflows (`/login`, `/check/:id`, `/check/:id/keep`, `/public/*`).
+4. **Security, Account Lifecycle & Privacy (GDPR / India DPDP):**
+   - Cookie-based session auth (`HttpOnly`, `SameSite=Lax`, `Secure`), Argon2id password hashing, constant-time `hmac.compare_digest` secret verification, and DB-backed Google OAuth state.
+   - Password reset (`auth_tokens`), configurable email verification (`REQUIRE_EMAIL_VERIFICATION`), active session listing & revocation, bounded ZIP data export (`GET /api/account/export`), and atomic account deletion (`POST /api/account/delete`).
+   - Typed Pydantic configuration (`api/config.py`), DB-backed business data/seeding (`api/seed/`, `api/repositories/`), and strict hardcoded-value auditing (`scripts/scan_hardcoded.py --strict`).
 
-5. **FastAPI Backend (`/api`):**
-   - CORS middleware exposing `ETag`, `Retry-After`, `Server-Timing`, `X-Page-Count`, `X-Left-Out`, `X-Tightened`, `X-Resume-Version`.
-   - Cookie-based session auth (`HttpOnly`, `SameSite=Lax`, `Secure`).
-   - Seed demo account: **`demo@resii.com`** / **`demo123`** with 1-click instant login button.
-   - 100% test pass rate across all auth and public endpoints.
+5. **MV3 Browser Extension (`/extension`):**
+   - Human-supervised, strictly **fill-only** autofill assistant (`extension/src/content/submit-guard.ts` blocks automated form submission).
+   - 12 form adapters (`Greenhouse`, `Lever`, `Workday`, `SmartRecruiters`, `LinkedIn`, `Cornerstone`, `Google`, `Microsoft`, `Google Forms`, `Microsoft Forms`, and `Generic` with Open Shadow DOM & `position: fixed` modal support), covering 38+ ATS host patterns (`extension/ats_hosts.json`).
+   - Hardened pairing lockout/backoff, throttled token tracking, device revocation, and TTL-bounded local storage (`buildMinimalStorageCache`).
 
 6. **Infrastructure (`/infra`):**
-   - `docker-compose.yml` for Caddy, FastAPI, Web SPA, Next.js, PostgreSQL, and Redis.
-   - `Caddyfile` for tri-origin local reverse proxy routing.
-   - `.env.example` file.
+   - `docker-compose.yml` with non-root Dockerfiles and healthchecks for Caddy, FastAPI, Web SPA, Next.js, PostgreSQL, and Redis.
+   - `Caddyfile` for local reverse proxy routing and `.env.example` configuration template.
 
 ---
 
@@ -109,6 +106,13 @@ flowchart TB
    ```
    Marketing site will run at: [http://localhost:3000](http://localhost:3000)
 
+4. **Browser Extension (MV3):**
+   ```bash
+   npm --prefix extension test
+   npm --prefix extension run build
+   ```
+   Load the unpacked `extension/dist/` folder in Chrome/Brave (`chrome://extensions` with Developer Mode enabled).
+
 ### Option B: Run with Docker Compose
 
 ```bash
@@ -122,4 +126,14 @@ docker compose -f infra/docker-compose.yml up --build
 - **Canonical Database Path:** `data/resii.db` (configured via `DATABASE_URL=sqlite:///./data/resii.db`).
 - All active tables, candidate profiles, resumes, and session records reside exclusively in `data/resii.db`.
 - Any root-level `rezifi.db` file is an obsolete placeholder and should not be used.
+
+---
+
+## Verification & Documentation
+
+- **Detailed Progress Report:** [docs/RESII_PROGRESS_REPORT.md](docs/RESII_PROGRESS_REPORT.md)
+- **Configuration Reference:** [docs/CONFIGURATION.md](docs/CONFIGURATION.md)
+- **Hardcoded Values Check:** `python scripts/scan_hardcoded.py --strict`
+- **Job Connector Tests:** `python -m pytest api/tests/test_jobs_real.py -v`
+- **Extension Tests:** `npm --prefix extension test`
 
