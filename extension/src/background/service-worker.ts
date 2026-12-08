@@ -30,38 +30,55 @@ function buildMinimalStorageCache(state: ExtensionState) {
 }
 
 // Initialize state from storage on startup (enforcing TTL and clearing legacy resume/facts keys)
-chrome.storage?.local?.get(['resii_token', 'resii_cache', 'resii_user'], (data) => {
-  const cacheValid = data?.resii_cache && typeof data.resii_cache.expiresAt === 'number' && data.resii_cache.expiresAt > Date.now();
-  if (!cacheValid) {
-    chrome.storage?.local?.remove(['resii_cache', 'resii_profile', 'resii_facts', 'resii_resumes', 'resii_user']);
-  }
-  if (data?.resii_token) {
-    apiClient.setToken(data.resii_token);
-    currentState = {
-      isConnected: true,
-      token: data.resii_token,
-      user: cacheValid ? (data.resii_cache.user || data.resii_user) : undefined,
-      profile: cacheValid ? data.resii_cache.profile : undefined,
-      resumes: cacheValid ? (data.resii_cache.resumeMeta || []) : []
-    };
-    // Refresh in background
-    syncCandidateData();
-  } else {
-    // Attempt session-authenticated quick-pair with local RESII web session
-    apiClient.quickPair().then((result) => {
-      currentState.isConnected = true;
-      currentState.token = result.token;
-      currentState.user = result.user;
-      chrome.storage?.local?.set({
-        resii_token: result.token,
-        resii_cache: buildMinimalStorageCache(currentState),
-      });
-      syncCandidateData();
-    }).catch(() => {
-      console.log('[RESII] Standby - manual connection ready');
+let initPromise: Promise<void> | null = null;
+
+function ensureInitialized(): Promise<void> {
+  if (initPromise) return initPromise;
+  initPromise = new Promise<void>((resolve) => {
+    if (!chrome.storage?.local?.get) {
+      resolve();
+      return;
+    }
+    chrome.storage.local.get(['resii_token', 'resii_cache', 'resii_user'], async (data) => {
+      try {
+        const cacheValid = data?.resii_cache && typeof data.resii_cache.expiresAt === 'number' && data.resii_cache.expiresAt > Date.now();
+        if (!cacheValid) {
+          chrome.storage?.local?.remove(['resii_cache', 'resii_profile', 'resii_facts', 'resii_resumes', 'resii_user']);
+        }
+        if (data?.resii_token) {
+          apiClient.setToken(data.resii_token);
+          currentState = {
+            isConnected: true,
+            token: data.resii_token,
+            user: cacheValid ? (data.resii_cache.user || data.resii_user) : undefined,
+            profile: cacheValid ? data.resii_cache.profile : undefined,
+            resumes: cacheValid ? (data.resii_cache.resumeMeta || []) : []
+          };
+          await syncCandidateData();
+        } else {
+          try {
+            const result = await apiClient.quickPair();
+            currentState.isConnected = true;
+            currentState.token = result.token;
+            currentState.user = result.user;
+            chrome.storage?.local?.set({
+              resii_token: result.token,
+              resii_cache: buildMinimalStorageCache(currentState),
+            });
+            await syncCandidateData();
+          } catch (_) {
+            console.log('[RESII] Standby - manual connection ready');
+          }
+        }
+      } finally {
+        resolve();
+      }
     });
-  }
-});
+  });
+  return initPromise;
+}
+
+ensureInitialized();
 
 // ============================================================================
 // TAB-AWARE STATE REGISTRY & NAVIGATION LIFECYCLE
@@ -263,8 +280,14 @@ async function syncCandidateData() {
     });
 
     notifyStateUpdate();
-  } catch (err) {
+  } catch (err: any) {
     console.warn('[RESII ServiceWorker] Sync failed:', err);
+    if (err?.status === 401 || err?.status === 403) {
+      currentState = { isConnected: false, resumes: [] };
+      apiClient.setToken('');
+      chrome.storage?.local?.remove(['resii_token', 'resii_cache', 'resii_user']);
+      notifyStateUpdate();
+    }
   }
 }
 
@@ -718,6 +741,24 @@ chrome.runtime?.onMessage?.addListener((message: ExtensionMessage, sender, sendR
         }
 
         case 'GET_STATE': {
+          await ensureInitialized();
+          if (!currentState.isConnected) {
+            try {
+              const result = await apiClient.quickPair();
+              currentState.isConnected = true;
+              currentState.token = result.token;
+              currentState.user = result.user;
+              chrome.storage?.local?.set({
+                resii_token: result.token,
+                resii_cache: buildMinimalStorageCache(currentState),
+              });
+              await syncCandidateData();
+            } catch (_) {
+              // User is not signed into RESII web app yet
+            }
+          } else if (!currentState.profile) {
+            await syncCandidateData();
+          }
           // SEC-6F-03: Redact sensitive API token before sending to content script/popup
           const safeState: ExtensionState = {
             isConnected: currentState.isConnected,
