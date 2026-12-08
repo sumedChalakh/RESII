@@ -81,22 +81,43 @@ export class GenericFormAdapter extends BaseAdapter {
     };
   }
 
+  private collectElementsDeep(root: ParentNode | null | undefined, selector: string): HTMLElement[] {
+    const results: HTMLElement[] = [];
+    if (!root || typeof (root as any).querySelectorAll !== 'function') return results;
+    try {
+      results.push(...Array.from((root as any).querySelectorAll(selector) as Iterable<HTMLElement>));
+    } catch (_) {}
+    try {
+      const allNodes = Array.from((root as any).querySelectorAll('*') as Iterable<HTMLElement>);
+      for (const node of allNodes) {
+        if ((node as any).shadowRoot) {
+          results.push(...this.collectElementsDeep((node as any).shadowRoot, selector));
+        }
+      }
+    } catch (_) {}
+    return results;
+  }
+
   findForm(doc: Document): HTMLFormElement | HTMLElement | null {
     try {
-      const host = window.location.hostname.toLowerCase();
-      if (EXCLUDED_HOSTS.some((h) => host === h || host.endsWith('.' + h))) {
+      const host = typeof window !== 'undefined' && window.location ? window.location.hostname.toLowerCase() : '';
+      if (host && EXCLUDED_HOSTS.some((h) => host === h || host.endsWith('.' + h))) {
         return null;
       }
     } catch (_) {}
 
-    // 1. Look for forms that specifically contain job application signatures
-    const forms = Array.from(doc.querySelectorAll('form'));
+    const href = typeof window !== 'undefined' && window.location ? window.location.href : '';
+    const isJobUrl = /(job|career|apply|application|requisition|candidate|recruiting|vacancy|opening|talent|hiring|position)/i.test(href);
+    const controlSelector = 'input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]), textarea, select, [role="textbox"], [role="combobox"]';
+
+    // 1. Look for forms (or [role="form"]) that specifically contain job application signatures
+    const forms = this.collectElementsDeep(doc, 'form, [role="form"]');
     for (const form of forms) {
       const text = (form.textContent || '').toLowerCase();
-      const inputs = form.querySelectorAll('input:not([type="hidden"]), textarea, select');
+      const inputs = this.collectElementsDeep(form, controlSelector);
       if (inputs.length < 2) continue;
 
-      const hasResumeUpload = !!form.querySelector('input[type="file"]');
+      const hasResumeUpload = this.collectElementsDeep(form, 'input[type="file"]').length > 0;
       const hasJobKeywords = (
         text.includes('resume') ||
         text.includes('curriculum vitae') ||
@@ -108,42 +129,57 @@ export class GenericFormAdapter extends BaseAdapter {
         text.includes('years of experience') ||
         text.includes('submit your application') ||
         text.includes('recruiting') ||
-        text.includes('applicant')
+        text.includes('applicant') ||
+        text.includes('college') ||
+        text.includes('university') ||
+        text.includes('degree') ||
+        text.includes('graduation')
       );
 
-      const hasNameAndEmail = (
-        (text.includes('first name') || text.includes('full name') || text.includes('last name') || !!form.querySelector('input[name*="name" i]')) &&
-        (text.includes('email') || !!form.querySelector('input[type="email"], input[name*="email" i]'))
+      const inputSig = inputs
+        .map((i) => `${i.getAttribute('name') || ''} ${i.getAttribute('id') || ''} ${i.getAttribute('placeholder') || ''} ${i.getAttribute('aria-label') || ''}`.toLowerCase())
+        .join(' ');
+      const hasCandidateField = (
+        text.includes('first name') ||
+        text.includes('full name') ||
+        text.includes('last name') ||
+        text.includes('surname') ||
+        text.includes('sirname') ||
+        /\b(name|email|phone|college|university|degree|linkedin|github)\b/i.test(inputSig) ||
+        inputs.some((i) => i.getAttribute('type') === 'email' || i.getAttribute('type') === 'tel')
       );
 
-      // Must have authentic job signals
-      if ((hasResumeUpload && hasNameAndEmail) || (hasJobKeywords && hasNameAndEmail)) {
+      // Must have authentic job signals or be on a career/apply URL with candidate fields
+      if ((hasResumeUpload && hasCandidateField) || (hasJobKeywords && hasCandidateField) || (isJobUrl && hasCandidateField)) {
         return form;
       }
     }
 
-    // 2. Check for container sections with job application markers
-    const applySections = Array.from(doc.querySelectorAll('.application-form, #application-form, [data-testid*="application" i], [class*="application" i], [class*="requisition" i]'));
+    // 2. Check for container sections with job application markers (including Shadow DOM)
+    const applySections = this.collectElementsDeep(
+      doc,
+      '.application-form, #application-form, [data-testid*="application" i], [class*="application" i], [class*="requisition" i], [id*="application" i]'
+    );
     for (const section of applySections) {
-      const inputs = section.querySelectorAll('input:not([type="hidden"]), textarea, select');
+      const inputs = this.collectElementsDeep(section, controlSelector);
       if (inputs.length >= 2) {
         return section as HTMLElement;
       }
     }
 
     // 3. Fallback for custom SPA applicant forms on legitimate job URLs (e.g. CSOD, SuccessFactors, custom portals)
-    const isJobUrl = /(job|career|apply|application|requisition|candidate|recruiting|vacancy|opening)/i.test(window.location.href);
     if (isJobUrl) {
-      const allInputs = Array.from(doc.querySelectorAll<HTMLElement>('input:not([type="hidden"]), textarea'));
-      let hasNameField = false;
-      let hasEmailField = false;
+      const allInputs = this.collectElementsDeep(doc, controlSelector);
+      let candidateSignals = 0;
       for (const inp of allInputs) {
         const str = `${inp.getAttribute('name') || ''} ${inp.getAttribute('id') || ''} ${inp.getAttribute('aria-label') || ''} ${inp.getAttribute('placeholder') || ''}`.toLowerCase();
-        if (str.includes('name') || str.includes('first') || str.includes('last')) hasNameField = true;
-        if (str.includes('email') || (inp as HTMLInputElement).type === 'email') hasEmailField = true;
+        const typeAttr = (inp.getAttribute('type') || '').toLowerCase();
+        if (/\b(name|first|last|surname|sirname|email|phone|mobile|college|university|degree|education|resume|linkedin|github)\b/i.test(str) || typeAttr === 'email' || typeAttr === 'tel' || typeAttr === 'file') {
+          candidateSignals += 1;
+        }
       }
-      if (hasNameField && hasEmailField) {
-        const appContainer = doc.querySelector<HTMLElement>('[class*="application" i], [class*="requisition" i], [class*="form" i], [role="main"], main');
+      if (candidateSignals >= 2 && allInputs.length >= 2) {
+        const appContainer = this.collectElementsDeep(doc, '[class*="application" i], [class*="requisition" i], [class*="form" i], [role="main"], main')[0];
         return appContainer || doc.body;
       }
     }
@@ -155,8 +191,8 @@ export class GenericFormAdapter extends BaseAdapter {
   getFieldSelectors(): Record<string, string[]> {
     return {
       first_name: ['input[name*="first" i]', 'input[id*="first" i]'],
-      last_name: ['input[name*="last" i]', 'input[id*="last" i]'],
-      full_name: ['input[name*="name" i]', 'input[id*="name" i]'],
+      last_name: ['input[name*="last" i]', 'input[id*="last" i]', 'input[name*="surname" i]', 'input[name*="sirname" i]'],
+      full_name: ['input[name="name" i]', 'input[id="name" i]', 'input[name*="full" i][name*="name" i]', 'input[id*="full" i][id*="name" i]'],
       email: ['input[type="email"]', 'input[name*="email" i]'],
       phone: ['input[type="tel"]', 'input[name*="phone" i]'],
       resume_file: ['input[type="file"][name*="resume" i]', 'input[type="file"]'],
