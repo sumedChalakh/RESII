@@ -489,3 +489,37 @@ def test_linkedin_connector_parses_and_normalizes():
     assert norm["application_url"] == "https://in.linkedin.com/jobs/view/python-ai-engineer-at-acme-4123456789"
 
 
+def test_linkedin_connector_disabled_by_default(monkeypatch):
+    """Verify LinkedIn connector is disabled by default and POST /api/jobs/sync rejects it."""
+    from api.config import Settings, settings
+    from api.schemas import UserSession
+    from api.main import app
+    from api.auth import get_current_user_required
+
+    fresh = Settings()
+    assert fresh.jobs.LINKEDIN_CONNECTOR_ENABLED is False
+
+    monkeypatch.setattr(settings.jobs, "LINKEDIN_CONNECTOR_ENABLED", False)
+    app.dependency_overrides[get_current_user_required] = lambda: UserSession(
+        id="usr_admin_test",
+        email="admin@example.com",
+        name="Admin",
+        role="admin",
+        entitlements=["admin"],
+        created_at="2026-01-01T00:00:00Z",
+    )
+    try:
+        c = TestClient(app)
+        csrf_tok = "test_csrf_linkedin"
+        c.cookies.set(settings.CSRF_COOKIE_NAME, csrf_tok)
+        resp = c.post(
+            "/api/jobs/sync",
+            json={"source": "linkedin"},
+            headers={"X-CSRF-Token": csrf_tok},
+        )
+        assert resp.status_code == 403
+        assert "disabled" in resp.json().get("detail", "").lower()
+    finally:
+        app.dependency_overrides.pop(get_current_user_required, None)
+
+
