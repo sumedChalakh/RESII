@@ -10,6 +10,17 @@ console.log('[RESII Assistant] Content Script Loaded on:', window.location.href)
 
 let cachedState: ExtensionState | null = null;
 let currentJobContext: JobContext | null = null;
+let lastRawFieldCount: number = 0;
+
+function extractRawFields(adapter: ReturnType<typeof pageDetector.detectAdapter>) {
+  if (!adapter) return [];
+  const form = adapter.findForm(document) || document.body;
+  let rawFields = fieldClassifier.classifyForm(form, adapter);
+  if (rawFields.length === 0 && form !== document.body && document.body) {
+    rawFields = fieldClassifier.classifyForm(document.body, adapter);
+  }
+  return rawFields;
+}
 
 function initializePageAssistant(forceOpen: boolean = false) {
   try {
@@ -31,8 +42,8 @@ function initializePageAssistant(forceOpen: boolean = false) {
         }).catch(() => {});
       }
 
-      const form = adapter.findForm(document) || document.body;
-      const rawFields = fieldClassifier.classifyForm(form, adapter);
+      const rawFields = extractRawFields(adapter);
+      lastRawFieldCount = rawFields.length;
 
       const candidateProfile = cachedState?.profile || {
         name: cachedState?.user?.name || '',
@@ -113,6 +124,16 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
             if (reviewOverlay.isMountedAndOpen()) {
               reviewOverlay.close();
             } else {
+              if (!cachedState || !cachedState.isConnected) {
+                await new Promise<void>((resolve) => {
+                  chrome.runtime.sendMessage({ type: 'GET_STATE' }, (response) => {
+                    if (response?.success && response.data) {
+                      cachedState = response.data;
+                    }
+                    resolve();
+                  });
+                });
+              }
               // Open sidebar; handles both active job pages and inactive general pages gracefully
               initializePageAssistant(true);
             }
@@ -123,6 +144,9 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
           case 'STATE_UPDATED': {
             cachedState = message.payload;
             reviewOverlay.updateAccountState(cachedState);
+            if (currentJobContext) {
+              initializePageAssistant(reviewOverlay.isMountedAndOpen());
+            }
             sendResponse({ success: true });
             break;
           }
@@ -134,13 +158,23 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
           }
 
           case 'SCAN_AND_CLASSIFY': {
+            if (!cachedState || !cachedState.isConnected) {
+              await new Promise<void>((resolve) => {
+                chrome.runtime.sendMessage({ type: 'GET_STATE' }, (response) => {
+                  if (response?.success && response.data) {
+                    cachedState = response.data;
+                  }
+                  resolve();
+                });
+              });
+            }
             const { adapter, context } = pageDetector.detectJobContext(window.location.href, document);
             if (!adapter || !context) {
               sendResponse({ success: false, error: 'No job application form detected on this page.' });
               return;
             }
-            const form = adapter.findForm(document) || document.body;
-            const rawFields = fieldClassifier.classifyForm(form, adapter);
+            const rawFields = extractRawFields(adapter);
+            lastRawFieldCount = rawFields.length;
 
             const mappedFields = evidenceMapper.mapCandidateEvidence(
               rawFields,
@@ -232,11 +266,14 @@ function setupSpaNavigationObserver() {
           const currentUrl = window.location.href;
           if (currentUrl !== lastObservedUrl) {
             handleUrlOrDomTransition();
-          } else if (currentJobContext && !currentJobContext.formDetected) {
-            // Check if an application form has dynamically appeared
+          } else if (currentJobContext && (!currentJobContext.formDetected || lastRawFieldCount === 0)) {
+            // Check if an application form or its fields have dynamically appeared (e.g. Angular/React SPA render)
             const { adapter, context } = pageDetector.detectJobContext(currentUrl, document);
             if (context && context.formDetected) {
-              handleUrlOrDomTransition();
+              const fieldsNow = extractRawFields(adapter);
+              if (!currentJobContext.formDetected || fieldsNow.length > 0) {
+                handleUrlOrDomTransition();
+              }
             }
           }
         }, 700);
