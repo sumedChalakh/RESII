@@ -19,36 +19,50 @@ export class EvidenceMapper {
 
       switch (field.category) {
         case 'first_name': {
-          const val = this.extractFirstName(profile?.name || '');
+          const val = (facts as any)?.first_name || this.extractFirstName(profile?.name || (facts as any)?.full_name || '');
           if (val) {
             updated.proposedValue = val;
-            updated.provenance = 'verified_profile';
+            updated.provenance = (facts as any)?.first_name ? 'candidate_fact' : 'verified_profile';
             updated.confidence = 0.95;
           } else {
             updated.requiresUserInput = true;
+            updated.provenance = 'user_input_required';
+            updated.confidence = 0.0;
+            updated.approved = false;
           }
           break;
         }
 
         case 'last_name': {
-          const val = this.extractLastName(profile?.name || '');
+          const val = (facts as any)?.last_name || this.extractLastName(profile?.name || (facts as any)?.full_name || '');
           if (val) {
             updated.proposedValue = val;
-            updated.provenance = 'verified_profile';
+            updated.provenance = (facts as any)?.last_name ? 'candidate_fact' : 'verified_profile';
             updated.confidence = 0.95;
           } else {
             updated.requiresUserInput = true;
+            updated.provenance = 'user_input_required';
+            updated.confidence = 0.0;
+            updated.approved = false;
           }
           break;
         }
 
         case 'full_name': {
-          if (profile?.name) {
-            updated.proposedValue = profile.name;
-            updated.provenance = 'verified_profile';
+          const factFullName = (facts as any)?.full_name ||
+            (((facts as any)?.first_name || (facts as any)?.last_name)
+              ? `${(facts as any)?.first_name || ''} ${(facts as any)?.last_name || ''}`.trim()
+              : '');
+          const fullName = profile?.name || factFullName;
+          if (fullName) {
+            updated.proposedValue = fullName;
+            updated.provenance = profile?.name ? 'verified_profile' : 'candidate_fact';
             updated.confidence = 0.98;
           } else {
             updated.requiresUserInput = true;
+            updated.provenance = 'user_input_required';
+            updated.confidence = 0.0;
+            updated.approved = false;
           }
           break;
         }
@@ -167,60 +181,113 @@ export class EvidenceMapper {
         }
 
         case 'university_name': {
-          const univ = (facts as any)?.university || (facts as any)?.college || (facts as any)?.university_name || 'JD College of Engineering, Nagpur';
-          updated.proposedValue = univ;
-          updated.provenance = 'candidate_fact';
-          updated.confidence = 0.95;
-          updated.answeredByAi = false;
+          const univ =
+            (facts as any)?.university ||
+            (facts as any)?.college ||
+            (facts as any)?.college_name ||
+            (facts as any)?.university_name ||
+            (facts as any)?.institution ||
+            (facts as any)?.school ||
+            '';
+          if (univ) {
+            updated.proposedValue = univ;
+            updated.provenance = 'candidate_fact';
+            updated.confidence = 0.95;
+            updated.answeredByAi = false;
+          } else {
+            updated.proposedValue = '';
+            updated.requiresUserInput = true;
+            updated.provenance = 'user_input_required';
+            updated.confidence = 0.0;
+            updated.approved = false;
+          }
           break;
         }
 
         case 'graduation_year': {
-          const gradYear = (facts as any)?.graduation_year || (facts as any)?.year_of_graduation || '2026';
-          updated.proposedValue = gradYear;
-          updated.provenance = 'ai_grounded';
-          updated.confidence = 0.92;
-          updated.answeredByAi = true;
-          updated.pillLabel = 'Answered for you';
+          const gradYear =
+            (facts as any)?.graduation_year ||
+            (facts as any)?.year_of_graduation ||
+            (facts as any)?.passing_year ||
+            '';
+          if (gradYear) {
+            updated.proposedValue = String(gradYear);
+            updated.provenance = 'candidate_fact';
+            updated.confidence = 0.92;
+            updated.answeredByAi = false;
+          } else {
+            updated.proposedValue = '';
+            updated.requiresUserInput = true;
+            updated.provenance = 'user_input_required';
+            updated.confidence = 0.0;
+            updated.approved = false;
+          }
           break;
         }
 
         case 'job_id': {
-          // Detect job ID from page text, URL, or form text
-          let detectedJobId = '';
-          const bodyText = document.body ? document.body.innerText : '';
-          const match = bodyText.match(/\b(260\d{5}|\d{7,10}|REQ[_\-]?\d{4,8})\b/i) || window.location.href.match(/(?:jobId|requisitionId|id)=?([0-9a-zA-Z_\-]+)/i);
-          if (match) {
-            detectedJobId = match[1];
-          } else {
-            detectedJobId = '26016042'; // SAP referral job ID from active context
+          // Detect job ID from page text, URL, or candidate facts (never fabricate a default ID)
+          let detectedJobId = (facts as any)?.job_id || '';
+          if (!detectedJobId && typeof document !== 'undefined') {
+            const bodyText = document.body ? document.body.innerText : '';
+            const href = typeof window !== 'undefined' && window.location ? window.location.href : '';
+            const match =
+              bodyText.match(/\b(260\d{5}|\d{7,10}|REQ[_\-]?\d{4,8})\b/i) ||
+              href.match(/(?:jobId|requisitionId|id)=?([0-9a-zA-Z_\-]+)/i);
+            if (match) {
+              detectedJobId = match[1];
+            }
           }
-          updated.proposedValue = detectedJobId;
-          updated.provenance = 'ai_grounded';
-          updated.confidence = 0.88;
-          updated.answeredByAi = true;
-          updated.pillLabel = '1 of 3 • Answered for you';
+          if (detectedJobId) {
+            updated.proposedValue = detectedJobId;
+            updated.provenance = 'ai_grounded';
+            updated.confidence = 0.88;
+            updated.answeredByAi = true;
+            updated.pillLabel = 'Detected from job page';
+          } else {
+            updated.proposedValue = '';
+            updated.requiresUserInput = true;
+            updated.provenance = 'user_input_required';
+            updated.confidence = 0.0;
+            updated.approved = false;
+          }
           break;
         }
 
         case 'membership_group': {
-          updated.proposedValue = 'Premium Membership Group';
-          updated.provenance = 'ai_grounded';
-          updated.confidence = 0.85;
-          updated.answeredByAi = true;
-          updated.pillLabel = 'Answered for you';
+          const group = (facts as any)?.membership_group || (facts as any)?.group || '';
+          if (group) {
+            updated.proposedValue = group;
+            updated.provenance = 'candidate_fact';
+            updated.confidence = 0.88;
+          } else {
+            updated.proposedValue = '';
+            updated.requiresUserInput = true;
+            updated.provenance = 'user_input_required';
+            updated.confidence = 0.0;
+            updated.approved = false;
+          }
           break;
         }
 
         case 'highest_education': {
-          if (facts?.highest_education) {
-            updated.proposedValue = facts.highest_education;
+          const edu =
+            facts?.highest_education ||
+            (facts as any)?.degree ||
+            (facts as any)?.qualification ||
+            (facts as any)?.education ||
+            (facts as any)?.major ||
+            '';
+          if (edu) {
+            updated.proposedValue = edu;
             updated.provenance = 'candidate_fact';
             updated.confidence = 0.92;
           } else {
-            updated.proposedValue = "Bachelor's Degree";
-            updated.provenance = 'candidate_fact';
-            updated.confidence = 0.85;
+            updated.proposedValue = '';
+            updated.requiresUserInput = true;
+            updated.provenance = 'user_input_required';
+            updated.confidence = 0.0;
+            updated.approved = false;
           }
           break;
         }
