@@ -245,6 +245,12 @@ class JobSyncConfig(BaseModel):
     REMOTIVE_SYNC_LIMIT: int = Field(default_factory=lambda: int(os.getenv("REMOTIVE_SYNC_LIMIT", "100")))
     ARBEITNOW_SYNC_PAGES: int = Field(default_factory=lambda: int(os.getenv("ARBEITNOW_SYNC_PAGES", "1")))
     JOBICY_SYNC_COUNT: int = Field(default_factory=lambda: int(os.getenv("JOBICY_SYNC_COUNT", "50")))
+    LINKEDIN_JOBS_ENABLED: bool = Field(default_factory=lambda: os.getenv("LINKEDIN_JOBS_ENABLED", "true").lower() == "true")
+    LINKEDIN_JOBS_BASE_URL: str = Field(default_factory=lambda: os.getenv("LINKEDIN_JOBS_BASE_URL", "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search"))
+    LINKEDIN_DEFAULT_QUERY: str = Field(default_factory=lambda: os.getenv("LINKEDIN_DEFAULT_QUERY", "software engineer"))
+    LINKEDIN_DEFAULT_LOCATION: str = Field(default_factory=lambda: os.getenv("LINKEDIN_DEFAULT_LOCATION", "India"))
+    LINKEDIN_SYNC_PAGES: int = Field(default_factory=lambda: int(os.getenv("LINKEDIN_SYNC_PAGES", "2")))
+    LINKEDIN_PAGE_SIZE: int = Field(default_factory=lambda: int(os.getenv("LINKEDIN_PAGE_SIZE", "25")))
     CONNECTOR_HEAD_TIMEOUT_SECONDS: float = Field(default_factory=lambda: float(os.getenv("CONNECTOR_HEAD_TIMEOUT_SECONDS", "8.0")))
     CONNECTOR_REQUEST_TIMEOUT_SECONDS: float = Field(default_factory=lambda: float(os.getenv("CONNECTOR_REQUEST_TIMEOUT_SECONDS", "12.0")))
     CONNECTOR_MAX_RETRIES: int = Field(default_factory=lambda: int(os.getenv("CONNECTOR_MAX_RETRIES", "2")))
@@ -299,7 +305,7 @@ class Settings(BaseModel):
         upload_keys = {"MAX_UPLOAD_SIZE", "MAX_UPLOAD_SIZE_BYTES", "DATA_DIR", "STORAGE_DIR", "BACKUP_DIR"}
         billing_keys = {"STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_WEBHOOK_TOLERANCE_SECONDS", "STRIPE_PRICE_ID_PRO", "STRIPE_PRICE_ID_UNLIMITED", "PLAN_CACHE_TTL_SECONDS"}
         ai_keys = {"LLM_PROVIDER", "LLM_MODEL", "OPENROUTER_MODEL", "OPENROUTER_BASE_URL", "OPENROUTER_API_KEY", "OPENROUTER_API_KEY_BACKUP", "HUGGINGFACE_API_KEY", "HUGGINGFACE_API_KEY_BACKUP", "FREEFLOW_API_URL", "OLLAMA_API_URL", "LLM_TIMEOUT_SECONDS"}
-        job_keys = {"JOB_SYNC_INTERVAL_HOURS", "JOB_SYNC_LEASE_DURATION_SECONDS", "MAINTENANCE_LEASE_DURATION_SECONDS", "MAINTENANCE_AUTO_DELETE_ORPHANS", "ADZUNA_APP_ID", "ADZUNA_APP_KEY", "ADZUNA_DEFAULT_COUNTRY", "ADZUNA_DEFAULT_QUERY"}
+        job_keys = {"JOB_SYNC_INTERVAL_HOURS", "JOB_SYNC_LEASE_DURATION_SECONDS", "MAINTENANCE_LEASE_DURATION_SECONDS", "MAINTENANCE_AUTO_DELETE_ORPHANS", "ADZUNA_APP_ID", "ADZUNA_APP_KEY", "ADZUNA_DEFAULT_COUNTRY", "ADZUNA_DEFAULT_QUERY", "LINKEDIN_JOBS_ENABLED", "LINKEDIN_JOBS_BASE_URL", "LINKEDIN_DEFAULT_QUERY", "LINKEDIN_DEFAULT_LOCATION", "LINKEDIN_SYNC_PAGES", "LINKEDIN_PAGE_SIZE"}
 
         sec_data = dict(data.get("security", {}))
         for k in sec_keys:
