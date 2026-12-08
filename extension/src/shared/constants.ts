@@ -33,15 +33,15 @@ export const FORBIDDEN_SUBMIT_SELECTORS = [
 
 export const FIELD_CLASSIFICATION_RULES: Record<string, { regex: RegExp; confidence: number }> = {
   first_name: {
-    regex: /(first[_\-\s]?name|given[_\-\s]?name|fname)/i,
+    regex: /(first[_\-\s]?name|given[_\-\s]?name|forename|fname)/i,
     confidence: 0.95
   },
   last_name: {
-    regex: /(last[_\-\s]?name|family[_\-\s]?name|surname|lname)/i,
+    regex: /(last[_\-\s]?name|family[_\-\s]?name|surname|sir[_\-\s]?name|second[_\-\s]?name|lname)/i,
     confidence: 0.95
   },
   full_name: {
-    regex: /(?:^|\b)(?:full[_\-\s]?name|candidate[_\-\s]?name|your[_\-\s]?name|applicant[_\-\s]?name)(?:\b|$)|^name\*?$/i,
+    regex: /(?:^|\b)(?:full[_\-\s]?name|candidate[_\-\s]?name|your[_\-\s]?name|applicant[_\-\s]?name|legal[_\-\s]?name|preferred[_\-\s]?name|display[_\-\s]?name)(?:\b|$)/i,
     confidence: 0.90
   },
   email: {
@@ -89,7 +89,7 @@ export const FIELD_CLASSIFICATION_RULES: Record<string, { regex: RegExp; confide
     confidence: 0.90
   },
   university_name: {
-    regex: /(college[_\-\s]?(?:or[_\-\s]?)?university[_\-\s]?name|college[_\-\s]?name|university[_\-\s]?name|institution[_\-\s]?name|\bcollege\b|\buniversity\b|\binstitute\b|\balma[_\-\s]?mater)/i,
+    regex: /(college[_\-\s]?(?:or[_\-\s]?)?university[_\-\s]?name|college[_\-\s]?name|university[_\-\s]?name|institution[_\-\s]?name|educational[_\-\s]?institution|\bcollege\b|\buniversity\b|\binstitute\b|\balma[_\-\s]?mater)/i,
     confidence: 0.95
   },
   graduation_year: {
@@ -105,7 +105,7 @@ export const FIELD_CLASSIFICATION_RULES: Record<string, { regex: RegExp; confide
     confidence: 0.90
   },
   highest_education: {
-    regex: /(highest[_\-\s]?(?:level[_\-\s]?of[_\-\s]?)?education|highest[_\-\s]?degree|degree[_\-\s]?level|education[_\-\s]?level|\bdegree\b)/i,
+    regex: /(highest[_\-\s]?(?:level[_\-\s]?of[_\-\s]?)?education|highest[_\-\s]?degree|degree[_\-\s]?level|education[_\-\s]?level|qualification|\bdegree\b|\bcourse\b|\bmajor\b|\bbranch\b|\bspecialization\b|\bstream\b)/i,
     confidence: 0.88
   },
   notice_period: {
