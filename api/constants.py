@@ -90,6 +90,7 @@ SOURCE_DISPLAY_NAMES = {
     "remotive": "Remotive",
     "jobicy": "Jobicy",
     "arbeitnow": "Arbeitnow",
+    "linkedin": "LinkedIn",
     "greenhouse": "Greenhouse",
     "lever": "Lever",
     "ashby": "Ashby",
