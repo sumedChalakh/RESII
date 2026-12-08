@@ -131,7 +131,7 @@
   },
   {
     "file": ".env.example",
-    "line": 145,
+    "line": 147,
     "category": "AI_MODEL",
     "value": "openrouter/free",
     "context": "OPENROUTER_MODEL=openrouter/free",
@@ -141,7 +141,7 @@
   },
   {
     "file": ".env.example",
-    "line": 146,
+    "line": 148,
     "category": "URL_OR_HOST",
     "value": "https://openrouter.ai/api/v1",
     "context": "OPENROUTER_BASE_URL=https://openrouter.ai/api/v1",
@@ -151,7 +151,7 @@
   },
   {
     "file": ".env.example",
-    "line": 151,
+    "line": 153,
     "category": "AI_MODEL",
     "value": "llama/Llama-3.2-3B-Instruct",
     "context": "HUGGINGFACE_MODEL=meta-llama/Llama-3.2-3B-Instruct",
@@ -161,7 +161,7 @@
   },
   {
     "file": ".env.example",
-    "line": 152,
+    "line": 154,
     "category": "URL_OR_HOST",
     "value": "https://api-inference.huggingface.co/models",
     "context": "HUGGINGFACE_BASE_URL=https://api-inference.huggingface.co/models",
@@ -171,7 +171,7 @@
   },
   {
     "file": ".env.example",
-    "line": 156,
+    "line": 158,
     "category": "AI_MODEL",
     "value": "gemini-2.5-flash",
     "context": "GEMINI_MODEL=gemini-2.5-flash",
@@ -181,7 +181,7 @@
   },
   {
     "file": ".env.example",
-    "line": 160,
+    "line": 162,
     "category": "URL_OR_HOST",
     "value": "https://api.openai.com/v1",
     "context": "OPENAI_BASE_URL=https://api.openai.com/v1",
@@ -191,7 +191,7 @@
   },
   {
     "file": ".env.example",
-    "line": 161,
+    "line": 163,
     "category": "AI_MODEL",
     "value": "gpt-4o-mini",
     "context": "OPENAI_MODEL=gpt-4o-mini",
@@ -201,7 +201,7 @@
   },
   {
     "file": ".env.example",
-    "line": 167,
+    "line": 169,
     "category": "URL_OR_HOST",
     "value": "http://127.0.0.1:8000/v1",
     "context": "FREEFLOW_API_URL=http://127.0.0.1:8000/v1",
@@ -211,7 +211,7 @@
   },
   {
     "file": ".env.example",
-    "line": 167,
+    "line": 169,
     "category": "PORT",
     "value": ":8000",
     "context": "FREEFLOW_API_URL=http://127.0.0.1:8000/v1",
@@ -221,7 +221,7 @@
   },
   {
     "file": ".env.example",
-    "line": 168,
+    "line": 170,
     "category": "URL_OR_HOST",
     "value": "http://127.0.0.1:11434",
     "context": "OLLAMA_API_URL=http://127.0.0.1:11434",
@@ -231,7 +231,7 @@
   },
   {
     "file": ".env.example",
-    "line": 168,
+    "line": 170,
     "category": "PORT",
     "value": ":11434",
     "context": "OLLAMA_API_URL=http://127.0.0.1:11434",
@@ -241,7 +241,7 @@
   },
   {
     "file": ".env.example",
-    "line": 169,
+    "line": 171,
     "category": "AI_MODEL",
     "value": "llama3.2",
     "context": "OLLAMA_MODEL=llama3.2",
@@ -251,7 +251,7 @@
   },
   {
     "file": ".env.example",
-    "line": 182,
+    "line": 184,
     "category": "URL_OR_HOST",
     "value": "http://localhost:8100/api/v3/auth/google/callback",
     "context": "GOOGLE_REDIRECT_URI=http://localhost:8100/api/v3/auth/google/callback",
@@ -261,7 +261,7 @@
   },
   {
     "file": ".env.example",
-    "line": 182,
+    "line": 184,
     "category": "PORT",
     "value": ":8100",
     "context": "GOOGLE_REDIRECT_URI=http://localhost:8100/api/v3/auth/google/callback",
@@ -271,7 +271,7 @@
   },
   {
     "file": ".env.example",
-    "line": 201,
+    "line": 203,
     "category": "URL_OR_HOST",
     "value": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search",
     "context": "LINKEDIN_JOBS_BASE_URL=https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search",
@@ -1841,7 +1841,7 @@
   },
   {
     "file": "api/jobs.py",
-    "line": 510,
+    "line": 515,
     "category": "NUMERIC_LIMIT",
     "value": 400,
     "context": "status_code=400,",
@@ -1851,7 +1851,7 @@
   },
   {
     "file": "api/jobs.py",
-    "line": 525,
+    "line": 530,
     "category": "NUMERIC_LIMIT",
     "value": 400,
     "context": "raise HTTPException(status_code=400, detail=str(ve))",
@@ -1861,7 +1861,7 @@
   },
   {
     "file": "api/jobs.py",
-    "line": 574,
+    "line": 579,
     "category": "NUMERIC_LIMIT",
     "value": 3,
     "context": "\"top_aligned_skills\": report[\"matched_skills\"][:3],",
@@ -5241,7 +5241,7 @@
   },
   {
     "file": "extension/scripts/build.js",
-    "line": 34,
+    "line": 36,
     "category": "URL_OR_HOST",
     "value": "http://127.0.0.1:8100",
     "context": "(isProd ? '' : 'http://127.0.0.1:8100')",
@@ -5251,7 +5251,7 @@
   },
   {
     "file": "extension/scripts/build.js",
-    "line": 34,
+    "line": 36,
     "category": "PORT",
     "value": ":8100",
     "context": "(isProd ? '' : 'http://127.0.0.1:8100')",
@@ -5261,7 +5261,7 @@
   },
   {
     "file": "extension/scripts/build.js",
-    "line": 41,
+    "line": 43,
     "category": "URL_OR_HOST",
     "value": "http://localhost:5173",
     "context": "(isProd ? '' : 'http://localhost:5173')",
@@ -5271,7 +5271,7 @@
   },
   {
     "file": "extension/scripts/build.js",
-    "line": 41,
+    "line": 43,
     "category": "PORT",
     "value": ":5173",
     "context": "(isProd ? '' : 'http://localhost:5173')",
@@ -5281,7 +5281,7 @@
   },
   {
     "file": "extension/scripts/build.js",
-    "line": 49,
+    "line": 51,
     "category": "URL_OR_HOST",
     "value": "localhost",
     "context": "if (isProd && (apiOrigin.includes('localhost') || apiOrigin.includes('127.0.0.1'))) {",
@@ -5291,7 +5291,7 @@
   },
   {
     "file": "extension/scripts/build.js",
-    "line": 49,
+    "line": 51,
     "category": "URL_OR_HOST",
     "value": "127.0.0.1",
     "context": "if (isProd && (apiOrigin.includes('localhost') || apiOrigin.includes('127.0.0.1'))) {",
@@ -5301,7 +5301,7 @@
   },
   {
     "file": "extension/scripts/build.js",
-    "line": 64,
+    "line": 66,
     "category": "URL_OR_HOST",
     "value": "http://127.0.0.1:",
     "context": "if (!isProd && apiOrigin.startsWith('http://127.0.0.1:')) {",
@@ -5311,7 +5311,7 @@
   },
   {
     "file": "extension/scripts/build.js",
-    "line": 66,
+    "line": 68,
     "category": "URL_OR_HOST",
     "value": "http://localhost:${port}/*",
     "context": "hostPermissions.push(`http://localhost:${port}/*`);",
@@ -5321,7 +5321,7 @@
   },
   {
     "file": "extension/scripts/build.js",
-    "line": 69,
+    "line": 71,
     "category": "URL_OR_HOST",
     "value": "https://*/*",
     "context": "baseManifest.optional_host_permissions = ['https://*/*'];",
@@ -5331,7 +5331,7 @@
   },
   {
     "file": "extension/src/background/service-worker.ts",
-    "line": 112,
+    "line": 100,
     "category": "URL_OR_HOST",
     "value": "localhost",
     "context": "host === 'localhost' ||",
@@ -5341,7 +5341,7 @@
   },
   {
     "file": "extension/src/background/service-worker.ts",
-    "line": 113,
+    "line": 101,
     "category": "URL_OR_HOST",
     "value": "127.0.0.1",
     "context": "host === '127.0.0.1' ||",
@@ -6471,7 +6471,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 609,
+    "line": 633,
     "category": "URL_OR_HOST",
     "value": "https://openrouter.ai/api/v1",
     "context": "else if (val === 'openrouter') { setAiModel('deepseek/deepseek-r1:free'); setAiBaseUrl('https://openrouter.ai/api/v1'); }",
@@ -6481,7 +6481,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 609,
+    "line": 633,
     "category": "AI_MODEL",
     "value": "deepseek/deepseek-r1:free",
     "context": "else if (val === 'openrouter') { setAiModel('deepseek/deepseek-r1:free'); setAiBaseUrl('https://openrouter.ai/api/v1'); }",
@@ -6491,7 +6491,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 610,
+    "line": 634,
     "category": "URL_OR_HOST",
     "value": "https://api-inference.huggingface.co/models",
     "context": "else if (val === 'huggingface') { setAiModel('meta-llama/Llama-3.2-3B-Instruct'); setAiBaseUrl('https://api-inference.huggingface.co/models'); }",
@@ -6501,7 +6501,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 610,
+    "line": 634,
     "category": "AI_MODEL",
     "value": "llama/Llama-3.2-3B-Instruct",
     "context": "else if (val === 'huggingface') { setAiModel('meta-llama/Llama-3.2-3B-Instruct'); setAiBaseUrl('https://api-inference.huggingface.co/models'); }",
@@ -6511,7 +6511,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 611,
+    "line": 635,
     "category": "AI_MODEL",
     "value": "llama3.2",
     "context": "else if (val === 'ollama') setAiModel('llama3.2');",
@@ -6521,7 +6521,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 612,
+    "line": 636,
     "category": "AI_MODEL",
     "value": "deepseek-r1-distill-qwen-14b",
     "context": "else if (val === 'freeflow') setAiModel('deepseek-r1-distill-qwen-14b');",
@@ -6531,7 +6531,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 613,
+    "line": 637,
     "category": "AI_MODEL",
     "value": "gemini-2.5-flash",
     "context": "else if (val === 'gemini') setAiModel('gemini-2.5-flash');",
@@ -6541,7 +6541,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 614,
+    "line": 638,
     "category": "AI_MODEL",
     "value": "gpt-4o-mini",
     "context": "else if (val === 'openai') setAiModel('gpt-4o-mini');",
@@ -6551,7 +6551,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 643,
+    "line": 667,
     "category": "AI_MODEL",
     "value": "openrouter/free",
     "context": "placeholder=\"e.g. openrouter/free, llama3.2, gemini-2.5-flash\"",
@@ -6561,7 +6561,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 643,
+    "line": 667,
     "category": "AI_MODEL",
     "value": "llama3.2",
     "context": "placeholder=\"e.g. openrouter/free, llama3.2, gemini-2.5-flash\"",
@@ -6571,7 +6571,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 643,
+    "line": 667,
     "category": "AI_MODEL",
     "value": "gemini-2.5-flash",
     "context": "placeholder=\"e.g. openrouter/free, llama3.2, gemini-2.5-flash\"",
@@ -6581,7 +6581,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 665,
+    "line": 689,
     "category": "URL_OR_HOST",
     "value": "http://127.0.0.1:11434",
     "context": "placeholder={aiProvider === 'ollama' ? 'http://127.0.0.1:11434' : aiProvider === 'freeflow' ? 'http://127.0.0.1:8000/v1' : 'https://api.openai.com/v1'}",
@@ -6591,7 +6591,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 665,
+    "line": 689,
     "category": "URL_OR_HOST",
     "value": "http://127.0.0.1:8000/v1",
     "context": "placeholder={aiProvider === 'ollama' ? 'http://127.0.0.1:11434' : aiProvider === 'freeflow' ? 'http://127.0.0.1:8000/v1' : 'https://api.openai.com/v1'}",
@@ -6601,7 +6601,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 665,
+    "line": 689,
     "category": "URL_OR_HOST",
     "value": "https://api.openai.com/v1",
     "context": "placeholder={aiProvider === 'ollama' ? 'http://127.0.0.1:11434' : aiProvider === 'freeflow' ? 'http://127.0.0.1:8000/v1' : 'https://api.openai.com/v1'}",
@@ -6611,7 +6611,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 665,
+    "line": 689,
     "category": "PORT",
     "value": ":11434",
     "context": "placeholder={aiProvider === 'ollama' ? 'http://127.0.0.1:11434' : aiProvider === 'freeflow' ? 'http://127.0.0.1:8000/v1' : 'https://api.openai.com/v1'}",
@@ -6621,7 +6621,7 @@
   },
   {
     "file": "web/src/pages/AccountPage.tsx",
-    "line": 665,
+    "line": 689,
     "category": "PORT",
     "value": ":8000",
     "context": "placeholder={aiProvider === 'ollama' ? 'http://127.0.0.1:11434' : aiProvider === 'freeflow' ? 'http://127.0.0.1:8000/v1' : 'https://api.openai.com/v1'}",

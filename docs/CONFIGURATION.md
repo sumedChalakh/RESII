@@ -2,7 +2,7 @@
 
 > Auto-generated from `api/config.py` by `scripts/generate_config_docs.py`. Do not edit manually.
 
-Total configuration fields: **144**
+Total configuration fields: **150**
 
 ## Group: `branding`
 
@@ -147,6 +147,12 @@ Total configuration fields: **144**
 | `jobs.REMOTIVE_SYNC_LIMIT` | `REMOTIVE_SYNC_LIMIT` | `int` | `100` | No |
 | `jobs.ARBEITNOW_SYNC_PAGES` | `ARBEITNOW_SYNC_PAGES` | `int` | `1` | No |
 | `jobs.JOBICY_SYNC_COUNT` | `JOBICY_SYNC_COUNT` | `int` | `50` | No |
+| `jobs.LINKEDIN_CONNECTOR_ENABLED` | `LINKEDIN_CONNECTOR_ENABLED` | `bool` | `False` | No |
+| `jobs.LINKEDIN_JOBS_BASE_URL` | `LINKEDIN_JOBS_BASE_URL` | `str` | `https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search` | No |
+| `jobs.LINKEDIN_DEFAULT_QUERY` | `LINKEDIN_DEFAULT_QUERY` | `str` | `software engineer` | No |
+| `jobs.LINKEDIN_DEFAULT_LOCATION` | `LINKEDIN_DEFAULT_LOCATION` | `str` | `India` | No |
+| `jobs.LINKEDIN_SYNC_PAGES` | `LINKEDIN_SYNC_PAGES` | `int` | `2` | No |
+| `jobs.LINKEDIN_PAGE_SIZE` | `LINKEDIN_PAGE_SIZE` | `int` | `25` | No |
 | `jobs.CONNECTOR_HEAD_TIMEOUT_SECONDS` | `CONNECTOR_HEAD_TIMEOUT_SECONDS` | `float` | `8.0` | No |
 | `jobs.CONNECTOR_REQUEST_TIMEOUT_SECONDS` | `CONNECTOR_REQUEST_TIMEOUT_SECONDS` | `float` | `12.0` | No |
 | `jobs.CONNECTOR_MAX_RETRIES` | `CONNECTOR_MAX_RETRIES` | `int` | `2` | No |
