@@ -124,6 +124,18 @@ def _run_sync_cycle():
                     )
                 except Exception as e:
                     logger.warning(f"[JobsScheduler] Adzuna sync failed: {e}")
+
+            if settings.jobs.LINKEDIN_JOBS_ENABLED:
+                try:
+                    logger.info("[JobsScheduler] Ingesting LinkedIn public job feed...")
+                    job_discovery_service.sync_linkedin_feed(
+                        db,
+                        query=settings.jobs.LINKEDIN_DEFAULT_QUERY,
+                        location=settings.jobs.LINKEDIN_DEFAULT_LOCATION,
+                        pages=settings.jobs.LINKEDIN_SYNC_PAGES,
+                    )
+                except Exception as e:
+                    logger.warning(f"[JobsScheduler] LinkedIn sync failed: {e}")
         except Exception as e:
             logger.error(f"[JobsScheduler] Error in background job synchronization: {e}", exc_info=True)
 
