@@ -450,3 +450,42 @@ def test_zero_fabrication_unauthenticated_user():
         assert first_job["match_percentage"] is None
         assert first_job["match_report"]["status"] == "no_resume"
 
+
+def test_linkedin_connector_parses_and_normalizes():
+    """Verify LinkedInConnector parses guest search HTML cards and normalizes schema."""
+    from api.jobs_engine.connectors.linkedin import LinkedInConnector
+
+    sample_html = '''
+    <li>
+      <div class="base-card relative w-full base-search-card job-search-card" data-entity-urn="urn:li:jobPosting:4123456789">
+        <a class="base-card__full-link" href="https://in.linkedin.com/jobs/view/python-ai-engineer-at-acme-4123456789?position=1">
+          <span class="sr-only">Python AI Engineer</span>
+        </a>
+        <div class="base-search-card__info">
+          <h3 class="base-search-card__title">Python AI Engineer</h3>
+          <h4 class="base-search-card__subtitle">Acme Labs</h4>
+          <div class="base-search-card__metadata">
+            <span class="job-search-card__location">Bengaluru, Karnataka, India</span>
+            <time datetime="2026-12-01">6 days ago</time>
+          </div>
+        </div>
+      </div>
+    </li>
+    '''
+    conn = LinkedInConnector()
+    cards = conn.parse_job_cards(sample_html)
+    assert len(cards) == 1
+    assert cards[0]["id"] == "4123456789"
+    assert cards[0]["title"] == "Python AI Engineer"
+    assert cards[0]["company"] == "Acme Labs"
+    assert cards[0]["location"] == "Bengaluru, Karnataka, India"
+
+    norm = conn.normalize_job(cards[0])
+    assert norm["id"] == "job_li_4123456789"
+    assert norm["source_name"] == "linkedin"
+    assert norm["country"] == "India"
+    assert norm["city"] == "Bengaluru"
+    assert norm["salary_currency"] == "INR"
+    assert norm["application_url"] == "https://in.linkedin.com/jobs/view/python-ai-engineer-at-acme-4123456789"
+
+
