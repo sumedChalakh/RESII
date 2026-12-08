@@ -36,8 +36,9 @@ export class ResiiApiClient {
 
   async quickPair() {
     const res = await fetch(`${this.baseUrl}/api/v3/extension/quick-pair`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' }
+      method: 'GET',
+      credentials: 'include',
+      headers: { 'Accept': 'application/json' }
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({ detail: 'Quick pair failed' }));
@@ -117,7 +118,9 @@ export class ResiiApiClient {
       headers: this.getHeaders()
     });
     if (!res.ok) {
-      throw new Error('Failed to fetch candidate profile from RESII');
+      const err: any = new Error(`Failed to fetch candidate profile from RESII (${res.status})`);
+      err.status = res.status;
+      throw err;
     }
     return await res.json();
   }
