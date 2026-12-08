@@ -456,6 +456,9 @@ def trigger_job_sync(
 ):
     _verify_admin_access(user)
     with SessionLocal() as db:
+        if req and req.source and req.source.lower().strip() == "linkedin":
+            res = job_discovery_service.sync_linkedin_feed(db)
+            return {"status": "completed", "result": res}
         if req and req.company_id:
             comp = db.query(CompanyRegistryModel).filter(CompanyRegistryModel.id == req.company_id).first()
             if not comp:
