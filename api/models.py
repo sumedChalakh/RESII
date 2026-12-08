@@ -296,7 +296,7 @@ class JobApplicationModel(Base):
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     user_id: Mapped[str] = mapped_column(String(64), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
-    job_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    job_id: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     company: Mapped[str] = mapped_column(String(255), nullable=False)
     location: Mapped[Optional[str]] = mapped_column(String(255), default="Remote", nullable=True)
@@ -359,7 +359,7 @@ class TailoredResumeModel(Base):
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     user_id: Mapped[str] = mapped_column(String(64), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
     parent_resume_id: Mapped[str] = mapped_column(String(64), ForeignKey("resumes.id", ondelete="CASCADE"), index=True, nullable=False)
-    job_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    job_id: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
     job_title: Mapped[str] = mapped_column(String(255), nullable=False)
     company_name: Mapped[str] = mapped_column(String(255), nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="Draft", nullable=False)  # Draft, Applied, Archived
@@ -479,7 +479,7 @@ class CoverLetterModel(Base):
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     user_id: Mapped[str] = mapped_column(String(64), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
-    job_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    job_id: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
     job_title: Mapped[str] = mapped_column(String(255), nullable=False)
     company_name: Mapped[str] = mapped_column(String(255), nullable=False)
     tone: Mapped[str] = mapped_column(String(32), default="professional", nullable=False)

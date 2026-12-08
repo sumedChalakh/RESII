@@ -13,5 +13,9 @@
     "dev:api": "python -c \"import subprocess, sys; from api.config import settings; sys.exit(subprocess.call([sys.executable, '-m', 'uvicorn', 'api.main:app', '--reload', '--host', settings.urls.API_HOST, '--port', str(settings.urls.PORT)]))\"",
     "build:web": "npm --prefix web run build",
     "build:marketing": "npm --prefix marketing run build"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.18",
+    "@neon/env": "^2.1.21"
   }
 }

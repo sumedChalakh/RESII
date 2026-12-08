@@ -24,7 +24,7 @@ def _resolve_database_url() -> str:
     configured = config.get_main_option("sqlalchemy.url")
     if configured:
         return configured
-    return os.getenv("DATABASE_URL") or settings.DATABASE_URL
+    return os.getenv("DATABASE_URL_UNPOOLED") or os.getenv("DATABASE_URL") or settings.DATABASE_URL
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
