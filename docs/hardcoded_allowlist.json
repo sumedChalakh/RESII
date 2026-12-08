@@ -99,7 +99,7 @@
   },
   {
     "file": "api/jobs.py",
-    "line": 571,
+    "line": 574,
     "category": "NUMERIC_LIMIT",
     "value": "3",
     "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
@@ -386,56 +386,56 @@
   },
   {
     "file": "api/jobs_engine/scheduler.py",
-    "line": 198,
+    "line": 210,
     "category": "NUMERIC_LIMIT",
     "value": "60",
     "justification": "Minimum scheduler sleep floor (60 seconds = 1 minute) to prevent busy-wait loop."
   },
   {
     "file": "api/jobs_engine/service.py",
-    "line": 314,
+    "line": 318,
     "category": "NUMERIC_LIMIT",
     "value": "100",
     "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/jobs_engine/service.py",
-    "line": 446,
+    "line": 450,
     "category": "NUMERIC_LIMIT",
     "value": "50",
     "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/jobs_engine/service.py",
-    "line": 715,
+    "line": 790,
     "category": "NUMERIC_LIMIT",
     "value": "3",
     "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/jobs_engine/service.py",
-    "line": 797,
+    "line": 872,
     "category": "NUMERIC_LIMIT",
     "value": "3",
     "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/jobs_engine/service.py",
-    "line": 797,
+    "line": 872,
     "category": "NUMERIC_LIMIT",
     "value": "2",
     "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/jobs_engine/service.py",
-    "line": 803,
+    "line": 878,
     "category": "NUMERIC_LIMIT",
     "value": "2",
     "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
   },
   {
     "file": "api/jobs_engine/service.py",
-    "line": 803,
+    "line": 878,
     "category": "NUMERIC_LIMIT",
     "value": "3",
     "justification": "Pagination slice, array preview count, or connector batch API query limit invariant."
@@ -680,14 +680,126 @@
   },
   {
     "file": "extension/ats_hosts.json",
+    "line": 25,
+    "category": "URL_OR_HOST",
+    "value": "https://*.oraclecloud.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/ats_hosts.json",
+    "line": 26,
+    "category": "URL_OR_HOST",
+    "value": "https://*.successfactors.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/ats_hosts.json",
     "line": 27,
+    "category": "URL_OR_HOST",
+    "value": "https://*.successfactors.eu/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/ats_hosts.json",
+    "line": 28,
+    "category": "URL_OR_HOST",
+    "value": "https://*.rippling.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/ats_hosts.json",
+    "line": 29,
+    "category": "URL_OR_HOST",
+    "value": "https://*.pinpointhq.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/ats_hosts.json",
+    "line": 30,
+    "category": "URL_OR_HOST",
+    "value": "https://*.recruitee.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/ats_hosts.json",
+    "line": 31,
+    "category": "URL_OR_HOST",
+    "value": "https://*.breezy.hr/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/ats_hosts.json",
+    "line": 32,
+    "category": "URL_OR_HOST",
+    "value": "https://*.applytojob.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/ats_hosts.json",
+    "line": 33,
+    "category": "URL_OR_HOST",
+    "value": "https://*.zohorecruit.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/ats_hosts.json",
+    "line": 34,
+    "category": "URL_OR_HOST",
+    "value": "https://*.darwinbox.in/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/ats_hosts.json",
+    "line": 35,
+    "category": "URL_OR_HOST",
+    "value": "https://*.darwinbox.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/ats_hosts.json",
+    "line": 36,
+    "category": "URL_OR_HOST",
+    "value": "https://*.keka.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/ats_hosts.json",
+    "line": 37,
+    "category": "URL_OR_HOST",
+    "value": "https://*.fountain.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/ats_hosts.json",
+    "line": 38,
+    "category": "URL_OR_HOST",
+    "value": "https://jobs.jobvite.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/ats_hosts.json",
+    "line": 39,
+    "category": "URL_OR_HOST",
+    "value": "https://*.ultipro.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/ats_hosts.json",
+    "line": 40,
+    "category": "URL_OR_HOST",
+    "value": "https://*.paylocity.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/ats_hosts.json",
+    "line": 43,
     "category": "URL_OR_HOST",
     "value": "http://127.0.0.1/*",
     "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/ats_hosts.json",
-    "line": 28,
+    "line": 44,
     "category": "URL_OR_HOST",
     "value": "http://localhost/*",
     "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
@@ -806,21 +918,133 @@
   },
   {
     "file": "extension/manifest.json",
+    "line": 44,
+    "category": "URL_OR_HOST",
+    "value": "https://*.oraclecloud.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/manifest.json",
+    "line": 45,
+    "category": "URL_OR_HOST",
+    "value": "https://*.successfactors.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/manifest.json",
+    "line": 46,
+    "category": "URL_OR_HOST",
+    "value": "https://*.successfactors.eu/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/manifest.json",
+    "line": 47,
+    "category": "URL_OR_HOST",
+    "value": "https://*.rippling.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/manifest.json",
+    "line": 48,
+    "category": "URL_OR_HOST",
+    "value": "https://*.pinpointhq.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/manifest.json",
+    "line": 49,
+    "category": "URL_OR_HOST",
+    "value": "https://*.recruitee.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/manifest.json",
+    "line": 50,
+    "category": "URL_OR_HOST",
+    "value": "https://*.breezy.hr/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/manifest.json",
+    "line": 51,
+    "category": "URL_OR_HOST",
+    "value": "https://*.applytojob.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/manifest.json",
+    "line": 52,
+    "category": "URL_OR_HOST",
+    "value": "https://*.zohorecruit.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/manifest.json",
+    "line": 53,
+    "category": "URL_OR_HOST",
+    "value": "https://*.darwinbox.in/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/manifest.json",
+    "line": 54,
+    "category": "URL_OR_HOST",
+    "value": "https://*.darwinbox.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/manifest.json",
+    "line": 55,
+    "category": "URL_OR_HOST",
+    "value": "https://*.keka.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/manifest.json",
+    "line": 56,
+    "category": "URL_OR_HOST",
+    "value": "https://*.fountain.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/manifest.json",
     "line": 57,
+    "category": "URL_OR_HOST",
+    "value": "https://jobs.jobvite.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/manifest.json",
+    "line": 58,
+    "category": "URL_OR_HOST",
+    "value": "https://*.ultipro.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/manifest.json",
+    "line": 59,
+    "category": "URL_OR_HOST",
+    "value": "https://*.paylocity.com/*",
+    "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
+  },
+  {
+    "file": "extension/manifest.json",
+    "line": 73,
     "category": "URL_OR_HOST",
     "value": "https://*/*",
     "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/src/background/service-worker.ts",
-    "line": 95,
+    "line": 112,
     "category": "URL_OR_HOST",
     "value": "localhost",
     "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/src/background/service-worker.ts",
-    "line": 96,
+    "line": 113,
     "category": "URL_OR_HOST",
     "value": "127.0.0.1",
     "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
