@@ -377,6 +377,47 @@ def init_db(custom_engine=None):
             if "is_immutable" not in cols_mf and len(cols_mf) > 0:
                 conn.execute(text("ALTER TABLE managed_files ADD COLUMN is_immutable BOOLEAN DEFAULT 1"))
             conn.commit()
+
+            # Account lifecycle, privacy & extension security columns (P4 & P5 migrations)
+            r_usr = conn.execute(text("PRAGMA table_info(users)")).fetchall()
+            cols_usr = [row[1] for row in r_usr]
+            if len(cols_usr) > 0:
+                if "email_verified_at" not in cols_usr:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN email_verified_at VARCHAR(64)"))
+                if "ai_consent_at" not in cols_usr:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN ai_consent_at VARCHAR(64)"))
+                if "ai_consent_version" not in cols_usr:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN ai_consent_version VARCHAR(32)"))
+                conn.commit()
+
+            r_sess = conn.execute(text("PRAGMA table_info(sessions)")).fetchall()
+            cols_sess = [row[1] for row in r_sess]
+            if len(cols_sess) > 0:
+                if "revoked_at" not in cols_sess:
+                    conn.execute(text("ALTER TABLE sessions ADD COLUMN revoked_at VARCHAR(64)"))
+                if "user_agent" not in cols_sess:
+                    conn.execute(text("ALTER TABLE sessions ADD COLUMN user_agent VARCHAR(512)"))
+                if "ip_address" not in cols_sess:
+                    conn.execute(text("ALTER TABLE sessions ADD COLUMN ip_address VARCHAR(64)"))
+                conn.commit()
+
+            r_et = conn.execute(text("PRAGMA table_info(extension_tokens)")).fetchall()
+            cols_et = [row[1] for row in r_et]
+            if len(cols_et) > 0:
+                if "revoked_at" not in cols_et:
+                    conn.execute(text("ALTER TABLE extension_tokens ADD COLUMN revoked_at VARCHAR(64)"))
+                if "device_label" not in cols_et:
+                    conn.execute(text("ALTER TABLE extension_tokens ADD COLUMN device_label VARCHAR(128)"))
+                conn.commit()
+
+            r_ep2 = conn.execute(text("PRAGMA table_info(extension_pairing_codes)")).fetchall()
+            cols_ep2 = [row[1] for row in r_ep2]
+            if len(cols_ep2) > 0:
+                if "failed_attempts" not in cols_ep2:
+                    conn.execute(text("ALTER TABLE extension_pairing_codes ADD COLUMN failed_attempts INTEGER NOT NULL DEFAULT 0"))
+                if "locked_until" not in cols_ep2:
+                    conn.execute(text("ALTER TABLE extension_pairing_codes ADD COLUMN locked_until FLOAT"))
+                conn.commit()
     except Exception:
         pass
 
