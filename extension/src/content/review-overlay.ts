@@ -576,6 +576,7 @@ export class ReviewOverlay {
     }
 
     // MODE 1: IDLE / INITIAL STATE (Matching Rezifi Frame 01-05)
+    const isConnected = !!this.cachedState?.isConnected;
     return `
       <div style="padding: 18px; flex: 1; display: flex; flex-direction: column;">
         <div style="font-size: 19px; font-weight: 800; color: #0f172a; margin-bottom: 4px; letter-spacing: -0.3px;">
@@ -584,6 +585,17 @@ export class ReviewOverlay {
         <div style="font-size: 13px; color: #64748b; margin-bottom: 16px;">
           We fill it from your résumé
         </div>
+
+        ${!isConnected ? `
+          <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 12px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+            <div style="font-size: 11px; color: #92400e; line-height: 1.4;">
+              <strong>Not paired yet.</strong> Connect your RESII account to load your profile &amp; resume.
+            </div>
+            <button id="btn-quick-connect-resii" style="background: #0f4c3a; color: #ffffff; border: none; border-radius: 6px; padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer; flex-shrink: 0;">
+              Connect
+            </button>
+          </div>
+        ` : ''}
 
         <!-- Resume Thumbnail Card -->
         <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;">
@@ -640,24 +652,24 @@ export class ReviewOverlay {
         <div style="border-top: 1px solid #e2e8f0; padding-top: 14px;">
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
             <div style="font-weight: 700; font-size: 12px; color: #334155;">
-              Detected Form Fields (${eligibleFields.length})
+              Detected Form Fields (${eligibleFields.length > 0 ? eligibleFields.length : this.currentFields.length})
             </div>
-            <div style="color: #16a34a; font-weight: 600; font-size: 11px;">
-              Ready to autofill
+            <div style="color: ${eligibleFields.length > 0 ? '#16a34a' : this.currentFields.length > 0 ? '#d97706' : '#64748b'}; font-weight: 600; font-size: 11px;">
+              ${eligibleFields.length > 0 ? 'Ready to autofill' : this.currentFields.length > 0 ? 'Needs profile / pairing' : 'No input fields found yet'}
             </div>
           </div>
 
           <div style="max-height: 220px; overflow-y: auto; padding-right: 4px;">
-            ${eligibleFields.map((field, idx) => `
+            ${(eligibleFields.length > 0 ? eligibleFields : this.currentFields).map((field) => `
               <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 10px; margin-bottom: 6px; font-size: 11px;">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
                   <span style="font-weight: 600; color: #334155;">${this.escapeHtml(field.label)}</span>
-                  <span style="background: ${field.answeredByAi ? '#f3e8ff' : '#f0fdf4'}; color: ${field.answeredByAi ? '#7e22ce' : '#15803d'}; padding: 1px 5px; border-radius: 4px; font-size: 9px; font-weight: 600;">
-                    ${field.answeredByAi ? 'AI Smart Answer' : 'Verified Profile'}
+                  <span style="background: ${field.proposedValue ? (field.answeredByAi ? '#f3e8ff' : '#f0fdf4') : '#fef3c7'}; color: ${field.proposedValue ? (field.answeredByAi ? '#7e22ce' : '#15803d') : '#92400e'}; padding: 1px 5px; border-radius: 4px; font-size: 9px; font-weight: 600;">
+                    ${field.proposedValue ? (field.answeredByAi ? 'AI Smart Answer' : 'Verified Profile') : 'Missing in profile'}
                   </span>
                 </div>
-                <div style="color: #0f172a; font-size: 11px; font-weight: 500; background: #f8fafc; padding: 4px 6px; border-radius: 4px; border: 1px solid #f1f5f9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                  ${this.escapeHtml(field.proposedValue)}
+                <div style="color: ${field.proposedValue ? '#0f172a' : '#64748b'}; font-size: 11px; font-weight: 500; background: #f8fafc; padding: 4px 6px; border-radius: 4px; border: 1px solid #f1f5f9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                  ${this.escapeHtml(field.proposedValue || 'Pair extension or complete profile to autofill')}
                 </div>
               </div>
             `).join('')}
@@ -930,6 +942,30 @@ export class ReviewOverlay {
           this.updateContent(doc);
         }
       });
+    });
+
+    // Quick Connect button when unpaired
+    this.shadow.querySelector('#btn-quick-connect-resii')?.addEventListener('click', () => {
+      const btn = this.shadow?.querySelector('#btn-quick-connect-resii') as HTMLButtonElement | null;
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Connecting...';
+      }
+      if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+        chrome.runtime.sendMessage({ type: 'PAIR_EXTENSION', payload: { quickPair: true } }, (res) => {
+          if (res?.success && res.data) {
+            this.updateAccountState(res.data);
+          } else {
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = 'Open RESII';
+            }
+            if (RESII_APP_DEFAULT) {
+              window.open(`${RESII_APP_DEFAULT}/extension`, '_blank');
+            }
+          }
+        });
+      }
     });
 
     // Completed state footer buttons
