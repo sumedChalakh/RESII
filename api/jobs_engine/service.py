@@ -22,6 +22,7 @@ from api.jobs_engine.connectors.remotive import RemotiveConnector
 from api.jobs_engine.connectors.arbeitnow import ArbeitnowConnector
 from api.jobs_engine.connectors.jobicy import JobicyConnector
 from api.jobs_engine.connectors.workable import WorkableConnector
+from api.jobs_engine.connectors.linkedin import LinkedInConnector
 from api.jobs_engine.registry import list_companies
 from api.ai.evidence import build_evidence_ledger
 from api.policy.matching import (
@@ -51,6 +52,7 @@ class JobDiscoveryService:
         self.arbeitnow = ArbeitnowConnector()
         self.jobicy = JobicyConnector()
         self.workable = WorkableConnector()
+        self.linkedin = LinkedInConnector()
 
     def _get_connector_for_provider(self, ats_provider: str):
         p = ats_provider.lower().strip()
@@ -72,6 +74,8 @@ class JobDiscoveryService:
             return self.arbeitnow
         elif p == "jobicy":
             return self.jobicy
+        elif p == "linkedin":
+            return self.linkedin
         return None
 
     def sync_company(self, db: Session, company: CompanyRegistryModel) -> Dict[str, Any]:
@@ -480,6 +484,77 @@ class JobDiscoveryService:
                 else:
                     new_job = JobListingModel(**norm)
                     db.add(new_job)
+                    jobs_inserted += 1
+
+            sync_log.jobs_fetched = len(raw_jobs)
+            sync_log.jobs_inserted = jobs_inserted
+            sync_log.jobs_updated = jobs_updated
+            sync_log.status = "success"
+            sync_log.completed_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+            db.commit()
+
+            return {
+                "status": "success",
+                "fetched": len(raw_jobs),
+                "inserted": jobs_inserted,
+                "updated": jobs_updated
+            }
+        except Exception as e:
+            db.rollback()
+            sync_log.status = "failed"
+            sync_log.error_message = str(e)
+            sync_log.completed_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+            try:
+                db.commit()
+            except Exception:
+                pass
+            return {"status": "failed", "error": str(e)}
+
+    def sync_linkedin_feed(
+        self,
+        db: Session,
+        query: Optional[str] = None,
+        location: Optional[str] = None,
+        pages: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        """Ingests public job listings from LinkedIn guest job search."""
+        start_time = datetime.datetime.now(datetime.timezone.utc)
+        sync_log = JobSyncLogModel(
+            id=f"sync_li_{uuid.uuid4().hex[:12]}",
+            source_name="linkedin",
+            company_id=None,
+            started_at=start_time.isoformat(),
+            status="running"
+        )
+        db.add(sync_log)
+        db.commit()
+
+        try:
+            raw_jobs = self.linkedin.fetch_jobs(
+                query=query or settings.jobs.LINKEDIN_DEFAULT_QUERY,
+                location=location or settings.jobs.LINKEDIN_DEFAULT_LOCATION,
+                pages=pages if pages is not None else settings.jobs.LINKEDIN_SYNC_PAGES,
+            )
+            jobs_inserted = 0
+            jobs_updated = 0
+            now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+            for raw in raw_jobs:
+                norm = self.linkedin.normalize_job(raw)
+                existing = db.query(JobListingModel).filter(
+                    JobListingModel.source_name == "linkedin",
+                    JobListingModel.external_job_id == norm["external_job_id"]
+                ).first()
+
+                if existing:
+                    existing.job_title = norm["job_title"]
+                    existing.company_name = norm["company_name"]
+                    existing.location = norm["location"]
+                    existing.last_seen_at = now_iso
+                    existing.updated_at = now_iso
+                    jobs_updated += 1
+                else:
+                    db.add(JobListingModel(**norm))
                     jobs_inserted += 1
 
             sync_log.jobs_fetched = len(raw_jobs)
