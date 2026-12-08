@@ -220,6 +220,34 @@ def test_cookie_vs_bearer_separation_cors_and_explicit_csrf_exemptions():
     assert authed.post("/api/v3/extension/pairing-code").status_code == 403
     assert authed.post("/api/v3/extension/quick-pair").status_code == 403
 
+    # GET /quick-pair must be rejected (405) to prevent GET CSRF bypass
+    assert authed.get("/api/v3/extension/quick-pair").status_code == 405
+
+    csrf_tok = authed.cookies.get(settings.CSRF_COOKIE_NAME)
+    assert csrf_tok
+    # POST /quick-pair requires explicit confirmation
+    assert authed.post(
+        "/api/v3/extension/quick-pair",
+        headers={"X-CSRF-Token": csrf_tok, "Origin": "chrome-extension://testext123"},
+        json={"confirmed": False},
+    ).status_code == 400
+
+    # POST /quick-pair must reject non-extension Origin
+    assert authed.post(
+        "/api/v3/extension/quick-pair",
+        headers={"X-CSRF-Token": csrf_tok, "Origin": settings.FRONTEND_URL},
+        json={"confirmed": True},
+    ).status_code == 403
+
+    # POST /quick-pair succeeds only with CSRF + confirmation + extension origin
+    qp_ok = authed.post(
+        "/api/v3/extension/quick-pair",
+        headers={"X-CSRF-Token": csrf_tok, "Origin": "chrome-extension://testext123"},
+        json={"confirmed": True},
+    )
+    assert qp_ok.status_code == 200
+    assert qp_ok.json().get("token")
+
     # 4. CORS allows FRONTEND_URL and blocks untrusted Origin
     good_cors = client.options(
         "/api/v3/extension/status",

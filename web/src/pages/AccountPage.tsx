@@ -55,6 +55,9 @@ export const AccountPage: React.FC = () => {
   const [deleting, setDeleting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [extDevices, setExtDevices] = useState<any[]>([]);
+  const [pairingCode, setPairingCode] = useState<string | null>(null);
+  const [pairingLoading, setPairingLoading] = useState(false);
+  const [pairingError, setPairingError] = useState<string | null>(null);
 
   const loadExtDevices = () => {
     fetch('/api/v3/extension/devices', { credentials: 'include' })
@@ -195,6 +198,27 @@ export const AccountPage: React.FC = () => {
     const res = await fetch(`/api/v3/extension/devices/${deviceId}`, { method: 'DELETE', credentials: 'include' });
     if (res.ok) {
       loadExtDevices();
+    }
+  };
+
+  const handleConfirmPairExtension = async () => {
+    setPairingLoading(true);
+    setPairingError(null);
+    try {
+      const res = await fetch('/api/v3/extension/pairing-code', {
+        method: 'POST',
+        credentials: 'include',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setPairingError(data?.detail || 'Could not generate pairing code.');
+        return;
+      }
+      setPairingCode(data.pairing_code || null);
+    } catch {
+      setPairingError('Network error generating pairing code.');
+    } finally {
+      setPairingLoading(false);
     }
   };
 
@@ -851,10 +875,28 @@ export const AccountPage: React.FC = () => {
 
       {/* Connected Browser Extensions */}
       <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: 24, display: 'flex', flexDirection: 'column', gap: 12, boxShadow: 'var(--shadow-sm)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Laptop size={18} color="var(--color-primary)" />
-          <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>{copy.account.extDevicesHeading}</h2>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Laptop size={18} color="var(--color-primary)" />
+            <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>{copy.account.extDevicesHeading}</h2>
+          </div>
+          <button
+            type="button"
+            onClick={handleConfirmPairExtension}
+            disabled={pairingLoading}
+            style={{ background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', padding: '6px 12px', fontSize: 12, fontWeight: 600, cursor: pairingLoading ? 'wait' : 'pointer' }}
+          >
+            {pairingLoading ? 'Generating...' : 'Confirm & Generate Pairing Code'}
+          </button>
         </div>
+        {pairingError && (
+          <div style={{ fontSize: 12, color: 'var(--color-danger)' }}>{pairingError}</div>
+        )}
+        {pairingCode && (
+          <div style={{ padding: 12, borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', background: 'var(--color-surface-elevated)', fontSize: 13 }}>
+            One-time pairing code (paste into extension popup): <strong style={{ fontFamily: 'monospace', letterSpacing: 1 }}>{pairingCode}</strong>
+          </div>
+        )}
         {extDevices.length === 0 ? (
           <div style={{ fontSize: 13, color: 'var(--color-muted)' }}>{copy.account.extDevicesEmpty}</div>
         ) : (

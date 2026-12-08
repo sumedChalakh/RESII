@@ -34,11 +34,19 @@ export class ResiiApiClient {
     return headers;
   }
 
-  async quickPair() {
+  async quickPair(csrfToken?: string) {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json'
+    };
+    if (csrfToken) {
+      headers['X-CSRF-Token'] = csrfToken;
+    }
     const res = await fetch(`${this.baseUrl}/api/v3/extension/quick-pair`, {
-      method: 'GET',
+      method: 'POST',
       credentials: 'include',
-      headers: { 'Accept': 'application/json' }
+      headers,
+      body: JSON.stringify({ confirmed: true })
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({ detail: 'Quick pair failed' }));

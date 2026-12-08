@@ -56,19 +56,7 @@ function ensureInitialized(): Promise<void> {
           };
           await syncCandidateData();
         } else {
-          try {
-            const result = await apiClient.quickPair();
-            currentState.isConnected = true;
-            currentState.token = result.token;
-            currentState.user = result.user;
-            chrome.storage?.local?.set({
-              resii_token: result.token,
-              resii_cache: buildMinimalStorageCache(currentState),
-            });
-            await syncCandidateData();
-          } catch (_) {
-            console.log('[RESII] Standby - manual connection ready');
-          }
+          console.log('[RESII] Standby - awaiting explicit user pairing');
         }
       } finally {
         resolve();
@@ -742,21 +730,7 @@ chrome.runtime?.onMessage?.addListener((message: ExtensionMessage, sender, sendR
 
         case 'GET_STATE': {
           await ensureInitialized();
-          if (!currentState.isConnected) {
-            try {
-              const result = await apiClient.quickPair();
-              currentState.isConnected = true;
-              currentState.token = result.token;
-              currentState.user = result.user;
-              chrome.storage?.local?.set({
-                resii_token: result.token,
-                resii_cache: buildMinimalStorageCache(currentState),
-              });
-              await syncCandidateData();
-            } catch (_) {
-              // User is not signed into RESII web app yet
-            }
-          } else if (!currentState.profile) {
+          if (currentState.isConnected && !currentState.profile) {
             await syncCandidateData();
           }
           // SEC-6F-03: Redact sensitive API token before sending to content script/popup

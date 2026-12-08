@@ -128,12 +128,32 @@ def generate_extension_pairing_code(user: UserSession = Depends(require_verified
     }
 
 
-@router.api_route("/quick-pair", methods=["GET", "POST"])
-def quick_pair_extension(request: Request, user: UserSession = Depends(require_verified_email)):
+class QuickPairRequest(BaseModel):
+    confirmed: bool = False
+
+
+@router.post("/quick-pair")
+def quick_pair_extension(
+    request: Request,
+    req: Optional[QuickPairRequest] = None,
+    user: UserSession = Depends(require_verified_email),
+):
     """
     1-Click pairing for browser extension connecting to active authenticated user session.
-    Requires an authenticated user session; unauthenticated access is strictly forbidden.
+    Requires POST with CSRF protection, explicit user confirmation, and an extension origin.
     """
+    if not req or not req.confirmed:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Explicit user confirmation is required to quick-pair the extension."
+        )
+
+    origin = (request.headers.get("origin") or "").strip().lower()
+    if not origin.startswith(("chrome-extension://", "moz-extension://")):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Quick-pair token is only issued to an authorized browser extension origin."
+        )
     now = time.time()
     user_id = user.id
     user_name = user.name
