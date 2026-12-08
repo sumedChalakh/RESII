@@ -56,8 +56,20 @@ export class SmartRecruitersAdapter extends BaseAdapter {
   }
 
   findForm(doc: Document): HTMLFormElement | HTMLElement | null {
+    const forms = Array.from(doc.querySelectorAll<HTMLFormElement>('form'));
+    let bestForm: HTMLFormElement | null = null;
+    let bestCount = 0;
+    for (const form of forms) {
+      const count = form.querySelectorAll('input:not([type="hidden"]), textarea, select').length;
+      if (count > bestCount) {
+        bestCount = count;
+        bestForm = form;
+      }
+    }
+    if (bestForm && bestCount >= 2) {
+      return bestForm;
+    }
     return (
-      doc.querySelector<HTMLFormElement>('form') ||
       doc.querySelector<HTMLElement>('[data-qa="oneclick-ui"], oc-app, .oneclick-ui, main, #app') ||
       doc.body
     );
