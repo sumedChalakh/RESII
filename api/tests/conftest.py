@@ -6,6 +6,30 @@ import shutil
 import pytest
 
 # 1. Enforce isolated temporary test directories and database BEFORE api imports (idempotent across dual imports)
+def _load_prod_database_url() -> str:
+    env_val = os.environ.get("RESII_PROD_DATABASE_URL") or os.environ.get("DATABASE_URL") or ""
+    if not env_val:
+        try:
+            from dotenv import dotenv_values
+            repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+            env_file = os.path.join(repo_root, ".env")
+            if os.path.isfile(env_file):
+                env_val = dotenv_values(env_file).get("DATABASE_URL") or ""
+        except Exception:
+            pass
+    return env_val.strip()
+
+
+_PROD_DATABASE_URL = _load_prod_database_url()
+_TEST_DATABASE_URL = (os.environ.get("TEST_DATABASE_URL") or "").strip()
+
+if _TEST_DATABASE_URL:
+    if _PROD_DATABASE_URL and _TEST_DATABASE_URL == _PROD_DATABASE_URL:
+        raise RuntimeError(
+            "CRITICAL TEST ISOLATION FAILURE: TEST_DATABASE_URL points at the production DATABASE_URL. "
+            "Refusing to run tests against production!"
+        )
+
 if not os.environ.get("RESII_TEST_ISOLATION_BOOTSTRAPPED"):
     _TEST_TEMP_DIR = tempfile.mkdtemp(prefix="rezifi_test_env_")
     _TEST_DB_PATH = os.path.join(_TEST_TEMP_DIR, "test_resii_isolated.db").replace("\\", "/")
@@ -14,8 +38,10 @@ if not os.environ.get("RESII_TEST_ISOLATION_BOOTSTRAPPED"):
     os.makedirs(_TEST_UPLOADS_DIR, exist_ok=True)
     os.makedirs(_TEST_BACKUP_DIR, exist_ok=True)
 
-    # Set test environment variables
-    os.environ["DATABASE_URL"] = f"sqlite:///{_TEST_DB_PATH}"
+    # Set test environment variables (use TEST_DATABASE_URL Neon dev branch if provided, else isolated temp SQLite)
+    if _PROD_DATABASE_URL:
+        os.environ["RESII_PROD_DATABASE_URL"] = _PROD_DATABASE_URL
+    os.environ["DATABASE_URL"] = _TEST_DATABASE_URL or f"sqlite:///{_TEST_DB_PATH}"
     os.environ["RESII_DATA_DIR"] = _TEST_TEMP_DIR
     os.environ["RESII_STORAGE_DIR"] = _TEST_UPLOADS_DIR
     os.environ["RESII_BACKUP_DIR"] = _TEST_BACKUP_DIR
@@ -44,10 +70,15 @@ ROOT_DB_PATH = os.path.abspath(os.path.join(BASE_DIR, "rezifi.db"))
 def verify_test_db_isolation():
     """
     STRICT SAFETY GUARD:
-    Confirms tests never write to data/resii.db or rezifi.db.
-    Aborts immediately if the resolved database path equals the configured production DB.
+    Confirms tests never write to production DATABASE_URL, data/resii.db, or rezifi.db.
+    Aborts immediately if the resolved database matches production.
     """
     url = str(engine.url)
+    if _PROD_DATABASE_URL and url == _PROD_DATABASE_URL:
+        raise RuntimeError(
+            "CRITICAL TEST ISOLATION FAILURE: Test engine URL matches production DATABASE_URL. "
+            "Aborting test execution!"
+        )
     if url.startswith("sqlite:///"):
         clean_path = url.replace("sqlite:///", "")
         resolved_path = os.path.abspath(clean_path)

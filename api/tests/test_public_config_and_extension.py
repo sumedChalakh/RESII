@@ -52,11 +52,14 @@ def test_extension_manifest_and_ats_hosts_invariants():
     assert cs_matches == ats_hosts["ats_matches"]
 
 
-def test_extension_production_build_excludes_localhost():
+def test_extension_production_build_excludes_localhost(tmp_path):
     ext_dir = os.path.join(REPO_ROOT, "extension")
+    out_dir = str(tmp_path / "ext_dist_pub")
     env = os.environ.copy()
     env["NODE_ENV"] = "production"
     env["API_BASE_URL"] = "https://api.example.com"
+    env["FRONTEND_URL"] = "https://app.example.com"
+    env["EXTENSION_DIST_DIR"] = out_dir
 
     proc = subprocess.run(
         ["node", "scripts/build.js"],
@@ -68,7 +71,7 @@ def test_extension_production_build_excludes_localhost():
     )
     assert proc.returncode == 0, proc.stderr
 
-    dist_manifest_path = os.path.join(ext_dir, "dist", "manifest.json")
+    dist_manifest_path = os.path.join(out_dir, "manifest.json")
     with open(dist_manifest_path, "r", encoding="utf-8") as f:
         dist_manifest = json.load(f)
 

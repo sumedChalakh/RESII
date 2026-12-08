@@ -262,13 +262,15 @@ def test_cookie_vs_bearer_separation_cors_and_explicit_csrf_exemptions():
     assert bad_cors.headers.get("access-control-allow-origin") is None
 
 
-def test_extension_dev_vs_prod_manifest_build():
+def test_extension_dev_vs_prod_manifest_build(tmp_path):
     ext_dir = os.path.abspath("extension")
+    out_dir = str(tmp_path / "ext_dist_prod")
     env_prod = os.environ.copy()
     env_prod["NODE_ENV"] = "production"
     env_prod["API_BASE_URL"] = "https://api.rezifi.example.com"
     env_prod["FRONTEND_URL"] = "https://rezifi.example.com"
     env_prod["EXTENSION_STORAGE_CACHE_TTL_SECONDS"] = "600"
+    env_prod["EXTENSION_DIST_DIR"] = out_dir
 
     res = subprocess.run(
         ["node", "scripts/build.js"],
@@ -280,7 +282,8 @@ def test_extension_dev_vs_prod_manifest_build():
     )
     assert "prod=true" in res.stdout
 
-    dist_manifest = json.load(open(os.path.join(ext_dir, "dist", "manifest.json"), encoding="utf-8"))
+    with open(os.path.join(out_dir, "manifest.json"), encoding="utf-8") as f:
+        dist_manifest = json.load(f)
     assert dist_manifest["host_permissions"] == ["https://api.rezifi.example.com/*"]
     matches = dist_manifest["content_scripts"][0]["matches"]
     assert not any("localhost" in m or "127.0.0.1" in m or m.startswith("file://") for m in matches)

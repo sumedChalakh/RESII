@@ -15,3 +15,13 @@ def test_isolation_guard_blocks_production_db():
             raise RuntimeError(f"CRITICAL TEST ISOLATION FAILURE: Test database path matches {PROD_DB_PATH}")
     
     assert "CRITICAL TEST ISOLATION FAILURE" in str(exc_info.value)
+
+
+def test_isolation_guard_refuses_test_database_url_matching_prod(monkeypatch):
+    """Verify conftest refuses to run if TEST_DATABASE_URL points at production DATABASE_URL."""
+    import api.tests.conftest as ct
+    prod_url = "postgresql://user:pass@ep-prod.neon.tech/neondb"
+    monkeypatch.setattr(ct, "_PROD_DATABASE_URL", prod_url)
+    monkeypatch.setattr(ct.engine, "url", prod_url)
+    with pytest.raises(RuntimeError, match="matches production DATABASE_URL"):
+        ct.verify_test_db_isolation()
