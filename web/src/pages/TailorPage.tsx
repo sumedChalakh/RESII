@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, useLocation, Link } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { addXp } from '../store/seasonSlice';
+import { getCsrfToken } from '../utils/csrf';
 import {
   Sparkles,
   ArrowRight,
@@ -87,6 +88,9 @@ export const TailorPage: React.FC = () => {
   ]);
   const [skillGaps, setSkillGaps] = useState<string[]>([]);
   const [suggestions, setSuggestions] = useState<TailorSuggestion[]>([]);
+  const [tailorError, setTailorError] = useState<string | null>(null);
+  const [needsAiConsent, setNeedsAiConsent] = useState<boolean>(false);
+  const [grantingConsent, setGrantingConsent] = useState<boolean>(false);
 
   // Cover Letter State
   const [coverLetterText, setCoverLetterText] = useState<string>('');
@@ -121,17 +125,45 @@ export const TailorPage: React.FC = () => {
     if (!jobDescription.trim()) return;
     setAnalyzing(true);
     setAllApplied(false);
+    setTailorError(null);
+    setNeedsAiConsent(false);
+
+    const csrfToken = getCsrfToken();
+    const postHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (csrfToken) postHeaders['X-CSRF-Token'] = csrfToken;
+
+    const handleErrorResponse = async (res: Response) => {
+      const errData = await res.json().catch(() => ({}));
+      const code = errData?.code || errData?.detail?.code || '';
+      const msg =
+        (typeof errData?.detail === 'string' ? errData.detail : errData?.detail?.message) ||
+        errData?.message ||
+        `Request failed (${res.status})`;
+      if (code === 'ai_consent_required' || /ai.*consent/i.test(msg)) {
+        setNeedsAiConsent(true);
+        setTailorError('AI tailoring requires your explicit AI processing consent first.');
+      } else if (code === 'email_not_verified' || /email.*verif/i.test(msg)) {
+        setTailorError('Please verify your email in Account Settings before running AI tailoring.');
+      } else {
+        setTailorError(msg);
+      }
+    };
 
     try {
       // 1. Keyword extraction & Match Rate
       const rwRes = await fetch('/api/v3/tailor/read-words', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: postHeaders,
+        credentials: 'include',
         body: JSON.stringify({
           job_description: jobDescription,
           resume_id: resumeId || 'primary'
         })
       });
+      if (!rwRes.ok) {
+        await handleErrorResponse(rwRes);
+        return;
+      }
       const rwData = await rwRes.json();
       if (rwData.match_rate) setMatchRate(rwData.match_rate);
       if (rwData.matched_keywords) setMatchedKeywords(rwData.matched_keywords);
@@ -141,7 +173,8 @@ export const TailorPage: React.FC = () => {
       // 2. Generate tailoring plan
       const planRes = await fetch('/api/v3/tailor/plan', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: postHeaders,
+        credentials: 'include',
         body: JSON.stringify({
           job_description: jobDescription,
           job_title: targetRole,
@@ -149,6 +182,10 @@ export const TailorPage: React.FC = () => {
           resume_id: resumeId || 'primary'
         })
       });
+      if (!planRes.ok) {
+        await handleErrorResponse(planRes);
+        return;
+      }
       const planData = await planRes.json();
       setReviewId(planData.id || `rev_${Date.now()}`);
 
@@ -164,10 +201,38 @@ export const TailorPage: React.FC = () => {
       }));
       setSuggestions(loadedSuggestions);
       dispatch(addXp({ amount: 60, reason: 'Generated Tailored Job Plan' }));
-    } catch (err) {
+    } catch (err: any) {
       console.error('Tailoring error:', err);
+      setTailorError(err?.message || 'Failed to generate tailoring plan.');
     } finally {
       setAnalyzing(false);
+    }
+  };
+
+  const handleGrantAiConsent = async () => {
+    setGrantingConsent(true);
+    try {
+      const csrfToken = getCsrfToken();
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
+      const res = await fetch('/api/account/ai-consent', {
+        method: 'PUT',
+        headers,
+        credentials: 'include',
+        body: JSON.stringify({ consented: true })
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        setTailorError(errData?.detail || 'Could not save AI consent.');
+        return;
+      }
+      setNeedsAiConsent(false);
+      setTailorError(null);
+      await handleGeneratePlan();
+    } catch (err: any) {
+      setTailorError(err?.message || 'Could not save AI consent.');
+    } finally {
+      setGrantingConsent(false);
     }
   };
 
@@ -831,6 +896,59 @@ export const TailorPage: React.FC = () => {
               </div>
 
               {/* Primary CTA: Tailor my resume */}
+              {tailorError && (
+                <div style={{
+                  marginTop: 14,
+                  padding: '10px 12px',
+                  borderRadius: 8,
+                  background: '#fef3c7',
+                  border: '1px solid #fde68a',
+                  color: '#92400e',
+                  fontSize: 12,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>
+                    <AlertTriangle size={14} />
+                    <span>{tailorError}</span>
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    {needsAiConsent && (
+                      <button
+                        type="button"
+                        onClick={handleGrantAiConsent}
+                        disabled={grantingConsent}
+                        style={{
+                          background: '#0e6245',
+                          color: '#ffffff',
+                          border: 'none',
+                          borderRadius: 6,
+                          padding: '6px 12px',
+                          fontSize: 12,
+                          fontWeight: 700,
+                          cursor: grantingConsent ? 'wait' : 'pointer'
+                        }}
+                      >
+                        {grantingConsent ? 'Enabling...' : 'Enable AI Consent & Tailor'}
+                      </button>
+                    )}
+                    <Link
+                      to="/account"
+                      style={{
+                        color: '#0e6245',
+                        fontWeight: 700,
+                        fontSize: 12,
+                        textDecoration: 'underline',
+                        alignSelf: 'center'
+                      }}
+                    >
+                      Open Account Settings
+                    </Link>
+                  </div>
+                </div>
+              )}
+
               <div style={{ marginTop: 16 }}>
                 <button
                   type="button"
