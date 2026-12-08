@@ -246,14 +246,35 @@ export class FormFiller {
     return true;
   }
 
+  private querySelectorDeep(root: ParentNode | null | undefined, selector: string): HTMLElement | null {
+    if (!root || typeof (root as any).querySelector !== 'function') return null;
+    try {
+      const direct = (root as any).querySelector(selector) as HTMLElement | null;
+      if (direct) return direct;
+    } catch (_) {}
+    try {
+      const all = Array.from((root as any).querySelectorAll('*') as Iterable<HTMLElement>);
+      for (const el of all) {
+        if ((el as any).shadowRoot) {
+          const found = this.querySelectorDeep((el as any).shadowRoot, selector);
+          if (found) return found;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
   private findElement(doc: Document, field: ClassifiedField): HTMLElement | null {
     if (field.elementId) {
       const byId = doc.getElementById(field.elementId);
       if (byId) return byId;
+      const escapedId = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(field.elementId) : field.elementId;
+      const deepById = this.querySelectorDeep(doc, `#${escapedId}`);
+      if (deepById) return deepById;
     }
     try {
       if (field.selector) {
-        const bySel = doc.querySelector<HTMLElement>(field.selector);
+        const bySel = this.querySelectorDeep(doc, field.selector);
         if (bySel) return bySel;
       }
     } catch {
@@ -261,7 +282,8 @@ export class FormFiller {
     }
     if (field.name) {
       try {
-        const byName = doc.querySelector<HTMLElement>(`[name="${CSS.escape(field.name)}"]`);
+        const escapedName = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(field.name) : field.name;
+        const byName = this.querySelectorDeep(doc, `[name="${escapedName}"]`);
         if (byName) return byName;
       } catch (_) {}
     }
