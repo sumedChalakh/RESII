@@ -62,6 +62,18 @@ if (!isProd && Array.isArray(atsHosts.dev_matches)) {
 }
 baseManifest.content_scripts[0].matches = contentMatches;
 
+const appOrigin = new URL(configuredAppUrl).origin;
+const bridgeMatches = [`${appOrigin}/*`];
+if (!isProd && appOrigin.startsWith('http://localhost:')) {
+  const appPort = new URL(appOrigin).port;
+  bridgeMatches.push(`http://127.0.0.1:${appPort}/*`);
+}
+baseManifest.content_scripts.push({
+  matches: bridgeMatches,
+  js: ['content/web-bridge.js'],
+  run_at: 'document_idle'
+});
+
 const hostPermissions = [`${apiOrigin}/*`];
 if (!isProd && apiOrigin.startsWith('http://127.0.0.1:')) {
   const port = new URL(apiOrigin).port;
@@ -76,22 +88,31 @@ fs.writeFileSync(path.join(distDir, 'manifest.json'), JSON.stringify(baseManifes
 copyFile(path.join(rootDir, 'src', 'popup', 'index.html'), path.join(distDir, 'popup', 'index.html'));
 copyFile(path.join(rootDir, 'src', 'popup', 'popup.css'), path.join(distDir, 'popup', 'popup.css'));
 
-// 3. Create placeholder icons if missing
+// 3. Copy real RESII icons from web/public (fallback to placeholder only if absent)
+const projectRoot = path.resolve(rootDir, '..');
+const webDir = path.resolve(projectRoot, 'web');
+const webPublicDir = path.join(webDir, 'public');
 const iconsDir = path.join(distDir, 'icons');
 ensureDir(iconsDir);
-for (const size of [16, 48, 128]) {
-  const iconPath = path.join(iconsDir, `icon${size}.png`);
-  if (!fs.existsSync(iconPath)) {
+
+const iconMap = {
+  'icon16.png': path.join(webPublicDir, 'favicon-32x32.png'),
+  'icon48.png': path.join(webPublicDir, 'favicon-32x32.png'),
+  'icon128.png': path.join(webPublicDir, 'favicon-192x192.png'),
+  'logo-icon.png': path.join(webPublicDir, 'logo-icon.png'),
+};
+for (const [destName, srcPath] of Object.entries(iconMap)) {
+  const destPath = path.join(iconsDir, destName);
+  if (fs.existsSync(srcPath)) {
+    fs.copyFileSync(srcPath, destPath);
+  } else if (!fs.existsSync(destPath)) {
     const dummyPng = Buffer.from(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
       'base64'
     );
-    fs.writeFileSync(iconPath, dummyPng);
+    fs.writeFileSync(destPath, dummyPng);
   }
 }
-
-const projectRoot = path.resolve(rootDir, '..');
-const webDir = path.resolve(projectRoot, 'web');
 
 const storageCacheTtlSeconds = parseInt(
   process.env.EXTENSION_STORAGE_CACHE_TTL_SECONDS || '900',
@@ -109,6 +130,10 @@ execSync(
 );
 execSync(
   `${esbuildCmd} "${path.join(rootDir, 'src/content/index.ts')}" --bundle ${defineFlags} --outfile="${path.join(distDir, 'content/index.js')}"`,
+  { stdio: 'inherit', cwd: projectRoot }
+);
+execSync(
+  `${esbuildCmd} "${path.join(rootDir, 'src/content/web-bridge.ts')}" --bundle ${defineFlags} --outfile="${path.join(distDir, 'content/web-bridge.js')}"`,
   { stdio: 'inherit', cwd: projectRoot }
 );
 execSync(
