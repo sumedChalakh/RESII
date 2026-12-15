@@ -1300,6 +1300,56 @@
     "area": "api"
   },
   {
+    "file": "api/constants.py",
+    "line": 149,
+    "category": "NUMERIC_LIMIT",
+    "value": 25,
+    "context": "EXTENSION_QA_SKILLS_LIMIT: int = 25",
+    "classification": "CONSTANT",
+    "value_display": "25",
+    "area": "api"
+  },
+  {
+    "file": "api/constants.py",
+    "line": 150,
+    "category": "NUMERIC_LIMIT",
+    "value": 6,
+    "context": "EXTENSION_QA_EXPERIENCE_LIMIT: int = 6",
+    "classification": "CONSTANT",
+    "value_display": "6",
+    "area": "api"
+  },
+  {
+    "file": "api/constants.py",
+    "line": 151,
+    "category": "NUMERIC_LIMIT",
+    "value": 3,
+    "context": "EXTENSION_QA_EDUCATION_LIMIT: int = 3",
+    "classification": "CONSTANT",
+    "value_display": "3",
+    "area": "api"
+  },
+  {
+    "file": "api/constants.py",
+    "line": 152,
+    "category": "NUMERIC_LIMIT",
+    "value": 5,
+    "context": "EXTENSION_QA_PROJECTS_LIMIT: int = 5",
+    "classification": "CONSTANT",
+    "value_display": "5",
+    "area": "api"
+  },
+  {
+    "file": "api/constants.py",
+    "line": 153,
+    "category": "NUMERIC_LIMIT",
+    "value": 1200,
+    "context": "EXTENSION_QA_ANSWER_MAX_CHARS: int = 1200",
+    "classification": "CONSTANT",
+    "value_display": "1200",
+    "area": "api"
+  },
+  {
     "file": "api/database.py",
     "line": 304,
     "category": "NUMERIC_LIMIT",
@@ -1707,6 +1757,36 @@
     "context": "CMD [\"sh\", \"-c\", \"uvicorn api.main:app --host ${API_HOST:-0.0.0.0} --port ${PORT:-8100}\"]",
     "classification": "INFRA_CONFIG",
     "value_display": "0.0.0.0",
+    "area": "api"
+  },
+  {
+    "file": "api/extension.py",
+    "line": 973,
+    "category": "NUMERIC_LIMIT",
+    "value": 500,
+    "context": "safe_q = strip_pii_from_text(q[:500])",
+    "classification": "CONSTANT",
+    "value_display": "500",
+    "area": "api"
+  },
+  {
+    "file": "api/extension.py",
+    "line": 990,
+    "category": "NUMERIC_LIMIT",
+    "value": 400,
+    "context": "max_tokens=400,",
+    "classification": "CONSTANT",
+    "value_display": "400",
+    "area": "api"
+  },
+  {
+    "file": "api/extension.py",
+    "line": 1007,
+    "category": "NUMERIC_LIMIT",
+    "value": 400,
+    "context": "max_tokens=400,",
+    "classification": "CONSTANT",
+    "value_display": "400",
     "area": "api"
   },
   {
@@ -5301,7 +5381,27 @@
   },
   {
     "file": "extension/scripts/build.js",
-    "line": 66,
+    "line": 67,
+    "category": "URL_OR_HOST",
+    "value": "http://localhost:",
+    "context": "if (!isProd && appOrigin.startsWith('http://localhost:')) {",
+    "classification": "INFRA_CONFIG",
+    "value_display": "http://localhost:",
+    "area": "extension"
+  },
+  {
+    "file": "extension/scripts/build.js",
+    "line": 69,
+    "category": "URL_OR_HOST",
+    "value": "http://127.0.0.1:${appPort}/*",
+    "context": "bridgeMatches.push(`http://127.0.0.1:${appPort}/*`);",
+    "classification": "INFRA_CONFIG",
+    "value_display": "http://127.0.0.1:${appPort}/*",
+    "area": "extension"
+  },
+  {
+    "file": "extension/scripts/build.js",
+    "line": 78,
     "category": "URL_OR_HOST",
     "value": "http://127.0.0.1:",
     "context": "if (!isProd && apiOrigin.startsWith('http://127.0.0.1:')) {",
@@ -5311,7 +5411,7 @@
   },
   {
     "file": "extension/scripts/build.js",
-    "line": 68,
+    "line": 80,
     "category": "URL_OR_HOST",
     "value": "http://localhost:${port}/*",
     "context": "hostPermissions.push(`http://localhost:${port}/*`);",
@@ -5321,7 +5421,7 @@
   },
   {
     "file": "extension/scripts/build.js",
-    "line": 71,
+    "line": 83,
     "category": "URL_OR_HOST",
     "value": "https://*/*",
     "context": "baseManifest.optional_host_permissions = ['https://*/*'];",
@@ -5331,7 +5431,7 @@
   },
   {
     "file": "extension/src/background/service-worker.ts",
-    "line": 100,
+    "line": 108,
     "category": "URL_OR_HOST",
     "value": "localhost",
     "context": "host === 'localhost' ||",
@@ -5341,7 +5441,7 @@
   },
   {
     "file": "extension/src/background/service-worker.ts",
-    "line": 101,
+    "line": 109,
     "category": "URL_OR_HOST",
     "value": "127.0.0.1",
     "context": "host === '127.0.0.1' ||",
@@ -5361,7 +5461,17 @@
   },
   {
     "file": "extension/src/content/review-overlay.ts",
-    "line": 322,
+    "line": 333,
+    "category": "URL_OR_HOST",
+    "value": "http://www.w3.org/2000/svg",
+    "context": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">",
+    "classification": "CONSTANT",
+    "value_display": "http://www.w3.org/2000/svg",
+    "area": "extension"
+  },
+  {
+    "file": "extension/src/content/review-overlay.ts",
+    "line": 797,
     "category": "URL_OR_HOST",
     "value": "http://www.w3.org/2000/svg",
     "context": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">",
