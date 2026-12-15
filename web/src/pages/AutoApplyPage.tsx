@@ -11,8 +11,16 @@ import {
   Save, 
   Sparkles, 
   Building2, 
-  Send 
+  Send,
+  Trash2
 } from 'lucide-react';
+import { getCsrfToken } from '../utils/csrf';
+
+interface CustomAnswerEntry {
+  question: string;
+  answer: string;
+  updated_at?: string;
+}
 
 interface SubmissionItem {
   id: string;
@@ -40,6 +48,8 @@ export const AutoApplyPage: React.FC = () => {
   const [yearsExp, setYearsExp] = useState('');
   const [highestEdu, setHighestEdu] = useState('');
   const [noticePeriod, setNoticePeriod] = useState('');
+  const [customAnswers, setCustomAnswers] = useState<Record<string, CustomAnswerEntry>>({});
+  const [deletingFactKey, setDeletingFactKey] = useState<string | null>(null);
   const [savingFacts, setSavingFacts] = useState(false);
 
   // Submissions history
@@ -69,6 +79,9 @@ export const AutoApplyPage: React.FC = () => {
           setYearsExp(data.facts.years_of_experience || '');
           setHighestEdu(data.facts.highest_education || '');
           setNoticePeriod(data.facts.notice_period || '');
+          if (data.facts.custom_answers && typeof data.facts.custom_answers === 'object') {
+            setCustomAnswers(data.facts.custom_answers);
+          }
         }
       })
       .catch(console.error);
@@ -137,6 +150,28 @@ export const AutoApplyPage: React.FC = () => {
       console.error(e);
     } finally {
       setSavingFacts(false);
+    }
+  };
+
+  const handleDeleteCustomFact = async (factKey: string) => {
+    setDeletingFactKey(factKey);
+    try {
+      const csrf = getCsrfToken();
+      const headers: Record<string, string> = {};
+      if (csrf) headers['X-CSRF-Token'] = csrf;
+      const res = await fetch(`/api/auto-apply/facts/custom/${encodeURIComponent(factKey)}`, {
+        method: 'DELETE',
+        credentials: 'include',
+        headers,
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setCustomAnswers((data.facts && data.facts.custom_answers) || {});
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setDeletingFactKey(null);
     }
   };
 
@@ -328,6 +363,65 @@ export const AutoApplyPage: React.FC = () => {
                 onChange={(e) => setNoticePeriod(e.target.value)}
                 style={{ width: '100%', padding: '8px 12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', background: 'var(--color-surface-elevated)', color: 'var(--color-text)', boxSizing: 'border-box' }}
               />
+            </div>
+
+            <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: 14 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                <span style={{ fontSize: 13, fontWeight: 600 }}>Learned Form Answers (Saved Facts)</span>
+                <span style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
+                  {Object.keys(customAnswers).length} saved
+                </span>
+              </div>
+              {Object.keys(customAnswers).length === 0 ? (
+                <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', padding: '8px 10px', borderRadius: 'var(--radius-md)', border: '1px dashed var(--color-border)' }}>
+                  No learned form answers yet. As you fill new questions in the extension, RESII remembers them here.
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 220, overflowY: 'auto' }}>
+                  {Object.entries(customAnswers).map(([factKey, entry]) => (
+                    <div
+                      key={factKey}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'flex-start',
+                        gap: 10,
+                        padding: '8px 10px',
+                        borderRadius: 'var(--radius-md)',
+                        border: '1px solid var(--color-border)',
+                        background: 'var(--color-surface-elevated)',
+                      }}
+                    >
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text)', wordBreak: 'break-word' }}>
+                          {entry.question || factKey}
+                        </div>
+                        <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 2, wordBreak: 'break-word' }}>
+                          {entry.answer}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCustomFact(factKey)}
+                        disabled={deletingFactKey === factKey}
+                        title="Delete saved fact"
+                        style={{
+                          padding: '4px 6px',
+                          borderRadius: 'var(--radius-sm)',
+                          border: '1px solid var(--color-border)',
+                          background: 'transparent',
+                          color: 'var(--color-text-secondary)',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                        }}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: 14, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
