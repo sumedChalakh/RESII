@@ -316,3 +316,150 @@ def test_extension_real_tailoring_and_match():
     assert "overall_score" in match_data
     assert isinstance(match_data["overall_score"], (int, float))
 
+
+def test_extension_facts_save_recall_and_skip_sensitive():
+    login_res = client.post("/api/auth/demo-login")
+    assert login_res.status_code == 200
+    sid = unsign_session_id(login_res.cookies.get(settings.COOKIE_NAME), settings.SECRET_KEY)
+    csrf = generate_csrf_token(sid, settings.SECRET_KEY)
+    authed = TestClient(app, cookies=login_res.cookies)
+    authed.put("/api/account/ai-consent", json={"consented": True}, headers={"X-CSRF-Token": csrf})
+    code_res = authed.post("/api/v3/extension/pairing-code", headers={"X-CSRF-Token": csrf})
+    token = client.post("/api/v3/extension/pair", json={"pairing_code": code_res.json()["pairing_code"]}).json()["token"]
+
+    save_res = client.post(
+        "/api/v3/extension/facts",
+        json={
+            "facts": {"preferred_city": "Pune"},
+            "qa_pairs": [
+                {"question": "Preferred work location", "answer": "Remote or Nagpur"},
+                {"question": "What is your SSN?", "answer": "123-45-6789"},
+                {"question": "Account password", "answer": "supersecret"},
+            ],
+        },
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert save_res.status_code == 200, save_res.text
+    body = save_res.json()
+    assert body["saved_count"] == 2
+    custom_answers = body["facts"]["custom_answers"]
+    assert "preferred work location" in custom_answers
+    assert custom_answers["preferred work location"]["answer"] == "Remote or Nagpur"
+    assert all("ssn" not in k and "password" not in k for k in custom_answers)
+
+    gen_res = client.post(
+        "/api/v3/extension/generate-answers",
+        json={
+            "job_title": "ML Engineer",
+            "company": "Acme",
+            "questions": ["Preferred work location"],
+        },
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert gen_res.status_code == 200, gen_res.text
+    ans = gen_res.json()["answers"][0]
+    assert ans["answer"] == "Remote or Nagpur"
+    assert ans["provenance"] == "learned_fact"
+    assert ans["requires_user_input"] is False
+
+    del_res = authed.delete(
+        "/api/auto-apply/facts/custom/preferred%20work%20location",
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert del_res.status_code == 200, del_res.text
+    assert "preferred work location" not in (del_res.json()["facts"].get("custom_answers") or {})
+
+
+def test_extension_generate_answers_ai_consent_and_llm(monkeypatch):
+    login_res = client.post("/api/auth/demo-login")
+    assert login_res.status_code == 200
+    sid = unsign_session_id(login_res.cookies.get(settings.COOKIE_NAME), settings.SECRET_KEY)
+    csrf = generate_csrf_token(sid, settings.SECRET_KEY)
+    authed = TestClient(app, cookies=login_res.cookies)
+    code_res = authed.post("/api/v3/extension/pairing-code", headers={"X-CSRF-Token": csrf})
+    token = client.post("/api/v3/extension/pair", json={"pairing_code": code_res.json()["pairing_code"]}).json()["token"]
+
+    # 1. Without AI consent -> returns ai_consent_required with empty answer (no fabricated default)
+    authed.put("/api/account/ai-consent", json={"consented": False}, headers={"X-CSRF-Token": csrf})
+    no_consent_res = client.post(
+        "/api/v3/extension/generate-answers",
+        json={
+            "job_title": "ML Engineer",
+            "company": "Acme",
+            "questions": ["Why do you want to join Acme?"],
+        },
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert no_consent_res.status_code == 200, no_consent_res.text
+    a1 = no_consent_res.json()["answers"][0]
+    assert a1["provenance"] == "ai_consent_required"
+    assert a1["requires_user_input"] is True
+    assert a1["answer"] == ""
+
+    # 2. With AI consent + mocked LLM provider -> returns ai_grounded answer
+    authed.put("/api/account/ai-consent", json={"consented": True}, headers={"X-CSRF-Token": csrf})
+
+    class _FakeLLM:
+        name = "fake_llm"
+        model = "fake-model"
+
+        def generate(self, prompt: str, system_prompt: str = None, **kwargs) -> str:
+            return "I have built production ML pipelines matching Acme's stack."
+
+    monkeypatch.setattr("api.ai.providers.factory.get_provider", lambda cfg: _FakeLLM())
+
+    ai_res = client.post(
+        "/api/v3/extension/generate-answers",
+        json={
+            "job_title": "ML Engineer",
+            "company": "Acme",
+            "questions": ["Why do you want to join Acme?"],
+        },
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert ai_res.status_code == 200, ai_res.text
+    a2 = ai_res.json()["answers"][0]
+    assert a2["provenance"].startswith("ai_grounded:")
+    assert "production ML pipelines" in a2["answer"]
+    assert a2["requires_user_input"] is False
+
+
+def test_extension_generate_answers_openrouter_model_fallback(monkeypatch):
+    from api.ai.providers.base import ModelNotFoundError
+
+    login_res = client.post("/api/auth/demo-login")
+    assert login_res.status_code == 200
+    sid = unsign_session_id(login_res.cookies.get(settings.COOKIE_NAME), settings.SECRET_KEY)
+    csrf = generate_csrf_token(sid, settings.SECRET_KEY)
+    authed = TestClient(app, cookies=login_res.cookies)
+    authed.put("/api/account/ai-consent", json={"consented": True}, headers={"X-CSRF-Token": csrf})
+    code_res = authed.post("/api/v3/extension/pairing-code", headers={"X-CSRF-Token": csrf})
+    token = client.post("/api/v3/extension/pair", json={"pairing_code": code_res.json()["pairing_code"]}).json()["token"]
+
+    class _FallbackOpenRouter:
+        name = "openrouter"
+        model = "deepseek/deepseek-r1:free"
+
+        def generate(self, prompt: str, system_prompt: str = None, **kwargs) -> str:
+            if self.model != settings.OPENROUTER_MODEL:
+                raise ModelNotFoundError(f"Requested model '{self.model}' not found on OpenRouter.")
+            return "Built automated RAG pipelines in Python."
+
+    monkeypatch.setattr("api.ai.providers.factory.get_provider", lambda cfg: _FallbackOpenRouter())
+
+    res = client.post(
+        "/api/v3/extension/generate-answers",
+        json={
+            "job_title": "AI Engineer",
+            "company": "Acme",
+            "questions": ["Tell us about a time you used AI to solve a problem."],
+        },
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert res.status_code == 200, res.text
+    ans = res.json()["answers"][0]
+    assert ans["provenance"] == "ai_grounded:openrouter"
+    assert "RAG pipelines" in ans["answer"]
+    assert ans["requires_user_input"] is False
+
+
