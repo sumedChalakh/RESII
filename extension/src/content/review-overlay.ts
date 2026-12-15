@@ -37,7 +37,9 @@ export class ReviewOverlay {
   private currentFillingLabel: string = '';
   private filledCount: number = 0;
   private saidForYouList: SaidForYouItem[] = [];
-  private selectedCountry: string = 'India';
+  private selectedCountry: string = '';
+  private aiDrafting: boolean = false;
+  private aiDraftNote: string = '';
 
   private tailorEdits: TailorEditItem[] = [];
   private showOriginalSummary: boolean = false;
@@ -71,6 +73,9 @@ export class ReviewOverlay {
 
   updateAccountState(state: ExtensionState | null) {
     this.cachedState = state;
+    if (state?.profile?.location && !this.selectedCountry) {
+      this.selectedCountry = state.profile.location;
+    }
     if (state?.resumes && state.resumes.length > 0) {
       this.resumes = state.resumes;
       if (!this.selectedResumeId) {
@@ -99,6 +104,9 @@ export class ReviewOverlay {
     this.selectedResumeId = resumes.find((r) => r.is_primary)?.id || resumes[0]?.id || null;
     this.scanId = scanId;
     this.cachedState = state;
+    if (state?.profile?.location && !this.selectedCountry) {
+      this.selectedCountry = state.profile.location;
+    }
     this.onTrackCallback = onTrack;
     this.isOpen = forceOpen;
 
@@ -145,6 +153,9 @@ export class ReviewOverlay {
     this.isInactiveSession = true;
     this.currentUrl = url;
     this.cachedState = state;
+    if (state?.profile?.location && !this.selectedCountry) {
+      this.selectedCountry = state.profile.location;
+    }
     this.isOpen = true;
 
     this.remove(doc);
@@ -430,6 +441,9 @@ export class ReviewOverlay {
     const activeResume = this.resumes.find((r) => r.id === this.selectedResumeId) || this.resumes[0];
     const resumeFileName = activeResume?.title ? `${activeResume.title}.pdf` : 'Candidate_Resume.pdf';
     const eligibleFields = this.currentFields.filter((f) => f.approved && !f.requiresUserInput && f.proposedValue);
+    const aiDraftableFields = this.currentFields.filter(
+      (f) => !f.proposedValue && f.category !== 'sensitive_demographic' && f.category !== 'resume_file' && f.category !== 'cover_letter'
+    );
 
     // MODE 2: ACTIVELY FILLING
     if (this.fillState === 'filling') {
@@ -528,6 +542,18 @@ export class ReviewOverlay {
           </div>
 
           <!-- Said for you Section -->
+          ${this.aiDraftNote ? `
+            <div style="margin-bottom: 12px; font-size: 11px; color: #6b21a8; background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 6px; padding: 8px 10px;">
+              ${this.escapeHtml(this.aiDraftNote)}
+            </div>
+          ` : ''}
+          ${this.cachedState?.isConnected && aiDraftableFields.length > 0 ? `
+            <div style="margin-bottom: 14px;">
+              <button id="btn-ai-draft-answers" ${this.aiDrafting ? 'disabled' : ''} style="width: 100%; background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; border-radius: 8px; padding: 8px 10px; font-size: 11px; font-weight: 700; cursor: ${this.aiDrafting ? 'wait' : 'pointer'};">
+                ${this.aiDrafting ? 'Asking AI & checking saved facts...' : `✨ Ask AI to draft ${aiDraftableFields.length} remaining field(s)`}
+              </button>
+            </div>
+          ` : ''}
           <div style="margin-bottom: 20px;">
             <div style="font-weight: 800; font-size: 13px; color: #0f172a; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
               <span>Said for you</span>
@@ -659,6 +685,19 @@ export class ReviewOverlay {
             </div>
           </div>
 
+          ${isConnected && aiDraftableFields.length > 0 ? `
+            <div style="margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+              <button id="btn-ai-draft-answers" ${this.aiDrafting ? 'disabled' : ''} style="width: 100%; background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; border-radius: 8px; padding: 7px 10px; font-size: 11px; font-weight: 700; cursor: ${this.aiDrafting ? 'wait' : 'pointer'};">
+                ${this.aiDrafting ? 'Asking AI & checking saved facts...' : `✨ Ask AI to draft ${aiDraftableFields.length} unanswered field(s)`}
+              </button>
+            </div>
+          ` : ''}
+          ${this.aiDraftNote ? `
+            <div style="margin-bottom: 8px; font-size: 11px; color: #6b21a8; background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 6px; padding: 6px 8px;">
+              ${this.escapeHtml(this.aiDraftNote)}
+            </div>
+          ` : ''}
+
           <div style="max-height: 220px; overflow-y: auto; padding-right: 4px;">
             ${(eligibleFields.length > 0 ? eligibleFields : this.currentFields).map((field) => `
               <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 10px; margin-bottom: 6px; font-size: 11px;">
@@ -755,6 +794,11 @@ export class ReviewOverlay {
       <!-- Header -->
       <div style="padding: 14px 18px 10px 18px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; background: #ffffff;">
         <div style="display: flex; align-items: center; gap: 8px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L2 7L12 12L22 7L12 2Z" fill="#16a34a"/>
+            <path d="M2 17L12 22L22 17" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M2 12L12 17L22 12" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
           <span style="font-size: 18px; font-weight: 800; color: #0f172a; letter-spacing: -0.3px;">RESII</span>
           <span style="background: #ecfdf5; color: #059669; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px;">PRO</span>
         </div>
@@ -944,27 +988,24 @@ export class ReviewOverlay {
       });
     });
 
-    // Quick Connect button when unpaired
+    // Ask AI to draft unanswered custom/open questions
+    this.shadow.querySelector('#btn-ai-draft-answers')?.addEventListener('click', async () => {
+      const drafted = await this.draftMissingAnswersWithAi(doc);
+      if (drafted > 0 && this.fillState === 'completed') {
+        await this.executeAutofill(doc, false);
+      } else {
+        this.updateContent(doc);
+      }
+    });
+
+    // Quick Connect button when unpaired -> open Account Settings to generate a 1-time pairing code
     this.shadow.querySelector('#btn-quick-connect-resii')?.addEventListener('click', () => {
+      if (RESII_APP_DEFAULT) {
+        window.open(`${RESII_APP_DEFAULT}/account`, '_blank');
+      }
       const btn = this.shadow?.querySelector('#btn-quick-connect-resii') as HTMLButtonElement | null;
       if (btn) {
-        btn.disabled = true;
-        btn.textContent = 'Connecting...';
-      }
-      if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
-        chrome.runtime.sendMessage({ type: 'PAIR_EXTENSION', payload: { quickPair: true } }, (res) => {
-          if (res?.success && res.data) {
-            this.updateAccountState(res.data);
-          } else {
-            if (btn) {
-              btn.disabled = false;
-              btn.textContent = 'Open RESII';
-            }
-            if (RESII_APP_DEFAULT) {
-              window.open(`${RESII_APP_DEFAULT}/extension`, '_blank');
-            }
-          }
-        });
+        btn.textContent = 'Paste code in popup';
       }
     });
 
@@ -1060,16 +1101,91 @@ export class ReviewOverlay {
     }
   }
 
+  private draftMissingAnswersWithAi(doc: Document): Promise<number> {
+    const missingFields = this.currentFields.filter(
+      (f) => !f.proposedValue && f.category !== 'sensitive_demographic' && f.category !== 'resume_file' && f.category !== 'cover_letter'
+    );
+    if (missingFields.length === 0 || typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
+      return Promise.resolve(0);
+    }
+
+    this.aiDrafting = true;
+    this.aiDraftNote = '';
+    this.updateContent(doc);
+
+    return new Promise((resolve) => {
+      chrome.runtime.sendMessage(
+        {
+          type: 'GENERATE_ANSWERS',
+          payload: {
+            questions: missingFields.map((f) => f.label),
+            jobTitle: this.jobContext?.title || 'Role',
+            company: this.jobContext?.company || 'Employer',
+          },
+        },
+        (res) => {
+          this.aiDrafting = false;
+          const answers = res?.data?.answers || [];
+          let filledByAi = 0;
+          let needsConsent = false;
+          for (const item of answers) {
+            if (item?.provenance === 'ai_consent_required') needsConsent = true;
+            if (!item?.requires_user_input && item?.answer) {
+              const match = this.currentFields.find(
+                (f) => !f.proposedValue && f.label === item.question
+              );
+              if (match) {
+                match.proposedValue = item.answer;
+                match.requiresUserInput = false;
+                match.approved = true;
+                match.confidence = item.confidence || 0.85;
+                match.answeredByAi = String(item.provenance || '').startsWith('ai_grounded');
+                match.provenance = item.provenance === 'learned_fact' ? 'candidate_fact' : 'ai_grounded';
+                match.pillLabel = item.provenance === 'learned_fact' ? 'Saved Fact' : 'AI Smart Answer';
+                filledByAi++;
+              }
+            }
+          }
+          if (needsConsent) {
+            this.aiDraftNote = 'Enable AI Consent in Account Settings to generate AI answers for open-ended questions.';
+          } else if (filledByAi > 0) {
+            this.aiDraftNote = `Drafted ${filledByAi} answer(s) from your resume & saved facts.`;
+          } else if (res?.error) {
+            this.aiDraftNote = String(res.error);
+          } else {
+            this.aiDraftNote = 'No grounded answers available; type your answer on the form and RESII will save it as a Fact.';
+          }
+          resolve(filledByAi);
+        }
+      );
+    });
+  }
+
   /**
    * Executes animated form autofill with mascot, in-page progress pill,
    * live segmented tracker updates, and transition to "Said for you" completed summary.
    */
   private async executeAutofill(doc: Document, userTriggered: boolean) {
+    if (userTriggered && this.cachedState?.isConnected) {
+      const missingCount = this.currentFields.filter(
+        (f) => !f.proposedValue && f.category !== 'sensitive_demographic' && f.category !== 'resume_file' && f.category !== 'cover_letter'
+      ).length;
+      if (missingCount > 0) {
+        this.fillState = 'filling';
+        this.fillCurrentIndex = 0;
+        this.fillTotalCount = Math.max(1, this.currentFields.length);
+        this.currentFillingLabel = 'Drafting AI answers from your resume & saved facts...';
+        await this.draftMissingAnswersWithAi(doc);
+      }
+    }
+
     const eligibleFields = this.currentFields.filter(
       (f) => f.approved && !f.requiresUserInput && f.proposedValue
     );
 
     if (eligibleFields.length === 0) {
+      this.fillState = 'idle';
+      this.updateContent(doc);
       alert('No eligible form fields to autofill on this page.');
       return;
     }
