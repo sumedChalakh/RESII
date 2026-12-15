@@ -115,7 +115,7 @@ export class FieldClassifier {
     return false;
   }
 
-  private extractLabel(el: HTMLElement): string {
+  public extractLabel(el: HTMLElement): string {
     // 1. Check Google Forms question heading
     const googleFormItem = el.closest('[role="listitem"], .Qr7Oae, .geS5n, .freebirdFormviewerViewNumberedItemContainer');
     if (googleFormItem) {
@@ -232,6 +232,28 @@ export class FieldClassifier {
       if (combinedText.includes(sens)) {
         return 'sensitive_demographic';
       }
+    }
+
+    // 1b. Open-ended / behavioral screening questions & multiline textareas
+    //     Must run BEFORE university_name / phone / location so words like "college" or "Tell"
+    //     inside an essay prompt never misclassify as college_name or phone.
+    const isMultilineInput =
+      el.tagName === 'TEXTAREA' ||
+      (el.getAttribute('role') === 'textbox' && el.getAttribute('aria-multiline') === 'true');
+    const trimmedLabel = label.trim().toLowerCase();
+    const isLongPrompt = trimmedLabel.length > 65;
+    const isBehavioralPrompt = /^(tell\s+us|describe|explain|why\s+(?:do|are|did|would)|what\s+(?:made|did|changed|motivates|is\s+your)|how\s+(?:did|do|would)|share\s+a|give\s+an\s+example|in\s+your\s+opinion)/i.test(trimmedLabel);
+    if (isMultilineInput || isLongPrompt || isBehavioralPrompt) {
+      if (combinedText.includes('cover') && combinedText.includes('letter')) {
+        return 'cover_letter';
+      }
+      if (FIELD_CLASSIFICATION_RULES.work_authorization.regex.test(combinedText)) {
+        return 'work_authorization';
+      }
+      if (FIELD_CLASSIFICATION_RULES.requires_sponsorship.regex.test(combinedText)) {
+        return 'requires_sponsorship';
+      }
+      return 'screening_question';
     }
 
     // 2. Specific intent overrides before broad regexes
