@@ -1,9 +1,10 @@
-import React, { useEffect, Suspense, lazy } from 'react';
+import React, { useEffect, useRef, Suspense, lazy } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState, AppDispatch } from './store';
 import { fetchSession } from './store/authSlice';
 import { AppLayout } from './components/AppLayout';
+import { getCsrfToken } from './utils/csrf';
 
 // Route-level code splitting: one lazy chunk per page
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
@@ -32,6 +33,45 @@ export const App: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
   const location = useLocation();
   const { status, user } = useSelector((state: RootState) => state.auth);
+  const pairInFlightRef = useRef(false);
+
+  useEffect(() => {
+    if (!user) return;
+    window.dispatchEvent(new CustomEvent('resii-auth-ready'));
+
+    const onMessage = async (event: MessageEvent) => {
+      if (event.source !== window || event.origin !== window.location.origin) return;
+      if (event.data?.type !== 'RESII_EXT_NEEDS_PAIRING' || pairInFlightRef.current) return;
+      pairInFlightRef.current = true;
+      try {
+        const csrfToken = getCsrfToken();
+        const headers: Record<string, string> = {};
+        if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
+        const res = await fetch('/api/v3/extension/pairing-code', {
+          method: 'POST',
+          headers,
+          credentials: 'include',
+        });
+        if (!res.ok) return;
+        const data = await res.json().catch(() => ({}));
+        if (data?.pairing_code) {
+          window.postMessage(
+            { type: 'RESII_EXT_PAIR_CODE', pairingCode: data.pairing_code },
+            window.location.origin
+          );
+        }
+      } catch {
+        // Ignore silent bridge errors
+      } finally {
+        setTimeout(() => {
+          pairInFlightRef.current = false;
+        }, 5000);
+      }
+    };
+
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [user]);
 
   useEffect(() => {
     // Fire session check on boot
