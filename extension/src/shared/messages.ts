@@ -26,6 +26,7 @@ export type ExtensionMessage =
   | { type: 'TRACK_APPLICATION'; payload: TrackApplicationPayload }
   | { type: 'APPLICATION_TRACKED'; payload: { success: boolean; id?: string } }
   | { type: 'GENERATE_ANSWERS'; payload: { questions: string[]; jobTitle: string; company: string } }
+  | { type: 'SAVE_FACTS'; payload: { qa_pairs: Array<{ question: string; answer: string }>; facts?: Record<string, string> } }
   | { type: 'TAILOR_RESUME'; payload: { resumeId?: string; jobDescription: string; jobTitle?: string; companyName?: string } }
   | { type: 'MATCH_RESUME'; payload: { resumeId?: string; jobDescription: string } }
   | { type: 'APPLY_TAILORING'; payload: { reviewId: string; acceptedChanges: any[] } }
