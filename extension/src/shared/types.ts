@@ -108,6 +108,7 @@ export interface CandidateFacts {
   linkedin_url?: string;
   github_url?: string;
   portfolio_url?: string;
+  custom_answers?: Record<string, { question: string; answer: string; updated_at?: string }>;
   [key: string]: any;
 }
 
