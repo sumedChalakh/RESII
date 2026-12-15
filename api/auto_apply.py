@@ -51,17 +51,7 @@ def _get_user_facts(user_id: str) -> Dict[str, Any]:
     with SessionLocal() as db:
         f = db.query(CandidateFactsModel).filter(CandidateFactsModel.user_id == user_id).first()
         if not f:
-            f = CandidateFactsModel(
-                user_id=user_id,
-                facts={
-                    "work_authorization": "Authorized to work in country of residence",
-                    "requires_sponsorship": "No",
-                    "years_of_experience": "3+ years",
-                    "highest_education": "Bachelor's Degree",
-                    "notice_period": "2 weeks",
-                    "preferred_location": "Remote"
-                }
-            )
+            f = CandidateFactsModel(user_id=user_id, facts={})
             db.add(f)
             db.commit()
             db.refresh(f)
@@ -124,27 +114,50 @@ def update_facts(req: FactsUpdateRequest, user: UserSession = Depends(get_curren
         db.commit()
         return {"status": "updated", "facts": current_facts}
 
+@router.delete("/facts/custom/{fact_key}")
+def delete_custom_fact(fact_key: str, user: UserSession = Depends(get_current_user_required)):
+    with SessionLocal() as db:
+        f = db.query(CandidateFactsModel).filter(CandidateFactsModel.user_id == user.id).first()
+        if not f:
+            return {"status": "ok", "facts": {}}
+        current_facts = dict(f.facts or {})
+        custom = dict(current_facts.get("custom_answers") or {})
+        custom.pop(fact_key, None)
+        current_facts["custom_answers"] = custom
+        f.facts = current_facts
+        db.commit()
+        return {"status": "deleted", "facts": current_facts}
+
 @router.get("/saved-answers/all")
 def get_saved_answers(user: UserSession = Depends(get_current_user_required)):
     facts = _get_user_facts(user.id)
-    dynamic_answers = [
-        {
+    dynamic_answers = []
+    if facts.get("work_authorization") or facts.get("requires_sponsorship"):
+        dynamic_answers.append({
             "question": "What is your work authorization status?",
-            "answer": f"Work authorization: {facts.get('work_authorization', 'Authorized to work')}. Requires visa sponsorship: {facts.get('requires_sponsorship', 'No')}."
-        },
-        {
+            "answer": f"Work authorization: {facts.get('work_authorization', '')}. Requires visa sponsorship: {facts.get('requires_sponsorship', '')}."
+        })
+    if facts.get("years_of_experience"):
+        dynamic_answers.append({
             "question": "How many years of relevant experience do you have?",
-            "answer": f"I bring {facts.get('years_of_experience', 'several years of')} verified technical experience."
-        },
-        {
+            "answer": f"I bring {facts.get('years_of_experience')} of verified technical experience."
+        })
+    if facts.get("highest_education"):
+        dynamic_answers.append({
             "question": "What is your highest completed education level?",
-            "answer": f"{facts.get('highest_education', 'Bachelor of Science')}."
-        },
-        {
+            "answer": str(facts.get("highest_education"))
+        })
+    if facts.get("notice_period"):
+        dynamic_answers.append({
             "question": "What is your target notice period or availability?",
-            "answer": f"{facts.get('notice_period', '2 weeks notice')}."
-        }
-    ]
+            "answer": str(facts.get("notice_period"))
+        })
+    for item in (facts.get("custom_answers") or {}).values():
+        if isinstance(item, dict) and item.get("question") and item.get("answer"):
+            dynamic_answers.append({
+                "question": item["question"],
+                "answer": item["answer"],
+            })
     return {"answers": dynamic_answers}
 
 @router.post("/job-answers")
