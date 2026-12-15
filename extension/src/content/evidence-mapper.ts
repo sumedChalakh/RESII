@@ -325,10 +325,14 @@ export class EvidenceMapper {
         }
 
         case 'screening_question': {
-          if (facts?.years_of_experience) {
-            updated.proposedValue = `Based on my verified background (${facts.years_of_experience}), I deliver high-performance engineering, robust testing, and production reliability.`;
-            updated.provenance = 'ai_grounded';
-            updated.confidence = 0.75;
+          const learned = this.lookupCustomFact(field.label, facts);
+          if (learned) {
+            updated.proposedValue = learned;
+            updated.provenance = 'candidate_fact';
+            updated.confidence = 0.96;
+            updated.requiresUserInput = false;
+            updated.approved = true;
+            updated.pillLabel = 'Saved Fact';
           } else {
             updated.proposedValue = '';
             updated.requiresUserInput = true;
@@ -340,13 +344,44 @@ export class EvidenceMapper {
         }
 
         default: {
-          updated.requiresUserInput = true;
-          updated.approved = false;
+          const learned = this.lookupCustomFact(field.label, facts);
+          if (learned) {
+            updated.proposedValue = learned;
+            updated.provenance = 'candidate_fact';
+            updated.confidence = 0.96;
+            updated.requiresUserInput = false;
+            updated.approved = true;
+            updated.pillLabel = 'Saved Fact';
+          } else {
+            updated.requiresUserInput = true;
+            updated.approved = false;
+          }
         }
       }
 
       return updated;
     });
+  }
+
+  private normalizeFactKey(question: string): string {
+    return (question || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 160);
+  }
+
+  private lookupCustomFact(label: string, facts?: CandidateFacts): string {
+    const custom = facts?.custom_answers;
+    if (!custom || !label) return '';
+    const key = this.normalizeFactKey(label);
+    if (!key) return '';
+    const exact = custom[key];
+    if (exact && typeof exact.answer === 'string' && exact.answer.trim()) {
+      return exact.answer.trim();
+    }
+    return '';
   }
 
   private extractFirstName(fullName: string): string {
