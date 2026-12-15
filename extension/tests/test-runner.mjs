@@ -963,4 +963,49 @@ test('34. EvidenceMapper Has No Fabricated Candidate Fallbacks', () => {
   assert.ok(mapperSrc.includes('qualification'), 'EvidenceMapper should read qualification from facts');
 });
 
+test('35. Learned Facts Recall, No Canned Screening Text, SAVE_FACTS & AI Draft Wiring', () => {
+  const mapperSrc = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'content', 'evidence-mapper.ts'), 'utf8');
+  const indexSrc = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'content', 'index.ts'), 'utf8');
+  const overlaySrc = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'content', 'review-overlay.ts'), 'utf8');
+  const swSrc = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'background', 'service-worker.ts'), 'utf8');
+
+  // No canned screening_question fallback
+  assert.ok(!mapperSrc.includes('With strong expertise in Python, PyTorch'), 'EvidenceMapper must not return hardcoded canned screening_question text');
+  assert.ok(mapperSrc.includes('lookupCustomFact'), 'EvidenceMapper must look up learned custom_answers');
+
+  // No hardcoded India default in review-overlay
+  assert.ok(!overlaySrc.includes("selectedCountry = 'India'"), 'ReviewOverlay must not hardcode India as default country');
+
+  // Learned facts capture & SAVE_FACTS wiring
+  assert.ok(indexSrc.includes('attachLearnedFactsListener'), 'content/index.ts must attach learned facts listener');
+  assert.ok(indexSrc.includes("type: 'SAVE_FACTS'"), 'content/index.ts must dispatch SAVE_FACTS');
+  assert.ok(swSrc.includes("case 'SAVE_FACTS'"), 'service-worker.ts must handle SAVE_FACTS');
+
+  // AI Draft Answers wiring
+  assert.ok(overlaySrc.includes('btn-ai-draft-answers'), 'ReviewOverlay must render AI Draft Answers button');
+  assert.ok(overlaySrc.includes("type: 'GENERATE_ANSWERS'"), 'ReviewOverlay must send GENERATE_ANSWERS');
+});
+
+test('36. Behavioral Prompts & Contact Number Classification (No False Tel/College Matches)', () => {
+  const constantsSrc = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'shared', 'constants.ts'), 'utf8');
+  const classifierSrc = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'content', 'field-classifier.ts'), 'utf8');
+
+  // phone regex must use word boundary \btel\b (not bare tel) and include contact_number
+  assert.ok(constantsSrc.includes('\\btel\\b'), 'phone regex must use word boundary \\btel\\b so "Tell us" does not match phone');
+  assert.ok(constantsSrc.includes('contact[_\\-\\s]?number'), 'phone regex must match Contact number');
+
+  // Extract the phone regex literal from constants.ts and test it directly
+  const phoneMatch = constantsSrc.match(/phone:\s*\{\s*regex:\s*(\/.*?\/i)/);
+  assert.ok(phoneMatch, 'phone regex must exist in constants.ts');
+  const phoneRegex = eval(phoneMatch[1]);
+  assert.ok(phoneRegex.test('contact number'), 'phone regex must match "contact number"');
+  assert.ok(!phoneRegex.test('tell us about a time you used ai'), 'phone regex must NOT match "tell us about a time..."');
+
+  // Behavioral/multiline guard must run before university_name/phone rules
+  assert.ok(classifierSrc.includes('isBehavioralPrompt'), 'FieldClassifier must detect behavioral prompts as screening_question');
+  const idxGuard = classifierSrc.indexOf('isBehavioralPrompt');
+  const idxUni = classifierSrc.indexOf("return 'university_name'");
+  assert.ok(idxGuard > 0 && idxUni > idxGuard, 'Behavioral prompt guard must run before university_name override');
+});
+
 console.log('[Rezifi Extension Tests] All test suites passed!');
