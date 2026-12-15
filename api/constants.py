@@ -141,5 +141,13 @@ EXTENSION_CSRF_EXEMPT_PATHS = frozenset({
     "/api/v3/extension/tailor",
     "/api/v3/extension/match",
     "/api/v3/extension/generate-answers",
+    "/api/v3/extension/facts",
     "/api/v3/extension/track-application",
 })
+
+# Extension Q&A prompt context bounds (technical serialization invariants)
+EXTENSION_QA_SKILLS_LIMIT: int = 25
+EXTENSION_QA_EXPERIENCE_LIMIT: int = 6
+EXTENSION_QA_EDUCATION_LIMIT: int = 3
+EXTENSION_QA_PROJECTS_LIMIT: int = 5
+EXTENSION_QA_ANSWER_MAX_CHARS: int = 1200
