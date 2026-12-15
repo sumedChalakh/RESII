@@ -68,6 +68,14 @@ function ensureInitialized(): Promise<void> {
 
 ensureInitialized();
 
+chrome.runtime?.onStartup?.addListener(() => {
+  ensureInitialized().then(() => {
+    if (currentState.isConnected) {
+      syncCandidateData();
+    }
+  });
+});
+
 // ============================================================================
 // TAB-AWARE STATE REGISTRY & NAVIGATION LIFECYCLE
 // ============================================================================
@@ -730,6 +738,14 @@ chrome.runtime?.onMessage?.addListener((message: ExtensionMessage, sender, sendR
 
         case 'GET_STATE': {
           await ensureInitialized();
+
+chrome.runtime?.onStartup?.addListener(() => {
+  ensureInitialized().then(() => {
+    if (currentState.isConnected) {
+      syncCandidateData();
+    }
+  });
+});
           if (currentState.isConnected && !currentState.profile) {
             await syncCandidateData();
           }
@@ -800,6 +816,23 @@ chrome.runtime?.onMessage?.addListener((message: ExtensionMessage, sender, sendR
           const { questions, jobTitle, company } = message.payload;
           const answers = await apiClient.generateAnswers(jobTitle, company, questions);
           sendResponse({ success: true, data: answers });
+          break;
+        }
+
+        case 'SAVE_FACTS': {
+          if (!currentState.isConnected) {
+            sendResponse({ success: false, error: 'Extension not connected' });
+            break;
+          }
+          const saved = await apiClient.saveFacts(message.payload);
+          if (saved?.facts) {
+            currentState.facts = saved.facts;
+            chrome.storage?.local?.set({
+              resii_cache: buildMinimalStorageCache(currentState),
+            });
+            notifyStateUpdate();
+          }
+          sendResponse({ success: true, data: saved });
           break;
         }
 
