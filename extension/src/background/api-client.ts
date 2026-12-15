@@ -249,6 +249,18 @@ export class ResiiApiClient {
     return await res.json();
   }
 
+  async saveFacts(payload: { qa_pairs: Array<{ question: string; answer: string }>; facts?: Record<string, string> }) {
+    const res = await fetch(`${this.baseUrl}/api/v3/extension/facts`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) {
+      throw new Error(`Failed to save learned facts (${res.status})`);
+    }
+    return await res.json();
+  }
+
   async tailorResume(resumeId: string, jobDescription: string, jobTitle: string, companyName: string): Promise<any> {
     const res = await fetch(`${this.baseUrl}/api/v3/extension/tailor`, {
       method: 'POST',
