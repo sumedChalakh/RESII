@@ -11,6 +11,73 @@ console.log('[RESII Assistant] Content Script Loaded on:', window.location.href)
 let cachedState: ExtensionState | null = null;
 let currentJobContext: JobContext | null = null;
 let lastRawFieldCount: number = 0;
+let latestMappedFields: ReturnType<typeof evidenceMapper.mapCandidateEvidence> = [];
+const observedFactForms = new WeakSet<HTMLElement>();
+const pendingLearnedFacts = new Map<string, { question: string; answer: string }>();
+let learnFlushTimer: any = null;
+
+function flushLearnedFacts() {
+  if (learnFlushTimer) {
+    clearTimeout(learnFlushTimer);
+    learnFlushTimer = null;
+  }
+  if (pendingLearnedFacts.size === 0 || !cachedState?.isConnected) return;
+  if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return;
+
+  const qa_pairs = Array.from(pendingLearnedFacts.values());
+  pendingLearnedFacts.clear();
+  chrome.runtime.sendMessage({ type: 'SAVE_FACTS', payload: { qa_pairs } }).catch?.(() => {});
+}
+
+function attachLearnedFactsListener(form: HTMLElement) {
+  if (observedFactForms.has(form)) return;
+  observedFactForms.add(form);
+
+  const captureFieldFact = (evt: Event) => {
+    if (!evt.isTrusted) return;
+    const target = evt.target as HTMLElement | null;
+    if (!target || !cachedState?.isConnected) return;
+    const tag = (target.tagName || '').toLowerCase();
+    if (!['input', 'textarea', 'select'].includes(tag)) return;
+    const typeAttr = (target.getAttribute('type') || (target as any).type || '').toLowerCase();
+    if (['password', 'hidden', 'file', 'submit', 'button', 'reset', 'image'].includes(typeAttr)) return;
+
+    const val = ((target as HTMLInputElement).value || '').trim();
+    if (!val || val.length > 2000) return;
+
+    const elId = target.id || '';
+    const elName = target.getAttribute('name') || '';
+    const resiiId = target.getAttribute('data-resii-id') || '';
+    const matched = latestMappedFields.find(
+      (f) =>
+        (resiiId && f.selector === `[data-resii-id="${resiiId}"]`) ||
+        (elId && f.elementId === elId) ||
+        (elName && f.name === elName)
+    );
+    if (matched?.category === 'sensitive_demographic') return;
+
+    const rawLabel = (
+      matched?.label ||
+      fieldClassifier.extractLabel(target) ||
+      target.getAttribute('placeholder') ||
+      elName ||
+      elId
+    ).trim();
+    const lowerLabel = rawLabel.toLowerCase();
+    if (!rawLabel || rawLabel.startsWith('Field ') || lowerLabel === 'your answer' || lowerLabel === 'answer') {
+      return;
+    }
+
+    pendingLearnedFacts.set(lowerLabel, { question: rawLabel, answer: val });
+    if (learnFlushTimer) clearTimeout(learnFlushTimer);
+    learnFlushTimer = setTimeout(flushLearnedFacts, 500);
+  };
+
+  form.addEventListener('change', captureFieldFact, true);
+  form.addEventListener('blur', captureFieldFact, true);
+  form.addEventListener('submit', () => flushLearnedFacts(), true);
+  window.addEventListener('pagehide', () => flushLearnedFacts());
+}
 
 function extractRawFields(adapter: ReturnType<typeof pageDetector.detectAdapter>) {
   if (!adapter) return [];
@@ -63,6 +130,11 @@ function initializePageAssistant(forceOpen: boolean = false) {
         candidateFacts,
         cachedState?.resumes || []
       );
+      latestMappedFields = mappedFields;
+      const targetForm = adapter.findForm(document) || document.body;
+      if (targetForm) {
+        attachLearnedFactsListener(targetForm);
+      }
 
       const scanId = `resii_${Date.now()}`;
 
@@ -142,9 +214,10 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
           }
 
           case 'STATE_UPDATED': {
+            const wasConnected = Boolean(cachedState?.isConnected);
             cachedState = message.payload;
             reviewOverlay.updateAccountState(cachedState);
-            if (currentJobContext) {
+            if (currentJobContext && wasConnected !== Boolean(cachedState?.isConnected)) {
               initializePageAssistant(reviewOverlay.isMountedAndOpen());
             }
             sendResponse({ success: true });
