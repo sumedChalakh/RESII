@@ -49,7 +49,7 @@ export const FIELD_CLASSIFICATION_RULES: Record<string, { regex: RegExp; confide
     confidence: 0.98
   },
   phone: {
-    regex: /(phone|mobile|tel|telephone|cell)/i,
+    regex: /(phone|mobile|\btel\b|telephone|\bcell\b|contact[_\-\s]?number|whatsapp[_\-\s]?number)/i,
     confidence: 0.95
   },
   work_authorization: {
