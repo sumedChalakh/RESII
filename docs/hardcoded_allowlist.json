@@ -1037,14 +1037,14 @@
   },
   {
     "file": "extension/src/background/service-worker.ts",
-    "line": 100,
+    "line": 108,
     "category": "URL_OR_HOST",
     "value": "localhost",
     "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
   },
   {
     "file": "extension/src/background/service-worker.ts",
-    "line": 101,
+    "line": 109,
     "category": "URL_OR_HOST",
     "value": "127.0.0.1",
     "justification": "Third-party external ATS domain match pattern / dev test-form host check for browser extension."
