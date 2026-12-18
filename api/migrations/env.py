@@ -19,6 +19,17 @@ if config.config_file_name is not None:
 
 target_metadata = Base.metadata
 
+_FTS_IGNORED_PREFIXES = ("job_listings_fts", "job_listings_trigram")
+
+
+def include_object(object, name, type_, reflected, compare_to):
+    """Exclude SQLite FTS5 virtual and shadow tables from Alembic autogenerate checks."""
+    if type_ == "table" and name:
+        for prefix in _FTS_IGNORED_PREFIXES:
+            if name == prefix or name.startswith(f"{prefix}_"):
+                return False
+    return True
+
 
 def _resolve_database_url() -> str:
     configured = config.get_main_option("sqlalchemy.url")
@@ -40,6 +51,7 @@ def run_migrations_offline() -> None:
         target_metadata=target_metadata,
         literal_binds=True,
         render_as_batch=url.startswith("sqlite"),
+        include_object=include_object,
         dialect_opts={"paramstyle": "named"},
     )
 
@@ -64,6 +76,7 @@ def run_migrations_online() -> None:
             connection=connection,
             target_metadata=target_metadata,
             render_as_batch=url.startswith("sqlite"),
+            include_object=include_object,
         )
 
         with context.begin_transaction():
