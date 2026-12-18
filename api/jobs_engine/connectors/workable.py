@@ -40,7 +40,7 @@ class WorkableConnector(BaseJobConnector):
         if resp.status_code in (401, 403, 404):
             return []
         resp.raise_for_status()
-        data = resp.json()
+        data = self._safe_json(resp, url)
         return data.get("jobs", []) if isinstance(data, dict) else []
 
     def normalize_job(self, raw: Dict[str, Any], company_meta: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
@@ -52,9 +52,9 @@ class WorkableConnector(BaseJobConnector):
         default_country = meta.get("country", "India")
         subdomain = meta.get("ats_board_token") or "workable"
 
-        raw_id = str(raw.get("shortcode") or raw.get("id", ""))
-        title = raw.get("title", "").strip()
-        raw_desc = raw.get("description", "")
+        raw_id = str(raw.get("shortcode") or raw.get("id") or "").strip()
+        title = (raw.get("title") or "").strip()
+        raw_desc = raw.get("description") or ""
         clean_desc = strip_html(raw_desc)
 
         city = raw.get("city")
