@@ -36,22 +36,22 @@ class AdzunaConnector(BaseJobConnector):
         if resp.status_code == 404:
             return []
         resp.raise_for_status()
-        data = resp.json()
-        return data.get("results", [])
+        data = self._safe_json(resp, url)
+        return data.get("results", []) if isinstance(data, dict) else []
 
     def normalize_job(self, raw: Dict[str, Any], company_meta: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-        raw_id = str(raw.get("id", ""))
-        title = raw.get("title", "").strip()
+        raw_id = str(raw.get("id") or "").strip()
+        title = (raw.get("title") or "").strip()
         title_clean = strip_html(title)
 
-        comp_data = raw.get("company", {})
-        comp_name = comp_data.get("display_name", "Employer") if isinstance(comp_data, dict) else str(comp_data)
+        comp_data = raw.get("company")
+        comp_name = (comp_data.get("display_name") or "Employer") if isinstance(comp_data, dict) else (str(comp_data) if comp_data else "Employer")
 
-        raw_desc = raw.get("description", "")
+        raw_desc = raw.get("description") or ""
         clean_desc = strip_html(raw_desc)
 
-        loc_data = raw.get("location", {})
-        location_name = loc_data.get("display_name", "India") if isinstance(loc_data, dict) else str(loc_data)
+        loc_data = raw.get("location")
+        location_name = (loc_data.get("display_name") or "India") if isinstance(loc_data, dict) else (str(loc_data) if loc_data else "India")
 
         country = "India" if "india" in location_name.lower() else "Global"
         city = None
