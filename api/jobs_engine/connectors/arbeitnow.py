@@ -31,17 +31,17 @@ class ArbeitnowConnector(BaseJobConnector):
         if resp.status_code == 404:
             return []
         resp.raise_for_status()
-        data = resp.json()
+        data = self._safe_json(resp, self.BASE_URL)
         return data.get("data", []) if isinstance(data, dict) else []
 
     def normalize_job(self, raw: Dict[str, Any], company_meta: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """Normalizes Arbeitnow job JSON into RESII JobListing schema."""
-        slug = str(raw.get("slug", ""))
-        title = raw.get("title", "").strip()
-        comp_name = raw.get("company_name", "Employer").strip()
-        app_url = raw.get("url") or f"https://www.arbeitnow.com/jobs/{slug}"
+        slug = str(raw.get("slug") or "").strip()
+        title = (raw.get("title") or "").strip()
+        comp_name = (raw.get("company_name") or "Employer").strip()
+        app_url = raw.get("url") or (f"https://www.arbeitnow.com/jobs/{slug}" if slug else "")
 
-        raw_desc = raw.get("description", "")
+        raw_desc = raw.get("description") or ""
         clean_desc = strip_html(raw_desc)
 
         is_remote = bool(raw.get("remote", False))
