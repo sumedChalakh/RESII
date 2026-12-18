@@ -10,40 +10,12 @@ thresholds, and clamps used by:
 from dataclasses import dataclass, field
 from typing import Dict, Tuple
 
+from api.jobs_engine.taxonomy import SKILL_ALIAS_TO_CANONICAL
+
 POLICY_VERSION: str = "2026.1"
 
 CANONICAL_SKILL_MAP: Dict[str, str] = {
-    "postgres": "postgresql",
-    "postgresql": "postgresql",
-    "react.js": "react",
-    "reactjs": "react",
-    "react": "react",
-    "k8s": "kubernetes",
-    "kubernetes": "kubernetes",
-    "golang": "go",
-    "go": "go",
-    "node": "node.js",
-    "nodejs": "node.js",
-    "node.js": "node.js",
-    "ts": "typescript",
-    "typescript": "typescript",
-    "js": "javascript",
-    "javascript": "javascript",
-    "py": "python",
-    "python": "python",
-    "fastapi": "fastapi",
-    "django": "django",
-    "flask": "flask",
-    "aws": "aws",
-    "gcp": "gcp",
-    "azure": "azure",
-    "docker": "docker",
-    "git": "git",
-    "linux": "linux",
-    "pytorch": "pytorch",
-    "tensorflow": "tensorflow",
-    "nextjs": "next.js",
-    "next.js": "next.js",
+    alias: canonical.lower() for alias, canonical in SKILL_ALIAS_TO_CANONICAL.items()
 }
 
 ROLE_TAXONOMIES: Dict[str, Tuple[str, ...]] = {
