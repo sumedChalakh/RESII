@@ -2,7 +2,7 @@ import os
 import sqlite3
 import datetime
 from typing import Generator
-from sqlalchemy import create_engine, event, or_, and_
+from sqlalchemy import create_engine, event, or_, and_, inspect as sa_inspect
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import sessionmaker, Session
 from api.config import settings
@@ -323,14 +323,30 @@ def seed_initial_companies(db: Session):
 
 def init_db(custom_engine=None):
     """
-    Initializes database schema and executes idempotent migrations/seeding.
-    Safe to run repeatedly on startup.
+    Initializes database schema and executes idempotent seeding.
+    In production, on non-SQLite databases (e.g. PostgreSQL), or when Alembic
+    already tracks the database (`alembic_version` exists), schema DDL is owned
+    exclusively by Alembic so startup never creates tables out-of-band.
     """
     target_engine = custom_engine or engine
     try:
-        Base.metadata.create_all(bind=target_engine, checkfirst=True)
+        has_alembic = sa_inspect(target_engine).has_table("alembic_version")
     except Exception:
-        pass
+        has_alembic = False
+
+    allow_create_all = (
+        os.getenv("RESII_AUTO_CREATE_TABLES") == "1"
+        or (
+            not has_alembic
+            and settings.ENVIRONMENT != "production"
+            and target_engine.dialect.name == "sqlite"
+        )
+    )
+    if allow_create_all:
+        try:
+            Base.metadata.create_all(bind=target_engine, checkfirst=True)
+        except Exception:
+            pass
 
     # Idempotent SQLite-only schema compatibility checks
     if target_engine.dialect.name == "sqlite":
@@ -419,10 +435,43 @@ def init_db(custom_engine=None):
                     if "locked_until" not in cols_ep2:
                         conn.execute(text("ALTER TABLE extension_pairing_codes ADD COLUMN locked_until FLOAT"))
                     conn.commit()
+
+                # Phase 3 job taxonomy & structured metadata columns
+                r_jl = conn.execute(text("PRAGMA table_info(job_listings)")).fetchall()
+                cols_jl = [row[1] for row in r_jl]
+                if len(cols_jl) > 0:
+                    if "state" not in cols_jl:
+                        conn.execute(text("ALTER TABLE job_listings ADD COLUMN state VARCHAR(128)"))
+                        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_job_listings_state ON job_listings (state)"))
+                    if "functions" not in cols_jl:
+                        conn.execute(text("ALTER TABLE job_listings ADD COLUMN functions JSON NOT NULL DEFAULT '[]'"))
+                    if "industries" not in cols_jl:
+                        conn.execute(text("ALTER TABLE job_listings ADD COLUMN industries JSON NOT NULL DEFAULT '[]'"))
+                    if "normalized_skills" not in cols_jl:
+                        conn.execute(text("ALTER TABLE job_listings ADD COLUMN normalized_skills JSON NOT NULL DEFAULT '[]'"))
+                    if "internship_duration" not in cols_jl:
+                        conn.execute(text("ALTER TABLE job_listings ADD COLUMN internship_duration VARCHAR(64)"))
+                    if "is_paid" not in cols_jl:
+                        conn.execute(text("ALTER TABLE job_listings ADD COLUMN is_paid BOOLEAN"))
+                    if "degree_requirements" not in cols_jl:
+                        conn.execute(text("ALTER TABLE job_listings ADD COLUMN degree_requirements JSON NOT NULL DEFAULT '[]'"))
+                    if "graduation_batch" not in cols_jl:
+                        conn.execute(text("ALTER TABLE job_listings ADD COLUMN graduation_batch VARCHAR(64)"))
+                    if "visa_sponsorship" not in cols_jl:
+                        conn.execute(text("ALTER TABLE job_listings ADD COLUMN visa_sponsorship BOOLEAN"))
+                    conn.commit()
         except Exception:
             pass
 
-    # Seed business data, demo data, and company registry if appropriate
+    # Seed business data, demo data, and company registry if schema tables are present
+    try:
+        insp_after = sa_inspect(target_engine)
+        has_core_tables = insp_after.has_table("users") and insp_after.has_table("companies")
+    except Exception:
+        has_core_tables = False
+    if not has_core_tables:
+        return
+
     sm = sessionmaker(autocommit=False, autoflush=False, bind=target_engine)
     with sm() as db:
         try:
@@ -432,3 +481,8 @@ def init_db(custom_engine=None):
             db.rollback()
         seed_demo_data(db)
         seed_initial_companies(db)
+        try:
+            from api.jobs_engine.search import get_search_backend
+            get_search_backend(db).ensure_schema(db)
+        except Exception:
+            db.rollback()
