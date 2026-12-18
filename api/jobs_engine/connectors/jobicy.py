@@ -35,17 +35,17 @@ class JobicyConnector(BaseJobConnector):
         if resp.status_code == 404:
             return []
         resp.raise_for_status()
-        data = resp.json()
+        data = self._safe_json(resp, self.BASE_URL)
         return data.get("jobs", []) if isinstance(data, dict) else []
 
     def normalize_job(self, raw: Dict[str, Any], company_meta: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """Normalizes Jobicy job item into RESII JobListing schema."""
-        raw_id = str(raw.get("id", ""))
-        title = raw.get("jobTitle", "").strip()
-        comp_name = raw.get("companyName", "Employer").strip()
-        app_url = raw.get("url") or f"https://jobicy.com/jobs/{raw_id}"
+        raw_id = str(raw.get("id") or "").strip()
+        title = (raw.get("jobTitle") or "").strip()
+        comp_name = (raw.get("companyName") or "Employer").strip()
+        app_url = raw.get("url") or (f"https://jobicy.com/jobs/{raw_id}" if raw_id else "")
 
-        raw_desc = raw.get("jobDescription") or raw.get("jobExcerpt", "")
+        raw_desc = raw.get("jobDescription") or raw.get("jobExcerpt") or ""
         clean_desc = strip_html(raw_desc)
 
         job_geo = raw.get("jobGeo") or "Anywhere / Remote"
