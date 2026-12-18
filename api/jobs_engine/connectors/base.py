@@ -1,3 +1,6 @@
+import datetime
+import email.utils
+import logging
 import time
 import socket
 import ipaddress
@@ -89,6 +92,23 @@ class BaseJobConnector(ABC):
         from api.config import settings
         self.timeout = timeout if timeout is not None else settings.jobs.CONNECTOR_REQUEST_TIMEOUT_SECONDS
         self.max_retries = max_retries if max_retries is not None else settings.jobs.CONNECTOR_MAX_RETRIES
+        self._logger = logging.getLogger("resii.jobs_connectors")
+        self.reset_telemetry()
+
+    def reset_telemetry(self) -> None:
+        self.requests_made: int = 0
+        self.rate_limit_responses: int = 0
+        self.retry_count: int = 0
+        self.errors: List[str] = []
+
+    def get_telemetry(self) -> Dict[str, Any]:
+        return {
+            "requests_made": self.requests_made,
+            "rate_limit_responses": self.rate_limit_responses,
+            "retry_count": self.retry_count,
+            "errors": list(self.errors),
+            "error_count": len(self.errors),
+        }
 
     def _execute_bounded_request(
         self,
@@ -148,24 +168,66 @@ class BaseJobConnector(ABC):
 
         raise ValueError(f"SSRF Protection: Exceeded maximum allowed redirects ({MAX_REDIRECTS}) for {initial_url}")
 
+    def _parse_retry_after(self, raw_header: Optional[str], default_delay: float) -> float:
+        """Parses numeric or HTTP-date Retry-After headers safely within bounded worker limits."""
+        if not raw_header:
+            return default_delay
+        raw_s = raw_header.strip()
+        try:
+            return min(5.0, max(0.05, float(raw_s)))
+        except ValueError:
+            pass
+        try:
+            dt = email.utils.parsedate_to_datetime(raw_s)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=datetime.timezone.utc)
+            delta = (dt - datetime.datetime.now(datetime.timezone.utc)).total_seconds()
+            return min(5.0, max(0.05, delta))
+        except Exception:
+            return default_delay
+
+    def _safe_json(self, resp: httpx.Response, url: str = "") -> Any:
+        """Decodes JSON response safely, recording structured error telemetry on malformed payloads."""
+        try:
+            return resp.json()
+        except Exception as e:
+            msg = f"Malformed JSON from {url or 'connector'}: {str(e)[:120]}"
+            self.errors.append(msg)
+            self._logger.warning(msg)
+            raise ValueError(msg) from e
+
     def _safe_get(self, url: str, params: Optional[Dict[str, Any]] = None, headers: Optional[Dict[str, str]] = None) -> httpx.Response:
-        """Executes HTTP GET with bounded retries, per-hop SSRF validation, and exponential backoff."""
+        """Executes HTTP GET with bounded retries, Retry-After support, SSRF validation, and exponential backoff."""
         last_exc = None
         for attempt in range(self.max_retries + 1):
             try:
+                self.requests_made += 1
                 resp = self._execute_bounded_request("GET", url, params=params, headers=headers)
+                if resp.status_code == 429:
+                    self.rate_limit_responses += 1
+                    self._logger.warning(f"HTTP 429 rate-limit from {url} (attempt {attempt + 1}/{self.max_retries + 1})")
                 if resp.status_code in (429, 500, 502, 503, 504):
                     if attempt < self.max_retries:
-                        time.sleep(0.5 * (attempt + 1))
+                        self.retry_count += 1
+                        default_delay = min(4.0, 0.5 * (2 ** attempt))
+                        retry_after = resp.headers.get("Retry-After") if hasattr(resp, "headers") and resp.headers else None
+                        delay = self._parse_retry_after(retry_after, default_delay)
+                        time.sleep(delay)
                         continue
+                    self.errors.append(f"HTTP {resp.status_code} from {url}")
+                elif resp.status_code >= 400 and resp.status_code != 404:
+                    self.errors.append(f"HTTP {resp.status_code} from {url}")
                 return resp
             except (httpx.TimeoutException, httpx.NetworkError, httpx.RequestError) as e:
                 last_exc = e
                 if attempt < self.max_retries:
-                    time.sleep(0.5 * (attempt + 1))
+                    self.retry_count += 1
+                    time.sleep(min(4.0, 0.5 * (2 ** attempt)))
                     continue
+                self.errors.append(f"{type(e).__name__}: {str(e)[:120]}")
             except ValueError as ve:
                 # SSRF or validation error must fail immediately without retrying
+                self.errors.append(f"Validation/SSRF: {str(ve)[:120]}")
                 raise ve
         if last_exc:
             raise last_exc
