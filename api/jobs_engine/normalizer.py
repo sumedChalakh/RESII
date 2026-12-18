@@ -1,27 +1,21 @@
 import re
 import html
-from typing import List, Optional, Tuple, Dict, Any
-
-# Canonical Technical Skills Lexicon
-TECH_SKILLS_LEXICON = [
-    # Languages
-    "Python", "TypeScript", "JavaScript", "Go", "Golang", "Rust", "Java", "C++", "C#", "Ruby", "PHP", "Swift", "Kotlin", "Scala", "SQL", "HTML", "CSS", "Bash", "Shell",
-    # Frontend
-    "React", "Next.js", "Vue", "Angular", "Svelte", "Redux", "Tailwind CSS", "Vite", "Webpack",
-    # Backend & Frameworks
-    "FastAPI", "Django", "Flask", "Node.js", "Express", "Spring Boot", "NestJS", "Ruby on Rails", "ASP.NET", "GraphQL", "REST API", "gRPC",
-    # AI / ML / Data
-    "Machine Learning", "Deep Learning", "LLM", "Generative AI", "NLP", "PyTorch", "TensorFlow", "Scikit-Learn", "Hugging Face", "LangChain", "LlamaIndex", "Pandas", "NumPy", "Apache Spark", "Airflow", "Databricks", "OpenAI",
-    # Cloud & DevOps
-    "AWS", "GCP", "Google Cloud", "Azure", "Docker", "Kubernetes", "Terraform", "CI/CD", "GitHub Actions", "Kafka", "RabbitMQ", "Linux", "Prometheus", "Grafana",
-    # Databases & Storage
-    "PostgreSQL", "Postgres", "MySQL", "MongoDB", "Redis", "Elasticsearch", "Cassandra", "Snowflake", "BigQuery", "DynamoDB", "SQLite"
-]
-
-import re
-import html
 from html.parser import HTMLParser
 from typing import List, Optional, Tuple, Dict, Any
+
+from api.jobs_engine.taxonomy import (
+    CANONICAL_SKILL_LIST,
+    classify_job_functions,
+    classify_job_industries,
+    extract_posting_metadata,
+    extract_skills_from_text,
+    normalize_location_fields,
+    normalize_skill_list,
+)
+
+# Canonical Technical Skills Lexicon (derived from centralized taxonomy)
+TECH_SKILLS_LEXICON = list(CANONICAL_SKILL_LIST)
+
 
 class _TextExtractingParser(HTMLParser):
     """
@@ -73,61 +67,75 @@ def strip_html(html_str: Optional[str]) -> str:
 
 
 def extract_skills(text: str) -> List[str]:
-    """Extracts genuine technical skills found explicitly in text using regex word boundaries."""
-    if not text:
-        return []
-    text_lower = text.lower()
-    matched = []
-    for skill in TECH_SKILLS_LEXICON:
-        # Match case-insensitively with word boundaries
-        pattern = r'\b' + re.escape(skill.lower()) + r'\b'
-        if re.search(pattern, text_lower):
-            matched.append(skill)
-    # Canonical deduplication
-    seen = set()
-    deduped = []
-    for s in matched:
-        if s.lower() not in seen:
-            seen.add(s.lower())
-            deduped.append(s)
-    return deduped
+    """Extracts normalized technical skills found explicitly in text using boundary-safe matching."""
+    return extract_skills_from_text(text)
 
 
 def infer_workplace_type(title: str, location: str, text: str) -> str:
     """Infers workplace type: remote, hybrid, or on_site."""
     combined = f"{title} {location} {text[:500]}".lower()
-    if "remote" in combined or "anywhere" in combined or "work from home" in combined or "wfh" in combined:
+    if re.search(r"\b(remote|anywhere|work from home|wfh)\b", combined):
         return "remote"
-    if "hybrid" in combined or "flexible" in combined:
+    if re.search(r"\b(hybrid|flexible)\b", combined):
         return "hybrid"
     return "on_site"
 
 
 def infer_experience_level(title: str, text: str) -> str:
-    """Infers experience level: internship, fresher, 0-2 yrs, mid, senior, lead."""
-    combined = f"{title} {text[:600]}".lower()
-    
-    if "intern" in combined or "internship" in combined or "co-op" in combined:
+    """
+    Infers experience level using strict word-boundary rules and title-first precedence
+    to avoid false positives (e.g. 'internal' or 'international' matching 'intern').
+    """
+    title_l = (title or "").lower()
+    body_l = (text or "")[:600].lower()
+
+    # 1. Title-level signals (highest confidence)
+    if re.search(r"\b(intern|internship|internships|co-op|coop)\b", title_l):
         return "internship"
-    if "principal" in combined or "architect" in combined or "staff" in combined or "director" in combined or "vp" in combined or "head of" in combined:
+    if re.search(r"\b(director|vp|vice president|head of)\b", title_l):
+        return "director"
+    if re.search(r"\b(principal|architect|staff)\b", title_l):
         return "lead"
-    if "senior" in combined or "sr." in combined or "sr " in combined or "lead" in combined or "5+" in combined or "6+" in combined:
+    if re.search(r"\b(senior|sr\.?|lead)\b", title_l):
         return "senior"
-    if "0-2" in combined or "1-2" in combined or "1-3" in combined or "0 to 2" in combined or "1 to 2" in combined:
-        return "0-2 yrs"
-    if "fresher" in combined or "graduate" in combined or "entry level" in combined or "junior" in combined or "entry" in combined:
+    if re.search(r"\b(fresher|graduate|entry[\s-]level|new grad)\b", title_l):
         return "fresher"
+    if re.search(r"\b(0-2|1-2|1-3|0 to 2|1 to 2)\b", f"{title_l} {body_l}"):
+        return "0-2 yrs"
+    if re.search(r"\b(junior|jr\.?)\b", title_l):
+        return "entry_level"
+    if re.search(r"\bassociate\b", title_l):
+        return "associate"
+
+    # 2. Body-level fallback signals (strict boundaries)
+    if re.search(r"\b(internship|co-op|summer intern|winter intern)\b", body_l):
+        return "internship"
+    if re.search(r"\b(principal|architect|staff)\b", body_l):
+        return "lead"
+    if re.search(r"\b(senior|5\+|6\+|7\+|8\+)\b", body_l):
+        return "senior"
+    if re.search(r"\b(fresher|graduate|entry[\s-]level|new grad)\b", body_l):
+        return "fresher"
+    if re.search(r"\b(junior|associate)\b", body_l):
+        return "entry_level"
     return "mid"
 
 
 def infer_employment_type(title: str, text: str) -> str:
-    """Infers employment type: full_time, part_time, contract, internship."""
-    combined = f"{title} {text[:500]}".lower()
-    if "intern" in combined or "internship" in combined:
+    """Infers employment type: internship, co_op, apprenticeship, contract, part_time, full_time."""
+    title_l = (title or "").lower()
+    body_l = (text or "")[:500].lower()
+    combined = f"{title_l} {body_l}"
+
+    if re.search(r"\b(co-op|coop)\b", title_l):
+        return "co_op"
+    if re.search(r"\b(apprentice|apprenticeship)\b", title_l):
+        return "apprenticeship"
+    if re.search(r"\b(intern|internship|internships)\b", title_l) or re.search(r"\b(internship|summer intern)\b", body_l):
         return "internship"
-    if "contract" in combined or "freelance" in combined or "contractor" in combined:
+    if re.search(r"\b(contract|freelance|contractor)\b", combined):
         return "contract"
-    if "part-time" in combined or "part time" in combined:
+    if re.search(r"\b(part-time|part time)\b", combined):
         return "part_time"
     return "full_time"
 
@@ -193,3 +201,60 @@ def parse_salary(
         formatted = f"Up to {curr} {s_max:,.0f}"
 
     return s_min, s_max, curr, formatted
+
+
+def enrich_normalized_job(norm: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Uniformly enriches a connector's normalized job dict with Phase 3 taxonomy fields:
+    - normalized `country`, `state`, `city`
+    - `functions`, `industries`, `normalized_skills`
+    - optional `internship_duration`, `is_paid`, `degree_requirements`,
+      `graduation_batch`, `visa_sponsorship` (None/[] when unknown)
+    """
+    title = norm.get("job_title") or ""
+    desc = norm.get("description") or ""
+    dept = norm.get("department")
+    company_name = norm.get("company_name")
+
+    country, state, city = normalize_location_fields(
+        norm.get("location"),
+        raw_country=norm.get("country"),
+        existing_city=norm.get("city"),
+    )
+    norm["country"] = country
+    norm["state"] = state
+    if city:
+        norm["city"] = city
+
+    req_norm = normalize_skill_list(norm.get("required_skills"))
+    pref_norm = normalize_skill_list(norm.get("preferred_skills"))
+    extracted = extract_skills_from_text(f"{title} {desc[:2000]}")
+    combined_skills = normalize_skill_list(req_norm + pref_norm + extracted)
+
+    norm["normalized_skills"] = combined_skills
+
+    functions = classify_job_functions(
+        title=title,
+        department=dept,
+        skills=combined_skills,
+        description=desc,
+    )
+    industries = classify_job_industries(
+        title=title,
+        company_name=company_name,
+        department=dept,
+        description=desc,
+        functions=functions,
+    )
+    norm["functions"] = functions
+    norm["industries"] = industries
+
+    meta = extract_posting_metadata(title, desc)
+    if meta["is_paid"] is None and (norm.get("salary_min") is not None or norm.get("salary_max") is not None):
+        meta["is_paid"] = True
+    norm["internship_duration"] = meta["internship_duration"]
+    norm["is_paid"] = meta["is_paid"]
+    norm["degree_requirements"] = meta["degree_requirements"]
+    norm["graduation_batch"] = meta["graduation_batch"]
+    norm["visa_sponsorship"] = meta["visa_sponsorship"]
+    return norm
