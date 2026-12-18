@@ -10,6 +10,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -582,19 +583,32 @@ class JobListingModel(Base):
     description: Mapped[str] = mapped_column(Text, nullable=False)
     location: Mapped[str] = mapped_column(String(255), index=True, default="Remote", nullable=False)
     city: Mapped[Optional[str]] = mapped_column(String(128), index=True, nullable=True)
+    state: Mapped[Optional[str]] = mapped_column(String(128), index=True, nullable=True)
     country: Mapped[str] = mapped_column(String(64), index=True, default="India", nullable=False)
     workplace_type: Mapped[str] = mapped_column(String(32), index=True, default="remote", nullable=False)  # remote, hybrid, on_site
-    employment_type: Mapped[str] = mapped_column(String(64), index=True, default="full_time", nullable=False)  # full_time, part_time, contract, internship
-    experience_level: Mapped[str] = mapped_column(String(64), index=True, default="mid", nullable=False)  # internship, fresher, 0-2 yrs, mid, senior, lead
+    employment_type: Mapped[str] = mapped_column(String(64), index=True, default="full_time", nullable=False)  # full_time, part_time, contract, internship, co_op, apprenticeship
+    experience_level: Mapped[str] = mapped_column(String(64), index=True, default="mid", nullable=False)  # internship, fresher, entry_level, associate, 0-2 yrs, mid, senior, lead, director
     salary_min: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     salary_max: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     salary_currency: Mapped[Optional[str]] = mapped_column(String(16), default="INR", nullable=True)
     salary_formatted: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     required_skills: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
     preferred_skills: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
+    functions: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
+    industries: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
+    normalized_skills: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
+    internship_duration: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    is_paid: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
+    degree_requirements: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
+    graduation_batch: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    visa_sponsorship: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
     posted_at: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
     expires_at: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     application_url: Mapped[str] = mapped_column(String(1024), nullable=False)
+    canonical_url: Mapped[Optional[str]] = mapped_column(String(1024), index=True, nullable=True)
+    canonical_job_id: Mapped[Optional[str]] = mapped_column(String(64), index=True, nullable=True)
+    dedup_fingerprint: Mapped[Optional[str]] = mapped_column(String(64), index=True, nullable=True)
+    source_provenance: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, index=True, nullable=False)
     verification_status: Mapped[str] = mapped_column(String(32), default="verified", nullable=False)  # verified, unverified, temporarily_unavailable, expired
     first_seen_at: Mapped[str] = mapped_column(String(64), nullable=False)
@@ -607,6 +621,7 @@ class JobListingModel(Base):
         UniqueConstraint("source_name", "external_job_id", name="uq_job_source_external_id"),
         Index("ix_job_active_posted", "is_active", "posted_at"),
         Index("ix_job_country_workplace", "country", "workplace_type"),
+        Index("ix_job_active_facets", "is_active", "country", "experience_level", "workplace_type", "employment_type"),
         Index("ix_job_company_title", "company_name", "job_title"),
     )
 
@@ -623,6 +638,9 @@ class JobSyncLogModel(Base):
     jobs_inserted: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     jobs_updated: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     jobs_deactivated: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    duplicates_detected: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    rate_limit_responses: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    error_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="running", nullable=False)
     error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
@@ -637,6 +655,26 @@ class JobVerificationLogModel(Base):
     verification_status: Mapped[str] = mapped_column(String(32), nullable=False)
     response_time_ms: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+
+class JobDedupAuditModel(Base):
+    __tablename__ = "job_dedup_audit"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    merge_batch_id: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    winner_id: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    loser_id: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    reason: Mapped[str] = mapped_column(String(64), nullable=False)
+    confidence: Mapped[float] = mapped_column(Float, nullable=False)
+    loser_prev_is_active: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    loser_prev_verification_status: Mapped[str] = mapped_column(String(32), nullable=False)
+    loser_prev_canonical_job_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    loser_prev_updated_at: Mapped[str] = mapped_column(String(64), nullable=False)
+    winner_prev_snapshot: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, server_default=text("'{}'"), nullable=False)
+    winner_post_snapshot: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, server_default=text("'{}'"), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="applied", server_default=text("'applied'"), index=True, nullable=False)
+    merged_at: Mapped[str] = mapped_column(String(64), nullable=False)
+    reverted_at: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
 
 
 # =============================================================================
