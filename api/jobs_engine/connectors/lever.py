@@ -22,7 +22,7 @@ class LeverConnector(BaseJobConnector):
         if resp.status_code == 404:
             return []
         resp.raise_for_status()
-        data = resp.json()
+        data = self._safe_json(resp, url)
         return data if isinstance(data, list) else []
 
     def normalize_job(self, raw: Dict[str, Any], company_meta: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
@@ -32,15 +32,15 @@ class LeverConnector(BaseJobConnector):
         comp_website = meta.get("website_url")
         default_country = meta.get("country", "India")
 
-        raw_id = str(raw.get("id", ""))
-        title = raw.get("text", "").strip()
+        raw_id = str(raw.get("id") or "").strip()
+        title = (raw.get("text") or "").strip()
 
         # Description: plain or html
         clean_desc = raw.get("descriptionPlain")
         if not clean_desc:
-            clean_desc = strip_html(raw.get("description", ""))
+            clean_desc = strip_html(raw.get("description") or "")
 
-        categories = raw.get("categories", {})
+        categories = raw.get("categories") if isinstance(raw.get("categories"), dict) else {}
         location_name = categories.get("location") or "Remote"
         dept_name = categories.get("department") or categories.get("team")
         commitment = categories.get("commitment") or "Full-time"
