@@ -111,10 +111,16 @@ class LinkedInConnector(BaseJobConnector):
                 "location": location,
                 "start": page * page_size,
             }
-            resp = self._safe_get(self.base_url, params=params)
-            if resp.status_code in (404, 429):
+            try:
+                resp = self._safe_get(self.base_url, params=params)
+                if resp.status_code in (404, 429):
+                    break
+                resp.raise_for_status()
+            except Exception as e:
+                if page == 0 or not all_cards:
+                    raise
+                self.errors.append(f"Partial pagination stop at page {page + 1}: {str(e)[:120]}")
                 break
-            resp.raise_for_status()
             page_cards = self.parse_job_cards(resp.text)
             if not page_cards:
                 break
