@@ -21,7 +21,7 @@ class AshbyConnector(BaseJobConnector):
         if resp.status_code == 404:
             return []
         resp.raise_for_status()
-        data = resp.json()
+        data = self._safe_json(resp, url)
         return data.get("jobs", []) if isinstance(data, dict) else []
 
     def normalize_job(self, raw: Dict[str, Any], company_meta: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
@@ -31,10 +31,10 @@ class AshbyConnector(BaseJobConnector):
         comp_website = meta.get("website_url")
         default_country = meta.get("country", "India")
 
-        raw_id = str(raw.get("id", ""))
-        title = raw.get("title", "").strip()
+        raw_id = str(raw.get("id") or "").strip()
+        title = (raw.get("title") or "").strip()
 
-        raw_desc = raw.get("descriptionHtml") or raw.get("description", "")
+        raw_desc = raw.get("descriptionHtml") or raw.get("description") or ""
         clean_desc = strip_html(raw_desc)
 
         location_name = raw.get("location") or "Remote"
