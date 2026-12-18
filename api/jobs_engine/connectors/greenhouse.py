@@ -22,8 +22,8 @@ class GreenhouseConnector(BaseJobConnector):
         if resp.status_code == 404:
             return []
         resp.raise_for_status()
-        data = resp.json()
-        return data.get("jobs", [])
+        data = self._safe_json(resp, url)
+        return data.get("jobs", []) if isinstance(data, dict) else []
 
     def normalize_job(self, raw: Dict[str, Any], company_meta: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         meta = company_meta or {}
@@ -32,18 +32,18 @@ class GreenhouseConnector(BaseJobConnector):
         comp_website = meta.get("website_url")
         default_country = meta.get("country", "India")
 
-        raw_id = str(raw.get("id", ""))
-        title = raw.get("title", "").strip()
-        raw_content = raw.get("content", "")
+        raw_id = str(raw.get("id") or "").strip()
+        title = (raw.get("title") or "").strip()
+        raw_content = raw.get("content") or ""
         clean_desc = strip_html(raw_content)
 
-        loc_data = raw.get("location", {})
-        location_name = loc_data.get("name", "Remote") if isinstance(loc_data, dict) else str(loc_data)
+        loc_data = raw.get("location")
+        location_name = (loc_data.get("name") or "Remote") if isinstance(loc_data, dict) else (str(loc_data) if loc_data else "Remote")
         if not location_name:
             location_name = "Remote"
 
         # Department
-        departments = raw.get("departments", [])
+        departments = raw.get("departments") or []
         dept_name = departments[0].get("name") if departments and isinstance(departments[0], dict) else None
 
         # Determine country & city
