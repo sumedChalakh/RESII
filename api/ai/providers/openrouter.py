@@ -137,7 +137,11 @@ class OpenRouterProvider(BaseLLMProvider):
         """
         Executes completion on OpenRouter. Full live verification is scheduled for Stage 2.
         """
-        if not self.api_key:
+        keys_to_try: List[str] = []
+        for candidate_key in (self.api_key, self.backup_api_key):
+            if candidate_key and candidate_key.strip() and candidate_key.strip() not in keys_to_try:
+                keys_to_try.append(candidate_key.strip())
+        if not keys_to_try:
             raise ProviderAuthenticationError("OPENROUTER_API_KEY is not configured.")
 
         target_model = self.model or settings.OPENROUTER_MODEL
@@ -153,15 +157,11 @@ class OpenRouterProvider(BaseLLMProvider):
             "max_tokens": max_tokens
         }
 
-        # Bounded attempt with primary and optional backup key
-        keys_to_try = [self.api_key]
-        if self.backup_api_key and self.backup_api_key.strip() != self.api_key.strip():
-            keys_to_try.append(self.backup_api_key)
-
+        effective_timeout = min(float(self.timeout_seconds), 25.0)
         last_error = None
         for key in keys_to_try:
             try:
-                with httpx.Client(timeout=self.timeout_seconds) as client:
+                with httpx.Client(timeout=effective_timeout) as client:
                     res = client.post(
                         f"{self.base_url}/chat/completions",
                         headers=self._get_headers(key_override=key),
@@ -174,10 +174,11 @@ class OpenRouterProvider(BaseLLMProvider):
                     elif res.status_code == 404:
                         raise ModelNotFoundError(f"Requested model '{target_model}' not found on OpenRouter.")
                     elif res.status_code == 429:
-                        last_error = ProviderUnavailableError(f"OpenRouter rate limit reached (HTTP 429).")
+                        last_error = ProviderUnavailableError("OpenRouter rate limit reached (HTTP 429).")
                         continue  # Try backup key
                     elif res.status_code >= 500:
-                        raise ProviderUnavailableError(f"OpenRouter server error (HTTP {res.status_code}).")
+                        last_error = ProviderUnavailableError(f"OpenRouter server error (HTTP {res.status_code}).")
+                        continue  # Try backup key on transient 5xx
                     elif res.status_code != 200:
                         raise ProviderError(f"OpenRouter request failed with status {res.status_code}.")
 
@@ -211,9 +212,11 @@ class OpenRouterProvider(BaseLLMProvider):
                     return sanitized_content
 
             except httpx.TimeoutException:
-                raise ProviderTimeoutError(f"OpenRouter completion timed out after {self.timeout_seconds}s.")
-            except (httpx.ConnectError, httpx.ConnectTimeout) as e:
-                raise ProviderUnavailableError(f"Failed to connect to OpenRouter endpoint.")
+                last_error = ProviderTimeoutError(f"OpenRouter completion timed out after {effective_timeout}s.")
+                continue
+            except (httpx.ConnectError, httpx.ConnectTimeout):
+                last_error = ProviderUnavailableError("Failed to connect to OpenRouter endpoint.")
+                continue
             except (ProviderError, ModelNotFoundError, InvalidResponseError):
                 raise
             except Exception as e:

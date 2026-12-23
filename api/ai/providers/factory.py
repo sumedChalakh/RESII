@@ -1,7 +1,8 @@
-from typing import Optional, Dict
+from typing import Optional, Dict, List, Any, Type, TypeVar
+from pydantic import BaseModel
 from api.config import settings
 from api.ai.schemas import AIProviderConfig, ProviderHealthResponse
-from api.ai.providers.base import BaseLLMProvider, ProviderUnavailableError
+from api.ai.providers.base import BaseLLMProvider, ProviderError, ProviderUnavailableError
 from api.ai.providers.freeflow import FreeFlowProvider
 from api.ai.providers.ollama import OllamaProvider
 from api.ai.providers.gemini import GeminiProvider
@@ -126,3 +127,92 @@ def check_all_providers() -> Dict[str, ProviderHealthResponse]:
     results["huggingface"] = hf.health()
 
     return results
+
+
+T = TypeVar("T", bound=BaseModel)
+
+
+class FallbackChainProvider(BaseLLMProvider):
+    """
+    Executes completions across an ordered chain of free-tier providers:
+    Gemini -> OpenRouter (primary + backup) -> Hugging Face (primary + backup).
+    Fails over cleanly on 429 rate limits, auth failures, 5xx errors, and timeouts.
+    """
+
+    def __init__(self, providers: List[BaseLLMProvider], timeout_seconds: float = 25.0):
+        super().__init__(name="fallback_chain", timeout_seconds=timeout_seconds)
+        self.providers = providers
+        self.last_provider_used: Optional[str] = None
+        self.last_model_used: Optional[str] = None
+
+    def health(self) -> ProviderHealthResponse:
+        for p in self.providers:
+            h = p.health()
+            if h.status == "online":
+                return h
+        return ProviderHealthResponse(
+            provider="fallback_chain",
+            status="degraded",
+            message="No configured free-tier AI provider is currently online.",
+            models=[],
+        )
+
+    def list_models(self) -> List[str]:
+        models: List[str] = []
+        for p in self.providers:
+            models.extend(p.list_models())
+        return models
+
+    def generate(
+        self,
+        prompt: str,
+        system_prompt: Optional[str] = None,
+        response_model: Optional[Type[T]] = None,
+        max_tokens: int = 2048,
+        temperature: float = 0.2,
+    ) -> Any:
+        if not self.providers:
+            raise ProviderUnavailableError("No AI providers are configured for failover.")
+        errors: List[str] = []
+        for p in self.providers:
+            try:
+                result = p.generate(
+                    prompt=prompt,
+                    system_prompt=system_prompt,
+                    response_model=response_model,
+                    max_tokens=max_tokens,
+                    temperature=temperature,
+                )
+                self.last_provider_used = p.name
+                self.last_model_used = getattr(p, "model", None)
+                return result
+            except ProviderError as exc:
+                errors.append(f"{p.name}: {exc}")
+                continue
+        raise ProviderUnavailableError(
+            "All free-tier AI providers failed: " + " | ".join(errors)
+        )
+
+
+def get_free_tier_fallback_provider(timeout_seconds: float = 25.0) -> FallbackChainProvider:
+    """
+    Builds the ordered free-tier failover chain from environment settings:
+    1. Gemini (GEMINI_API_KEY, GEMINI_MODEL)
+    2. OpenRouter (OPENROUTER_API_KEY -> OPENROUTER_API_KEY_BACKUP, OPENROUTER_MODEL)
+    3. Hugging Face (HUGGINGFACE_API_KEY -> HUGGINGFACE_API_KEY_BACKUP, HUGGINGFACE_MODEL)
+    """
+    capped = min(float(timeout_seconds), 25.0)
+    chain: List[BaseLLMProvider] = []
+    if settings.ai.GEMINI_API_KEY and settings.ai.GEMINI_API_KEY.strip():
+        chain.append(GeminiProvider(timeout_seconds=capped))
+    if (
+        (settings.ai.OPENROUTER_API_KEY and settings.ai.OPENROUTER_API_KEY.strip())
+        or (settings.ai.OPENROUTER_API_KEY_BACKUP and settings.ai.OPENROUTER_API_KEY_BACKUP.strip())
+    ):
+        chain.append(OpenRouterProvider(timeout_seconds=capped))
+    if (
+        (settings.ai.HUGGINGFACE_API_KEY and settings.ai.HUGGINGFACE_API_KEY.strip())
+        or (settings.ai.HUGGINGFACE_API_KEY_BACKUP and settings.ai.HUGGINGFACE_API_KEY_BACKUP.strip())
+    ):
+        chain.append(HuggingFaceProvider(timeout_seconds=capped))
+    return FallbackChainProvider(providers=chain, timeout_seconds=capped)

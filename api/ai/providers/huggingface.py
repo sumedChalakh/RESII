@@ -130,7 +130,11 @@ class HuggingFaceProvider(BaseLLMProvider):
         max_tokens: int = 2048,
         temperature: float = 0.2
     ) -> Any:
-        if not self.api_key:
+        keys_to_try: List[str] = []
+        for candidate_key in (self.api_key, self.backup_api_key):
+            if candidate_key and candidate_key.strip() and candidate_key.strip() not in keys_to_try:
+                keys_to_try.append(candidate_key.strip())
+        if not keys_to_try:
             raise ProviderAuthenticationError("HUGGINGFACE_API_KEY is not configured.")
 
         # Build payload based on endpoint type
@@ -161,14 +165,11 @@ class HuggingFaceProvider(BaseLLMProvider):
             }
             target_url = f"{self.base_url}/{self.model}" if not self.base_url.endswith(self.model) else self.base_url
 
-        keys_to_try = [self.api_key]
-        if self.backup_api_key and self.backup_api_key.strip() != self.api_key.strip():
-            keys_to_try.append(self.backup_api_key)
-
+        effective_timeout = min(float(self.timeout_seconds), 25.0)
         last_error = None
         for key in keys_to_try:
             try:
-                with httpx.Client(timeout=self.timeout_seconds) as client:
+                with httpx.Client(timeout=effective_timeout) as client:
                     res = client.post(
                         target_url,
                         headers=self._get_headers(key_override=key),
@@ -185,7 +186,8 @@ class HuggingFaceProvider(BaseLLMProvider):
                         last_error = ProviderUnavailableError(f"Hugging Face service busy/loading (HTTP {res.status_code}).")
                         continue
                     elif res.status_code >= 500:
-                        raise ProviderUnavailableError(f"Hugging Face server error (HTTP {res.status_code}).")
+                        last_error = ProviderUnavailableError(f"Hugging Face server error (HTTP {res.status_code}).")
+                        continue
                     elif res.status_code != 200:
                         raise ProviderError(f"Hugging Face request failed with status {res.status_code}: {res.text[:200]}")
 
@@ -211,9 +213,11 @@ class HuggingFaceProvider(BaseLLMProvider):
                     return clean_text
 
             except httpx.TimeoutException:
-                raise ProviderTimeoutError(f"Hugging Face completion timed out after {self.timeout_seconds}s.")
+                last_error = ProviderTimeoutError(f"Hugging Face completion timed out after {effective_timeout}s.")
+                continue
             except (httpx.ConnectError, httpx.ConnectTimeout):
-                raise ProviderUnavailableError(f"Failed to connect to Hugging Face endpoint.")
+                last_error = ProviderUnavailableError("Failed to connect to Hugging Face endpoint.")
+                continue
             except (ProviderError, ModelNotFoundError, InvalidResponseError):
                 raise
             except Exception as e:

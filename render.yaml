@@ -16,10 +16,12 @@ services:
         value: 3.12.7
       - key: COOKIE_SECURE
         value: "true"
+      - key: COOKIE_SAMESITE
+        value: none
       - key: RESII_DEMO_MODE
         value: "false"
       - key: APP_NAME
-        sync: false
+        value: RESII
       - key: BRAND_DOMAIN
         sync: false
       - key: SUPPORT_EMAIL
@@ -38,11 +40,25 @@ services:
         sync: false
       - key: CREDENTIAL_ENCRYPTION_KEY
         sync: false
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: LLM_TIMEOUT_SECONDS
+        value: "25"
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL
         value: gemini-2.5-flash
       - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY_BACKUP
+        sync: false
+      - key: OPENROUTER_MODEL
+        value: openrouter/free
+      - key: OPENROUTER_BASE_URL
+        value: https://openrouter.ai/api/v1
+      - key: HUGGINGFACE_API_KEY
+        sync: false
+      - key: HUGGINGFACE_API_KEY_BACKUP
         sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false
