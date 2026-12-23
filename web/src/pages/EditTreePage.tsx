@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { addXp } from '../store/seasonSlice';
@@ -123,6 +123,13 @@ export const EditTreePage: React.FC = () => {
         }
         if (data.real_jobs_count !== undefined) {
           setRealJobsCount(data.real_jobs_count);
+        } else {
+          fetch('/api/jobs/count')
+            .then((res) => res.json())
+            .then((cnt) => {
+              if (cnt.count !== undefined) setRealJobsCount(cnt.count);
+            })
+            .catch(() => {});
         }
         if (data.page_count || data.layout?.page_count) {
           setPageCount(data.page_count || data.layout?.page_count || 1);
@@ -131,29 +138,28 @@ export const EditTreePage: React.FC = () => {
       .catch((err) => {
         console.warn('Document load notice:', err);
       });
-
-    fetch('/api/jobs/count')
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.count !== undefined) setRealJobsCount(data.count);
-      })
-      .catch(() => {});
   }, [resumeId]);
 
-  // Collect all suggestion line IDs
-  const allSuggestionItems: { lineId: string; secIdx: number; blkIdx: number; lineIdx: number }[] = [];
-  sections.forEach((sec, sIdx) => {
-    sec.blocks.forEach((blk, bIdx) => {
-      blk.lines.forEach((l, lIdx) => {
-        if (l.rewrite) {
-          allSuggestionItems.push({ lineId: l.id, secIdx: sIdx, blkIdx: bIdx, lineIdx: lIdx });
-        }
+  // Collect all suggestion line IDs (memoized to avoid re-scanning on every hover/keystroke)
+  const allSuggestionItems = useMemo(() => {
+    const items: { lineId: string; secIdx: number; blkIdx: number; lineIdx: number }[] = [];
+    sections.forEach((sec, sIdx) => {
+      sec.blocks.forEach((blk, bIdx) => {
+        blk.lines.forEach((l, lIdx) => {
+          if (l.rewrite) {
+            items.push({ lineId: l.id, secIdx: sIdx, blkIdx: bIdx, lineIdx: lIdx });
+          }
+        });
       });
     });
-  });
+    return items;
+  }, [sections]);
 
   const totalSuggestions = allSuggestionItems.length;
-  const pendingSuggestionsCount = allSuggestionItems.filter(item => !suggestionState[item.lineId]).length;
+  const pendingSuggestionsCount = useMemo(
+    () => allSuggestionItems.filter((item) => !suggestionState[item.lineId]).length,
+    [allSuggestionItems, suggestionState]
+  );
 
   const saveDocumentToServer = async (docToSave: { header: any; sections: any }, forceVersion?: number) => {
     setSaving(true);
@@ -378,15 +384,19 @@ export const EditTreePage: React.FC = () => {
 
   const formatJobsCount = (cnt: number) => (cnt >= 1000 ? (cnt / 1000).toFixed(1) + 'k' : cnt.toString());
 
-  // Filter out empty contact duplicates
-  const filteredSections = sections.filter((s) => {
-    const title = (s.title || '').toLowerCase();
-    const isContactOnly = s.blocks.every((b) =>
-      b.lines.every((l) => l.text.includes('@') || /^\+?\d[\d\s-]{8,}/.test(l.text.trim()))
-    );
-    if (isContactOnly && title.includes('summary')) return false;
-    return true;
-  });
+  // Filter out empty contact duplicates (memoized)
+  const filteredSections = useMemo(
+    () =>
+      sections.filter((s) => {
+        const title = (s.title || '').toLowerCase();
+        const isContactOnly = s.blocks.every((b) =>
+          b.lines.every((l) => l.text.includes('@') || /^\+?\d[\d\s-]{8,}/.test(l.text.trim()))
+        );
+        if (isContactOnly && title.includes('summary')) return false;
+        return true;
+      }),
+    [sections]
+  );
 
   return (
     <div style={{

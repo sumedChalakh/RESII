@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { addXp } from '../store/seasonSlice';
 import { getCsrfToken } from '../utils/csrf';
+import { fetchJsonCached } from '../utils/apiCache';
 import {
   ActiveFilterChip,
   COUNTRY_OPTIONS,
@@ -197,12 +198,12 @@ export const JobsFeedPage: React.FC = () => {
     let active = true;
     (async () => {
       try {
-        const taxRes = await fetch('/api/jobs/taxonomy', { credentials: 'include' });
-        if (taxRes.ok && active) {
-          const taxData = await taxRes.json();
-          if (Array.isArray(taxData.functions) && taxData.functions.length > 0) {
-            setFunctionCatalog(taxData.functions);
-          }
+        const taxData = await fetchJsonCached<{ functions?: TaxonomyItem[] }>(
+          '/api/jobs/taxonomy',
+          { ttlMs: 300_000, init: { credentials: 'include' } }
+        );
+        if (active && Array.isArray(taxData.functions) && taxData.functions.length > 0) {
+          setFunctionCatalog(taxData.functions);
         }
       } catch {
         // Fallback to DEFAULT_FUNCTION_CATALOG

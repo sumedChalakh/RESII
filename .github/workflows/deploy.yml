@@ -1,0 +1,138 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Deployment target to run"
+        required: true
+        type: choice
+        default: docker-build-check
+        options:
+          - docker-build-check
+          - render
+          - vercel
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  docker-build-check:
+    name: Verify Docker images build cleanly
+    if: github.event.inputs.target == 'docker-build-check'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build API image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./api
+          push: false
+          tags: resii-api:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build Web image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./web
+          push: false
+          tags: resii-web:ci
+          build-args: |
+            VITE_API_URL=${{ vars.VITE_API_URL || 'https://api.example.com' }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build Marketing image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./marketing
+          push: false
+          tags: resii-marketing:ci
+          build-args: |
+            NEXT_PUBLIC_APP_URL=${{ vars.NEXT_PUBLIC_APP_URL || 'https://app.example.com' }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy-render:
+    name: Trigger Render production deploy
+    if: github.event.inputs.target == 'render'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Trigger Render Deploy Hook (API)
+        env:
+          RENDER_API_DEPLOY_HOOK_URL: ${{ secrets.RENDER_API_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$RENDER_API_DEPLOY_HOOK_URL" ]; then
+            echo "::error::Missing GitHub Secret RENDER_API_DEPLOY_HOOK_URL"
+            exit 1
+          fi
+          curl -fsSL -X POST "$RENDER_API_DEPLOY_HOOK_URL"
+
+      - name: Trigger Render Deploy Hook (Web)
+        env:
+          RENDER_WEB_DEPLOY_HOOK_URL: ${{ secrets.RENDER_WEB_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$RENDER_WEB_DEPLOY_HOOK_URL" ]; then
+            curl -fsSL -X POST "$RENDER_WEB_DEPLOY_HOOK_URL"
+          else
+            echo "RENDER_WEB_DEPLOY_HOOK_URL not set; skipping web hook."
+          fi
+
+      - name: Verify API health endpoint
+        env:
+          PRODUCTION_API_URL: ${{ secrets.PRODUCTION_API_URL }}
+        run: |
+          if [ -z "$PRODUCTION_API_URL" ]; then
+            echo "PRODUCTION_API_URL not set; skipping post-deploy health check."
+            exit 0
+          fi
+          for i in $(seq 1 18); do
+            if curl -fsSL "${PRODUCTION_API_URL%/}/api/health"; then
+              echo ""
+              echo "Health check passed."
+              exit 0
+            fi
+            echo "Waiting for API to become healthy ($i/18)..."
+            sleep 10
+          done
+          echo "::error::API health check failed after 180s"
+          exit 1
+
+  deploy-vercel:
+    name: Deploy web frontend to Vercel
+    if: github.event.inputs.target == 'vercel'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Deploy web/ via Vercel CLI
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::error::Missing one or more required secrets: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID"
+            exit 1
+          fi
+          npx --yes vercel@latest pull --yes --environment=production --cwd=web --token="$VERCEL_TOKEN"
+          npx --yes vercel@latest build --prod --cwd=web --token="$VERCEL_TOKEN"
+          npx --yes vercel@latest deploy --prebuilt --prod --cwd=web --token="$VERCEL_TOKEN"

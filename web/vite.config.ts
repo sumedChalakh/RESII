@@ -26,6 +26,7 @@ export default defineConfig({
           vendor: ['react', 'react-dom', 'react-router-dom'],
           redux: ['@reduxjs/toolkit', 'react-redux'],
           motion: ['framer-motion'],
+          icons: ['lucide-react'],
         }
       }
     }

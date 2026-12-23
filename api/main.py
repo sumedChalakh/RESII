@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Response, status
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from api.config import settings, validate_production_config
 from api.constants import EXTENSION_CSRF_EXEMPT_PATHS
 from api.auth import router as auth_router
@@ -44,6 +45,9 @@ app = FastAPI(
     description="RESII Backend API - AI Career Platform (Security Hardened)",
     lifespan=lifespan,
 )
+
+# Compress JSON/HTML/text responses >= 500 bytes (cuts large feed/document payloads ~70-85%)
+app.add_middleware(GZipMiddleware, minimum_size=500)
 
 # CORS configuration matching Rezifi's exposed headers specification
 app.add_middleware(

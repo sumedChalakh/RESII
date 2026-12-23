@@ -364,16 +364,14 @@ def get_dashboard_overview(user: UserSession = Depends(get_current_user_required
     with SessionLocal() as db:
         target_user_id = user.id
 
-        # 1. Primary resume resolution
-        pri = db.query(ResumeModel).filter(
-            ResumeModel.user_id == target_user_id,
-            ResumeModel.is_primary == True
-        ).order_by(ResumeModel.updated_at.desc()).first()
+        # 1. Fetch all resumes belonging to this candidate once (avoids 2 redundant queries)
+        user_resumes = db.query(ResumeModel).filter(
+            ResumeModel.user_id == target_user_id
+        ).order_by(ResumeModel.updated_at.desc()).all()
 
-        if not pri:
-            pri = db.query(ResumeModel).filter(
-                ResumeModel.user_id == target_user_id
-            ).order_by(ResumeModel.updated_at.desc()).first()
+        pri = next((r for r in user_resumes if r.is_primary), None)
+        if not pri and user_resumes:
+            pri = user_resumes[0]
 
         if not pri:
             pri = db.query(ResumeModel).filter(
@@ -382,10 +380,6 @@ def get_dashboard_overview(user: UserSession = Depends(get_current_user_required
             if not pri:
                 pri = db.query(ResumeModel).order_by(ResumeModel.updated_at.desc()).first()
 
-        # All resumes belonging to this candidate
-        user_resumes = db.query(ResumeModel).filter(
-            ResumeModel.user_id == target_user_id
-        ).order_by(ResumeModel.updated_at.desc()).all()
         total_resumes_count = len(user_resumes)
         all_resumes_data = [
             {
@@ -707,7 +701,8 @@ def get_resume_document(
     ats_score = analysis["ats_score"]
 
     with SessionLocal() as db:
-        real_jobs_count = db.query(JobListingModel).filter(JobListingModel.is_active == True).count()
+        from api.jobs import get_cached_jobs_facets
+        real_jobs_count = get_cached_jobs_facets(db)["total_active"]
 
     response.headers["X-Resume-Version"] = str(resume_record["version"])
     response.headers["X-Page-Count"] = str(layout["page_count"])

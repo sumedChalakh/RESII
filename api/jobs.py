@@ -1,7 +1,9 @@
+import time
+import threading
 import uuid
 from typing import Optional, List, Dict, Any
 from datetime import datetime, timezone
-from fastapi import APIRouter, HTTPException, Depends, Query, status
+from fastapi import APIRouter, HTTPException, Depends, Query, Response, status
 from pydantic import BaseModel
 from api.auth import get_current_user_optional, get_current_user_required
 from api.config import settings
@@ -40,6 +42,53 @@ from api.jobs_engine.search import (
 )
 
 router = APIRouter(prefix="/api/jobs", tags=["Jobs"])
+
+_FACETS_CACHE_TTL_SECONDS = 45.0
+_facets_cache_lock = threading.Lock()
+_facets_cache: Dict[str, tuple] = {}
+
+
+def _get_cache_key(db) -> str:
+    try:
+        return str(db.bind.url) if db.bind is not None else "default"
+    except Exception:
+        return "default"
+
+
+def invalidate_jobs_facets_cache() -> None:
+    """Clears cached active job counts/facets after sync, dedup, or backfill."""
+    with _facets_cache_lock:
+        _facets_cache.clear()
+
+
+def get_cached_jobs_facets(db) -> Dict[str, int]:
+    """Returns cached active job facet counts (total_active, remote_count, india_count)."""
+    key = _get_cache_key(db)
+    now = time.monotonic()
+    with _facets_cache_lock:
+        entry = _facets_cache.get(key)
+        if entry is not None and (now - entry[0]) < _FACETS_CACHE_TTL_SECONDS:
+            return entry[1]
+
+    # Single aggregate query avoids 3 separate COUNT(*) round-trips per search
+    from sqlalchemy import func, case
+    row = (
+        db.query(
+            func.count(JobListingModel.id),
+            func.sum(case((JobListingModel.workplace_type == "remote", 1), else_=0)),
+            func.sum(case((JobListingModel.country == "India", 1), else_=0)),
+        )
+        .filter(JobListingModel.is_active == True)
+        .one()
+    )
+    facets = {
+        "total_active": int(row[0] or 0),
+        "remote_count": int(row[1] or 0),
+        "india_count": int(row[2] or 0),
+    }
+    with _facets_cache_lock:
+        _facets_cache[key] = (now, facets)
+    return facets
 
 
 class CreateApplicationRequest(BaseModel):
@@ -335,10 +384,11 @@ def _format_job_model(
     }
 
 @router.get("/count")
-def get_jobs_count():
+def get_jobs_count(response: Response):
+    response.headers["Cache-Control"] = "public, max-age=30"
     with SessionLocal() as db:
-        count = db.query(JobListingModel).filter(JobListingModel.is_active == True).count()
-        return {"count": count}
+        facets = get_cached_jobs_facets(db)
+        return {"count": facets["total_active"]}
 
 def _split_multi_param(values: Optional[List[str]]) -> List[str]:
     """Supports both repeated query params (?a=x&a=y) and comma-separated (?a=x,y)."""
@@ -399,7 +449,8 @@ def _execute_job_search(
     user: Optional[UserSession],
 ) -> Dict[str, Any]:
     """Unified job search & feed execution preserving backward compatibility."""
-    db_job_count = db.query(JobListingModel).filter(JobListingModel.is_active == True).count()
+    cached_facets = get_cached_jobs_facets(db)
+    db_job_count = cached_facets["total_active"]
     clean_query = (query or "").strip()
     parsed_query = parse_search_query(clean_query) if clean_query else None
     intent_obj = interpret_query_intent(clean_query, parsed=parsed_query, llm_enabled=False) if clean_query else None
@@ -753,11 +804,7 @@ def _execute_job_search(
         "total_pages": total_pages,
         "active_resume": active_resume,
         "user_resumes": user_resumes,
-        "facets": {
-            "total_active": db_job_count,
-            "remote_count": db.query(JobListingModel).filter(JobListingModel.is_active == True, JobListingModel.workplace_type == "remote").count(),
-            "india_count": db.query(JobListingModel).filter(JobListingModel.is_active == True, JobListingModel.country == "India").count(),
-        },
+        "facets": cached_facets,
         "rank_status_token": "rank_sync_completed",
         "interpreted_intent": interpreted_intent,
         "applied_filter": bool(search_filters.exclude_applied),
@@ -914,8 +961,9 @@ def search_jobs_structured(
 
 
 @router.get("/taxonomy")
-def get_jobs_taxonomy():
+def get_jobs_taxonomy(response: Response):
     """Returns centralized job function, industry, and filter option catalogs."""
+    response.headers["Cache-Control"] = "public, max-age=300"
     return {
         "functions": [{"id": k, "label": v} for k, v in FUNCTION_CATALOG.items()],
         "industries": [{"id": k, "label": v} for k, v in INDUSTRY_CATALOG.items()],
@@ -992,15 +1040,18 @@ def trigger_job_sync(
                     detail="LinkedIn connector is disabled (LINKEDIN_CONNECTOR_ENABLED=false)."
                 )
             res = job_discovery_service.sync_linkedin_feed(db)
+            invalidate_jobs_facets_cache()
             return {"status": "completed", "result": res}
         if req and req.company_id:
             comp = db.query(CompanyRegistryModel).filter(CompanyRegistryModel.id == req.company_id).first()
             if not comp:
                 raise HTTPException(status_code=404, detail="Company not found")
             res = job_discovery_service.sync_company(db, comp)
+            invalidate_jobs_facets_cache()
             return {"status": "completed", "result": res}
         else:
             res = job_discovery_service.sync_all_registered_companies(db)
+            invalidate_jobs_facets_cache()
             return {"status": "completed", "result": res}
 
 
@@ -1010,6 +1061,7 @@ def rebuild_jobs_search_index(user: UserSession = Depends(get_current_user_requi
     _verify_admin_access(user)
     with SessionLocal() as db:
         result = rebuild_search_index(db)
+        invalidate_jobs_facets_cache()
         return result
 
 
@@ -1018,7 +1070,9 @@ def backfill_jobs_taxonomy(user: UserSession = Depends(get_current_user_required
     """Admin endpoint to idempotently backfill Phase 3 taxonomy and metadata fields."""
     _verify_admin_access(user)
     with SessionLocal() as db:
-        return backfill_job_metadata(db)
+        res = backfill_job_metadata(db)
+        invalidate_jobs_facets_cache()
+        return res
 
 
 @router.get("/connectors/health")
@@ -1037,7 +1091,10 @@ def run_jobs_deduplication(
     """Admin endpoint to preview (dry_run=true) or apply (dry_run=false) cross-source deduplication."""
     _verify_admin_access(user)
     with SessionLocal() as db:
-        return deduplicate_job_listings(db, dry_run=dry_run)
+        res = deduplicate_job_listings(db, dry_run=dry_run)
+        if not dry_run:
+            invalidate_jobs_facets_cache()
+        return res
 
 
 @router.post("/dedup/restore")
@@ -1068,12 +1125,14 @@ def restore_jobs_deduplication(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid loser_id length.")
 
     with SessionLocal() as db:
-        return restore_dedup_merge(
+        res = restore_dedup_merge(
             db,
             merge_batch_id=clean_batch,
             loser_id=clean_loser,
             revert_all=bool(revert_all),
         )
+        invalidate_jobs_facets_cache()
+        return res
 
 @router.get("/companies")
 def get_registered_companies():
