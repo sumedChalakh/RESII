@@ -518,7 +518,9 @@ export class ReviewOverlay {
               <span>Add a file</span>
             </div>
             <div style="font-size: 12px; color: #475569; line-height: 1.45; margin-bottom: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px;">
-              Google Forms requires you to upload files directly from your computer. Download your résumé and add it to the form:
+              ${typeof window !== 'undefined' && window.location.hostname.includes('docs.google.com')
+                ? 'Google Forms uses a sandboxed Drive picker for file uploads. Download your résumé and add it to the form:'
+                : 'If this portal did not accept automatic attachment, download your résumé PDF and drop it into the upload box:'}
             </div>
             <button id="btn-download-resume-pdf" style="
               width: 100%;
@@ -1102,12 +1104,23 @@ export class ReviewOverlay {
   }
 
   private draftMissingAnswersWithAi(doc: Document): Promise<number> {
-    const missingFields = this.currentFields.filter(
-      (f) => !f.proposedValue && f.category !== 'sensitive_demographic' && f.category !== 'resume_file' && f.category !== 'cover_letter'
-    );
+    const missingFields = this.currentFields.filter((f) => {
+      if (f.proposedValue) return false;
+      if (f.category === 'sensitive_demographic' || f.category === 'resume_file' || f.category === 'cover_letter') return false;
+      const t = (f.type || '').toLowerCase();
+      const lbl = (f.label || '').toLowerCase();
+      // Never ask open-ended AI to fill currency dropdowns, native selects, or country/dial code boxes
+      if (t === 'select' || t === 'select-one' || t === 'select-multiple') return false;
+      if (/\b(salary|ctc|stipend|compensation|currency|inr|usd|country\s*code|dial\s*code|available\s*to\s*join|notice)\b/.test(lbl)) {
+        return false;
+      }
+      return true;
+    });
     if (missingFields.length === 0 || typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
       return Promise.resolve(0);
     }
+
+    const uniqueQuestions = Array.from(new Set(missingFields.map((f) => f.label)));
 
     this.aiDrafting = true;
     this.aiDraftNote = '';
@@ -1118,7 +1131,7 @@ export class ReviewOverlay {
         {
           type: 'GENERATE_ANSWERS',
           payload: {
-            questions: missingFields.map((f) => f.label),
+            questions: uniqueQuestions,
             jobTitle: this.jobContext?.title || 'Role',
             company: this.jobContext?.company || 'Employer',
           },
@@ -1131,10 +1144,10 @@ export class ReviewOverlay {
           for (const item of answers) {
             if (item?.provenance === 'ai_consent_required') needsConsent = true;
             if (!item?.requires_user_input && item?.answer) {
-              const match = this.currentFields.find(
+              const matches = this.currentFields.filter(
                 (f) => !f.proposedValue && f.label === item.question
               );
-              if (match) {
+              for (const match of matches) {
                 match.proposedValue = item.answer;
                 match.requiresUserInput = false;
                 match.approved = true;
@@ -1218,8 +1231,66 @@ export class ReviewOverlay {
       }
     );
 
+    // Automatically attach candidate resume PDF to any detected file upload input (including hidden/outside-form ATS inputs like Keka)
+    let uploadedResumeCount = 0;
+    const directFileInputs = Array.from(doc.querySelectorAll<HTMLInputElement>('input[type="file"]')).filter((inp) => {
+      const meta = `${inp.id || ''} ${inp.name || ''} ${inp.getAttribute('aria-label') || ''} ${inp.closest('label,div')?.textContent?.slice(0, 120) || ''}`.toLowerCase();
+      return !/cover\s*letter/.test(meta);
+    });
+    const resumeFields = this.currentFields.filter(
+      (f) => f.category === 'resume_file' || (f.type === 'file' && !/cover/i.test(f.label || ''))
+    );
+    const activeResumeId = this.selectedResumeId || this.resumes[0]?.id;
+    if ((directFileInputs.length > 0 || resumeFields.length > 0) && activeResumeId && this.cachedState?.isConnected && typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+      this.currentFillingLabel = 'Attaching your resume PDF...';
+      this.updateContent(doc);
+      try {
+        const artifactRes = await new Promise<any>((resolve) => {
+          chrome.runtime.sendMessage(
+            { type: 'DOWNLOAD_RESUME', payload: { resumeId: activeResumeId } },
+            (resp) => resolve(resp)
+          );
+        });
+        if (artifactRes?.success && artifactRes.data?.dataBase64) {
+          const fname = artifactRes.data.filename || 'Candidate_Resume.pdf';
+          const mime = artifactRes.data.contentType || artifactRes.data.mimeType || 'application/pdf';
+          if (directFileInputs.length > 0) {
+            directFileInputs.forEach((inp, idx) => {
+              const attached = formFiller.attachFileToElement(inp, artifactRes.data.dataBase64, fname, mime);
+              if (attached.success) {
+                uploadedResumeCount++;
+                this.saidForYouList.push({
+                  id: inp.id || `resume_file_${idx}`,
+                  label: 'Resume',
+                  value: attached.filename,
+                  isAiAnswered: false,
+                });
+              }
+            });
+          } else {
+            for (const rf of resumeFields) {
+              const attached = formFiller.attachFileToInput(doc, rf.selector, artifactRes.data.dataBase64, fname, mime);
+              if (attached.success) {
+                uploadedResumeCount++;
+                this.saidForYouList.push({
+                  id: rf.id,
+                  label: rf.label || 'Resume',
+                  value: attached.filename,
+                  isAiAnswered: false,
+                });
+              }
+            }
+          }
+        } else {
+          console.warn('[RESII] Resume artifact download returned empty:', artifactRes?.error);
+        }
+      } catch (err) {
+        console.warn('[RESII] Automatic resume attach skipped:', err);
+      }
+    }
+
     // Completed state
-    this.filledCount = result.filled;
+    this.filledCount = result.filled + uploadedResumeCount;
     this.fillState = 'completed';
     this.updateContent(doc);
   }
