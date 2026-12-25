@@ -14,6 +14,7 @@ let lastRawFieldCount: number = 0;
 let latestMappedFields: ReturnType<typeof evidenceMapper.mapCandidateEvidence> = [];
 const observedFactForms = new WeakSet<HTMLElement>();
 const pendingLearnedFacts = new Map<string, { question: string; answer: string }>();
+const pendingStructuredFacts: Record<string, string> = {};
 let learnFlushTimer: any = null;
 
 function flushLearnedFacts() {
@@ -21,12 +22,17 @@ function flushLearnedFacts() {
     clearTimeout(learnFlushTimer);
     learnFlushTimer = null;
   }
-  if (pendingLearnedFacts.size === 0 || !cachedState?.isConnected) return;
+  const hasStructured = Object.keys(pendingStructuredFacts).length > 0;
+  if ((pendingLearnedFacts.size === 0 && !hasStructured) || !cachedState?.isConnected) return;
   if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return;
 
   const qa_pairs = Array.from(pendingLearnedFacts.values());
+  const facts = { ...pendingStructuredFacts };
   pendingLearnedFacts.clear();
-  chrome.runtime.sendMessage({ type: 'SAVE_FACTS', payload: { qa_pairs } }).catch?.(() => {});
+  for (const k of Object.keys(pendingStructuredFacts)) {
+    delete pendingStructuredFacts[k];
+  }
+  chrome.runtime.sendMessage({ type: 'SAVE_FACTS', payload: { qa_pairs, facts } }).catch?.(() => {});
 }
 
 function attachLearnedFactsListener(form: HTMLElement) {
@@ -69,6 +75,21 @@ function attachLearnedFactsListener(form: HTMLElement) {
     }
 
     pendingLearnedFacts.set(lowerLabel, { question: rawLabel, answer: val });
+    // Promote reusable link facts immediately so ALL future forms match regardless of label wording
+    if (matched?.category === 'linkedin_url' || lowerLabel.includes('linkedin')) {
+      pendingStructuredFacts.linkedin_url = val;
+      if (cachedState?.facts) cachedState.facts.linkedin_url = val;
+    } else if (matched?.category === 'github_url' || lowerLabel.includes('github')) {
+      pendingStructuredFacts.github_url = val;
+      if (cachedState?.facts) cachedState.facts.github_url = val;
+    } else if (
+      matched?.category === 'portfolio_url' ||
+      matched?.category === 'website_url' ||
+      lowerLabel.includes('portfolio')
+    ) {
+      pendingStructuredFacts.portfolio_url = val;
+      if (cachedState?.facts) cachedState.facts.portfolio_url = val;
+    }
     if (learnFlushTimer) clearTimeout(learnFlushTimer);
     learnFlushTimer = setTimeout(flushLearnedFacts, 500);
   };
