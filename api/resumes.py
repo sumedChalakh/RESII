@@ -821,7 +821,8 @@ def get_resume_raw_file(
     fonts, sizes, margins, and page budget with 100% fidelity.
     """
     with SessionLocal() as db:
-        query = db.query(ManagedFileModel).filter(ManagedFileModel.resume_id == resume_record.id)
+        resume_id_val = resume_record["id"] if isinstance(resume_record, dict) else resume_record.id
+        query = db.query(ManagedFileModel).filter(ManagedFileModel.resume_id == resume_id_val)
         if user.role != "admin":
             query = query.filter(ManagedFileModel.user_id == user.id)
         mf = query.first()
@@ -865,7 +866,8 @@ def export_resume_pdf(
     Preserves candidate's original uploaded PDF file template and layout if available.
     """
     with SessionLocal() as db:
-        query = db.query(ManagedFileModel).filter(ManagedFileModel.resume_id == resume_record.id)
+        resume_id_val = resume_record["id"] if isinstance(resume_record, dict) else resume_record.id
+        query = db.query(ManagedFileModel).filter(ManagedFileModel.resume_id == resume_id_val)
         if user.role != "admin":
             query = query.filter(ManagedFileModel.user_id == user.id)
         mf = query.first()
@@ -912,7 +914,8 @@ def export_resume_docx(
     Preserves candidate's original uploaded DOCX file formatting and styles if available.
     """
     with SessionLocal() as db:
-        query = db.query(ManagedFileModel).filter(ManagedFileModel.resume_id == resume_record.id)
+        resume_id_val = resume_record["id"] if isinstance(resume_record, dict) else resume_record.id
+        query = db.query(ManagedFileModel).filter(ManagedFileModel.resume_id == resume_id_val)
         if user.role != "admin":
             query = query.filter(ManagedFileModel.user_id == user.id)
         mf = query.first()
