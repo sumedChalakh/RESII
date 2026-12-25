@@ -1,15 +1,18 @@
 import uuid
 import time
+import threading
 import secrets
 import hashlib
 import hmac
 import logging
 import re
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Optional, List, Dict, Any
 from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, Depends, Header, Request, status
 from pydantic import BaseModel
 from sqlalchemy import update
+from sqlalchemy.orm.attributes import flag_modified
 from api.config import settings
 from api.constants import (
     EXPONENTIAL_BACKOFF_BASE,
@@ -747,6 +750,52 @@ def _normalize_fact_key(question: str) -> str:
     return re.sub(r"\s+", " ", cleaned).strip()[:160]
 
 
+# Short-lived in-memory cache for drafted extension answers (30 min TTL)
+_EXT_ANSWER_CACHE_TTL_SECONDS = 1800.0
+_ext_answer_cache_lock = threading.Lock()
+_ext_answer_cache: Dict[str, tuple] = {}
+
+
+def _invalidate_user_answer_cache(user_id: str) -> None:
+    prefix = f"{user_id}|"
+    with _ext_answer_cache_lock:
+        for k in [k for k in _ext_answer_cache.keys() if k.startswith(prefix)]:
+            _ext_answer_cache.pop(k, None)
+
+
+def _get_cached_answer(user_id: str, norm_q: str, job_sig: str) -> Optional[Dict[str, Any]]:
+    now = time.monotonic()
+    with _ext_answer_cache_lock:
+        for key in (f"{user_id}|{job_sig}|{norm_q}", f"{user_id}|*|{norm_q}"):
+            entry = _ext_answer_cache.get(key)
+            if entry is not None and (now - entry[0]) < _EXT_ANSWER_CACHE_TTL_SECONDS:
+                return entry[1]
+    return None
+
+
+def _set_cached_answer(user_id: str, norm_q: str, job_sig: str, payload: Dict[str, Any]) -> None:
+    now = time.monotonic()
+    with _ext_answer_cache_lock:
+        _ext_answer_cache[f"{user_id}|{job_sig}|{norm_q}"] = (now, payload)
+        if len(_ext_answer_cache) > 2000:
+            # Prune expired entries first
+            expired = [k for k, (ts, _) in _ext_answer_cache.items() if (now - ts) >= _EXT_ANSWER_CACHE_TTL_SECONDS]
+            for k in expired:
+                _ext_answer_cache.pop(k, None)
+
+
+def _promote_structured_fact_from_qa(q_lower: str, a_raw: str, current_facts: Dict[str, Any]) -> None:
+    """Promotes reusable URL/link answers into structured facts so ALL future forms match regardless of label wording."""
+    if "linkedin" in q_lower and ("linkedin.com" in a_raw.lower() or "http" in a_raw.lower() or len(a_raw) <= 200):
+        current_facts["linkedin_url"] = a_raw
+    elif "github" in q_lower and ("github.com" in a_raw.lower() or "http" in a_raw.lower() or len(a_raw) <= 200):
+        current_facts["github_url"] = a_raw
+    elif any(t in q_lower for t in ("portfolio", "personal website", "personal site", "website url")) and (
+        "http" in a_raw.lower() or "." in a_raw
+    ):
+        current_facts["portfolio_url"] = a_raw
+
+
 class ExtensionQAPair(BaseModel):
     question: str
     answer: str
@@ -804,12 +853,15 @@ def save_extension_facts(
                     "answer": a_raw[:2000],
                     "updated_at": now_iso,
                 }
+                _promote_structured_fact_from_qa(q_lower, a_raw[:2000], current_facts)
                 saved_count += 1
 
         current_facts["custom_answers"] = custom_answers
         f.facts = current_facts
+        flag_modified(f, "facts")
         db.commit()
 
+    _invalidate_user_answer_cache(user.id)
     return {"status": "saved", "saved_count": saved_count, "facts": current_facts}
 
 
@@ -825,9 +877,11 @@ def generate_extension_answers(
     3. Configured LLM provider with resume evidence (requires AI consent + PII minimization)
     """
     from api.ai.providers.base import ModelNotFoundError
-    from api.ai.providers.factory import get_provider
+    from api.ai.providers.factory import get_provider, get_free_tier_fallback_provider
     from api.ai.privacy import minimize_ledger_for_llm, record_ai_usage, strip_pii_from_text
     from api.tailor import _get_user_ai_config, _get_user_evidence
+
+    job_sig = f"{(req.job_title or '').strip().lower()}|{(req.company or '').strip().lower()}"
 
     with SessionLocal() as db:
         facts_record = db.query(CandidateFactsModel).filter(CandidateFactsModel.user_id == user.id).first()
@@ -838,10 +892,145 @@ def generate_extension_answers(
             and user.ai_consent_version == settings.privacy.AI_CONSENT_VERSION
         )
 
-        # Lazily prepare LLM context only if needed for open-ended questions
-        llm_provider = None
-        evidence_summary = None
-        if has_consent:
+        # First pass: resolve all instant deterministic / learned / cached answers (0ms)
+        answers: List[Optional[Dict[str, Any]]] = [None] * len(req.questions)
+        pending_llm: List[tuple] = []  # (idx, question, norm_q)
+
+        for idx, q in enumerate(req.questions):
+            ql = (q or "").lower()
+            norm_q = _normalize_fact_key(q)
+
+            # 0. Sensitive demographic questions -> NEVER autofill
+            if any(sens in ql for sens in _SENSITIVE_DEMOGRAPHIC_TERMS):
+                answers[idx] = {
+                    "question": q,
+                    "answer": "",
+                    "provenance": "sensitive_demographic",
+                    "confidence": 0.0,
+                    "requires_user_input": True,
+                }
+                continue
+
+            # 1. Learned custom Q&A fact from previous forms
+            learned = custom_answers.get(norm_q)
+            if isinstance(learned, dict) and learned.get("answer"):
+                answers[idx] = {
+                    "question": q,
+                    "answer": str(learned["answer"]),
+                    "provenance": "learned_fact",
+                    "confidence": 0.98,
+                    "requires_user_input": False,
+                }
+                continue
+
+            # 1b. Structured profile links (always instant, works across any label wording)
+            if "linkedin" in ql and facts.get("linkedin_url"):
+                answers[idx] = {
+                    "question": q,
+                    "answer": str(facts["linkedin_url"]),
+                    "provenance": "learned_fact",
+                    "confidence": 0.98,
+                    "requires_user_input": False,
+                }
+                continue
+            if "github" in ql and facts.get("github_url"):
+                answers[idx] = {
+                    "question": q,
+                    "answer": str(facts["github_url"]),
+                    "provenance": "learned_fact",
+                    "confidence": 0.98,
+                    "requires_user_input": False,
+                }
+                continue
+            if any(t in ql for t in ("portfolio", "personal website", "personal site")) and facts.get("portfolio_url"):
+                answers[idx] = {
+                    "question": q,
+                    "answer": str(facts["portfolio_url"]),
+                    "provenance": "learned_fact",
+                    "confidence": 0.95,
+                    "requires_user_input": False,
+                }
+                continue
+
+            # 2. Verified structured facts (ONLY for direct short questions, never for open-ended behavioral prompts)
+            is_open_prompt = len(ql.strip()) > 95 or bool(
+                re.match(r"^(tell\s+us|describe|explain|why\s+(?:do|are|did|would)|what\s+(?:made|did|changed|motivates)|how\s+(?:did|do|would)|share\s+a|give\s+an\s+example)", ql.strip())
+            )
+            if ("sponsorship" in ql or "visa" in ql) and (facts.get("work_authorization") or facts.get("requires_sponsorship")):
+                parts = []
+                if facts.get("work_authorization"):
+                    parts.append(f"Work authorization: {facts['work_authorization']}")
+                if facts.get("requires_sponsorship"):
+                    parts.append(f"Requires sponsorship: {facts['requires_sponsorship']}")
+                answers[idx] = {
+                    "question": q,
+                    "answer": ". ".join(parts),
+                    "provenance": "verified_facts:sponsorship",
+                    "confidence": 0.98,
+                    "requires_user_input": False,
+                }
+                continue
+            if not is_open_prompt and ("years" in ql or "experience" in ql) and facts.get("years_of_experience"):
+                answers[idx] = {
+                    "question": q,
+                    "answer": f"{facts['years_of_experience']}",
+                    "provenance": "verified_facts:years_of_experience",
+                    "confidence": 0.95,
+                    "requires_user_input": False,
+                }
+                continue
+            if not is_open_prompt and ("education" in ql or "degree" in ql or "university" in ql or "college" in ql) and (facts.get("highest_education") or facts.get("university") or facts.get("degree")):
+                edu_val = facts.get("highest_education") or facts.get("degree") or facts.get("university")
+                answers[idx] = {
+                    "question": q,
+                    "answer": str(edu_val),
+                    "provenance": "verified_facts:highest_education",
+                    "confidence": 0.95,
+                    "requires_user_input": False,
+                }
+                continue
+            if not is_open_prompt and ("notice" in ql or "start date" in ql or "soon" in ql) and facts.get("notice_period"):
+                answers[idx] = {
+                    "question": q,
+                    "answer": str(facts["notice_period"]),
+                    "provenance": "verified_facts:notice_period",
+                    "confidence": 0.95,
+                    "requires_user_input": False,
+                }
+                continue
+            if not is_open_prompt and ("location" in ql or "remote" in ql or "relocate" in ql) and facts.get("preferred_location"):
+                answers[idx] = {
+                    "question": q,
+                    "answer": str(facts["preferred_location"]),
+                    "provenance": "verified_facts:preferred_location",
+                    "confidence": 0.92,
+                    "requires_user_input": False,
+                }
+                continue
+
+            # 2b. Fast TTL cache hit for previously drafted answers (0ms)
+            cached = _get_cached_answer(user.id, norm_q, job_sig)
+            if cached is not None:
+                answers[idx] = {**cached, "question": q}
+                continue
+
+            # 3. Needs LLM
+            if not has_consent:
+                answers[idx] = {
+                    "question": q,
+                    "answer": "",
+                    "provenance": "ai_consent_required",
+                    "confidence": 0.0,
+                    "requires_user_input": True,
+                }
+                continue
+
+            pending_llm.append((idx, q, norm_q))
+
+        # Only build resume evidence + LLM client if at least 1 question genuinely needs generation
+        if pending_llm:
+            llm_provider = None
+            evidence_summary = None
             try:
                 resumes = db.query(ResumeModel).filter(ResumeModel.user_id == user.id).order_by(ResumeModel.updated_at.desc()).all()
                 primary_resume = next((r for r in resumes if r.is_primary), resumes[0] if resumes else None)
@@ -862,178 +1051,116 @@ def generate_extension_answers(
                     "facts": {k: v for k, v in (minimized.confirmed_facts or {}).items() if k != "custom_answers"},
                 }
                 p_cfg = _get_user_ai_config(db, user.id)
-                llm_provider = get_provider(p_cfg)
+                primary_provider = get_provider(p_cfg)
+                if not (p_cfg and p_cfg.api_key) and type(primary_provider).__name__ in (
+                    "GeminiProvider",
+                    "OpenRouterProvider",
+                    "HuggingFaceProvider",
+                ):
+                    fallback_chain = get_free_tier_fallback_provider(timeout_seconds=15.0)
+                    llm_provider = fallback_chain if fallback_chain.providers else primary_provider
+                else:
+                    llm_provider = primary_provider
             except Exception as exc:
                 logging.getLogger(__name__).warning("Extension generate-answers context init failed: %s", exc)
                 llm_provider = None
 
-        answers = []
-        for q in req.questions:
-            ql = (q or "").lower()
-            norm_q = _normalize_fact_key(q)
-
-            # 0. Sensitive demographic questions -> NEVER autofill
-            if any(sens in ql for sens in _SENSITIVE_DEMOGRAPHIC_TERMS):
-                answers.append({
-                    "question": q,
-                    "answer": "",
-                    "provenance": "sensitive_demographic",
-                    "confidence": 0.0,
-                    "requires_user_input": True,
-                })
-                continue
-
-            # 1. Learned custom Q&A fact from previous forms
-            learned = custom_answers.get(norm_q)
-            if isinstance(learned, dict) and learned.get("answer"):
-                answers.append({
-                    "question": q,
-                    "answer": str(learned["answer"]),
-                    "provenance": "learned_fact",
-                    "confidence": 0.98,
-                    "requires_user_input": False,
-                })
-                continue
-
-            # 2. Verified structured facts (ONLY for direct short questions, never for open-ended behavioral prompts)
-            is_open_prompt = len(ql.strip()) > 95 or bool(
-                re.match(r"^(tell\s+us|describe|explain|why\s+(?:do|are|did|would)|what\s+(?:made|did|changed|motivates)|how\s+(?:did|do|would)|share\s+a|give\s+an\s+example)", ql.strip())
+            import json as _json
+            evidence_json = _json.dumps(evidence_summary) if evidence_summary is not None else "{}"
+            sys_prompt = (
+                "You are an honest job application assistant. Answer the candidate's application "
+                "question concisely (1-3 sentences) using ONLY the verified resume evidence and facts provided. "
+                "Never invent employers, degrees, metrics, or skills not in the evidence. "
+                "If the evidence does not contain enough information to answer truthfully, respond with exactly: INSUFFICIENT_EVIDENCE"
             )
-            if ("sponsorship" in ql or "visa" in ql) and (facts.get("work_authorization") or facts.get("requires_sponsorship")):
-                parts = []
-                if facts.get("work_authorization"):
-                    parts.append(f"Work authorization: {facts['work_authorization']}")
-                if facts.get("requires_sponsorship"):
-                    parts.append(f"Requires sponsorship: {facts['requires_sponsorship']}")
-                answers.append({
-                    "question": q,
-                    "answer": ". ".join(parts),
-                    "provenance": "verified_facts:sponsorship",
-                    "confidence": 0.98,
-                    "requires_user_input": False,
-                })
-                continue
-            if not is_open_prompt and ("years" in ql or "experience" in ql) and facts.get("years_of_experience"):
-                answers.append({
-                    "question": q,
-                    "answer": f"{facts['years_of_experience']}",
-                    "provenance": "verified_facts:years_of_experience",
-                    "confidence": 0.95,
-                    "requires_user_input": False,
-                })
-                continue
-            if not is_open_prompt and ("education" in ql or "degree" in ql or "university" in ql or "college" in ql) and (facts.get("highest_education") or facts.get("university") or facts.get("degree")):
-                edu_val = facts.get("highest_education") or facts.get("degree") or facts.get("university")
-                answers.append({
-                    "question": q,
-                    "answer": str(edu_val),
-                    "provenance": "verified_facts:highest_education",
-                    "confidence": 0.95,
-                    "requires_user_input": False,
-                })
-                continue
-            if not is_open_prompt and ("notice" in ql or "start date" in ql or "soon" in ql) and facts.get("notice_period"):
-                answers.append({
-                    "question": q,
-                    "answer": str(facts["notice_period"]),
-                    "provenance": "verified_facts:notice_period",
-                    "confidence": 0.95,
-                    "requires_user_input": False,
-                })
-                continue
-            if not is_open_prompt and ("location" in ql or "remote" in ql or "relocate" in ql) and facts.get("preferred_location"):
-                answers.append({
-                    "question": q,
-                    "answer": str(facts["preferred_location"]),
-                    "provenance": "verified_facts:preferred_location",
-                    "confidence": 0.92,
-                    "requires_user_input": False,
-                })
-                continue
 
-            # 3. Open-ended / unknown question -> real LLM grounded in resume + facts
-            if not has_consent:
-                answers.append({
-                    "question": q,
-                    "answer": "",
-                    "provenance": "ai_consent_required",
-                    "confidence": 0.0,
-                    "requires_user_input": True,
-                })
-                continue
+            def _draft_one(item_tuple: tuple):
+                i, question_text, n_q = item_tuple
+                generated_ans = ""
+                prov = "ai_unavailable"
+                conf = 0.0
+                req_input = True
+                used_prov_name = None
+                used_model_name = None
 
-            generated_ans = ""
-            prov = "ai_unavailable"
-            conf = 0.0
-            req_input = True
-
-            if llm_provider is not None and evidence_summary is not None:
-                try:
-                    import json as _json
-                    safe_q = strip_pii_from_text(q[:500])
-                    sys_prompt = (
-                        "You are an honest job application assistant. Answer the candidate's application "
-                        "question concisely (1-3 sentences) using ONLY the verified resume evidence and facts provided. "
-                        "Never invent employers, degrees, metrics, or skills not in the evidence. "
-                        "If the evidence does not contain enough information to answer truthfully, respond with exactly: INSUFFICIENT_EVIDENCE"
-                    )
-                    user_prompt = (
-                        f"Role: {req.job_title} at {req.company}\n"
-                        f"Question: {safe_q}\n"
-                        f"Verified Candidate Evidence (PII-minimized): {_json.dumps(evidence_summary)}"
-                    )
+                if llm_provider is not None and evidence_summary is not None:
                     try:
-                        raw_out = str(
-                            llm_provider.generate(
-                                prompt=user_prompt,
-                                system_prompt=sys_prompt,
-                                max_tokens=400,
-                                temperature=0.2,
-                            )
-                            or ""
-                        ).strip()
-                    except ModelNotFoundError:
-                        fallback_model = settings.OPENROUTER_MODEL
-                        if (
-                            getattr(llm_provider, "name", "") == "openrouter"
-                            and fallback_model
-                            and getattr(llm_provider, "model", None) != fallback_model
-                        ):
-                            llm_provider.model = fallback_model
+                        safe_q = strip_pii_from_text(question_text[:500])
+                        user_prompt = (
+                            f"Role: {req.job_title} at {req.company}\n"
+                            f"Question: {safe_q}\n"
+                            f"Verified Candidate Evidence (PII-minimized): {evidence_json}"
+                        )
+                        try:
                             raw_out = str(
                                 llm_provider.generate(
                                     prompt=user_prompt,
                                     system_prompt=sys_prompt,
-                                    max_tokens=400,
+                                    max_tokens=300,
                                     temperature=0.2,
                                 )
                                 or ""
                             ).strip()
-                        else:
-                            raise
-                    if raw_out and "INSUFFICIENT_EVIDENCE" not in raw_out and not raw_out.startswith("[Mock"):
-                        generated_ans = raw_out[:EXTENSION_QA_ANSWER_MAX_CHARS]
-                        prov = f"ai_grounded:{llm_provider.name}"
-                        conf = 0.85
-                        req_input = False
-                        record_ai_usage(
-                            db,
-                            user.id,
-                            "/api/v3/extension/generate-answers",
-                            llm_provider.name,
-                            getattr(llm_provider, "model", None),
-                            pii_minimized=True,
-                        )
-                except Exception as exc:
-                    logging.getLogger(__name__).warning("Extension generate-answers LLM call failed: %s", exc)
+                        except ModelNotFoundError:
+                            fallback_model = settings.OPENROUTER_MODEL
+                            if (
+                                getattr(llm_provider, "name", "") == "openrouter"
+                                and fallback_model
+                                and getattr(llm_provider, "model", None) != fallback_model
+                            ):
+                                llm_provider.model = fallback_model
+                                raw_out = str(
+                                    llm_provider.generate(
+                                        prompt=user_prompt,
+                                        system_prompt=sys_prompt,
+                                        max_tokens=300,
+                                        temperature=0.2,
+                                    )
+                                    or ""
+                                ).strip()
+                            else:
+                                raise
+                        if raw_out and "INSUFFICIENT_EVIDENCE" not in raw_out and not raw_out.startswith("[Mock"):
+                            generated_ans = raw_out[:EXTENSION_QA_ANSWER_MAX_CHARS]
+                            used_prov_name = getattr(llm_provider, "last_provider_used", None) or llm_provider.name
+                            used_model_name = getattr(llm_provider, "last_model_used", None) or getattr(llm_provider, "model", None)
+                            prov = f"ai_grounded:{used_prov_name}"
+                            conf = 0.85
+                            req_input = False
+                    except Exception as exc:
+                        logging.getLogger(__name__).warning("Extension generate-answers LLM call failed: %s", exc)
 
-            answers.append({
-                "question": q,
-                "answer": generated_ans,
-                "provenance": prov,
-                "confidence": conf,
-                "requires_user_input": req_input,
-            })
+                payload = {
+                    "question": question_text,
+                    "answer": generated_ans,
+                    "provenance": prov,
+                    "confidence": conf,
+                    "requires_user_input": req_input,
+                }
+                if not req_input and generated_ans:
+                    _set_cached_answer(user.id, n_q, job_sig, payload)
+                return i, payload, used_prov_name, used_model_name
+
+            if len(pending_llm) == 1:
+                i, payload, used_prov_name, used_model_name = _draft_one(pending_llm[0])
+                answers[i] = payload
+                if used_prov_name:
+                    record_ai_usage(
+                        db, user.id, "/api/v3/extension/generate-answers",
+                        used_prov_name, used_model_name, pii_minimized=True,
+                    )
+            else:
+                # Draft open-ended questions concurrently to avoid serial N * timeout delays
+                with ThreadPoolExecutor(max_workers=min(4, len(pending_llm))) as pool:
+                    futures = [pool.submit(_draft_one, item) for item in pending_llm]
+                    for fut in as_completed(futures):
+                        i, payload, used_prov_name, used_model_name = fut.result()
+                        answers[i] = payload
+                        if used_prov_name:
+                            record_ai_usage(
+                                db, user.id, "/api/v3/extension/generate-answers",
+                                used_prov_name, used_model_name, pii_minimized=True,
+                            )
 
         db.commit()
 
@@ -1042,6 +1169,59 @@ def generate_extension_answers(
         "company": req.company,
         "answers": answers
     }
+
+
+@router.get("/resumes/{resume_id}/pdf")
+def export_extension_resume_pdf(
+    resume_id: str,
+    user: UserSession = Depends(get_extension_bearer_user),
+):
+    """
+    Bearer-authenticated PDF export exclusively for the paired browser extension.
+    Strictly verifies resume ownership before returning original uploaded PDF or generated PDF.
+    """
+    import os
+    from fastapi.responses import Response
+    from api.models import ManagedFileModel
+    from api.storage import storage_manager
+    from api.layout_engine import generate_pdf
+    from api.repositories.business_data import get_default_template_id
+
+    with SessionLocal() as db:
+        res_model = db.query(ResumeModel).filter(ResumeModel.id == resume_id).first()
+        if not res_model:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found.")
+        if res_model.user_id != user.id and user.role != "admin":
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to access this resume.")
+
+        mf = db.query(ManagedFileModel).filter(
+            ManagedFileModel.resume_id == res_model.id,
+            ManagedFileModel.user_id == res_model.user_id,
+        ).first()
+        if mf and mf.storage_path:
+            full_path = os.path.join(storage_manager.base_dir, mf.storage_path)
+            if os.path.exists(full_path):
+                with open(full_path, "rb") as f:
+                    file_bytes = f.read()
+                if mf.original_filename.lower().endswith(".pdf") or file_bytes[:4] == b"%PDF":
+                    safe_name = mf.original_filename.replace('"', "").replace("\n", "").replace("\r", "")
+                    return Response(
+                        content=file_bytes,
+                        media_type="application/pdf",
+                        headers={"Content-Disposition": f'attachment; filename="{safe_name}"'},
+                    )
+
+        active_template = res_model.active_template or get_default_template_id(db)
+        doc_tree = res_model.document or {}
+        pdf_bytes = generate_pdf(doc_tree, template_id=active_template)
+        clean_title = re.sub(r"[^A-Za-z0-9._-]+", "_", (res_model.title or "resume").strip()).strip("_") or "resume"
+        if not clean_title.lower().endswith(".pdf"):
+            clean_title = f"{clean_title}.pdf"
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{clean_title}"'},
+        )
 
 
 @router.post("/track-application")
