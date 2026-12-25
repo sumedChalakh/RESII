@@ -8,6 +8,14 @@ let currentState: ExtensionState = {
   resumes: []
 };
 
+// In-memory TTL cache for drafted answers so repeat questions return instantly (30 min TTL)
+const ANSWER_CACHE_TTL_MS = 30 * 60 * 1000;
+const generatedAnswerCache = new Map<string, { expiresAt: number; item: any }>();
+
+function normAnswerKey(q: string): string {
+  return (q || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+}
+
 function buildMinimalStorageCache(state: ExtensionState) {
   const nowMs = Date.now();
   const ttlMs = Math.max(60, RESII_STORAGE_CACHE_TTL_SECONDS) * 1000;
@@ -18,6 +26,7 @@ function buildMinimalStorageCache(state: ExtensionState) {
       email: state.profile.email,
       phone: state.profile.phone,
       location: state.profile.location,
+      website: state.profile.website,
     } : null,
     resumeMeta: (state.resumes || []).map((r) => ({
       id: r.id,
@@ -806,6 +815,7 @@ chrome.runtime?.onStartup?.addListener(() => {
           apiClient.setToken(null);
           currentState = { isConnected: false, resumes: [] };
           activeScanLedger.clear();
+          generatedAnswerCache.clear();
           chrome.storage?.local?.clear();
           sendResponse({ success: true, data: currentState });
           notifyStateUpdate();
@@ -814,8 +824,55 @@ chrome.runtime?.onStartup?.addListener(() => {
 
         case 'GENERATE_ANSWERS': {
           const { questions, jobTitle, company } = message.payload;
-          const answers = await apiClient.generateAnswers(jobTitle, company, questions);
-          sendResponse({ success: true, data: answers });
+          const jobSig = `${(jobTitle || '').trim().toLowerCase()}|${(company || '').trim().toLowerCase()}`;
+          const now = Date.now();
+          const cachedByIdx = new Map<number, any>();
+          const missingQuestions: string[] = [];
+          const missingIndices: number[] = [];
+
+          (questions || []).forEach((q: string, idx: number) => {
+            const k = `${jobSig}|${normAnswerKey(q)}`;
+            const hit = generatedAnswerCache.get(k);
+            if (hit && hit.expiresAt > now) {
+              cachedByIdx.set(idx, { ...hit.item, question: q });
+            } else {
+              missingQuestions.push(q);
+              missingIndices.push(idx);
+            }
+          });
+
+          if (missingQuestions.length === 0) {
+            sendResponse({
+              success: true,
+              data: {
+                job_title: jobTitle,
+                company,
+                answers: (questions || []).map((_: string, i: number) => cachedByIdx.get(i)),
+                cache_hit: true,
+              },
+            });
+            break;
+          }
+
+          const answers = await apiClient.generateAnswers(jobTitle, company, missingQuestions);
+          const freshList = answers?.answers || [];
+          const mergedAnswers: any[] = new Array((questions || []).length);
+          cachedByIdx.forEach((val, idx) => {
+            mergedAnswers[idx] = val;
+          });
+          freshList.forEach((item: any, j: number) => {
+            const origIdx = missingIndices[j];
+            mergedAnswers[origIdx] = item;
+            if (item && !item.requires_user_input && item.answer) {
+              const k = `${jobSig}|${normAnswerKey(item.question || missingQuestions[j])}`;
+              generatedAnswerCache.set(k, { expiresAt: Date.now() + ANSWER_CACHE_TTL_MS, item });
+            }
+          });
+
+          sendResponse({
+            success: true,
+            data: { ...answers, answers: mergedAnswers },
+          });
           break;
         }
 
@@ -827,6 +884,7 @@ chrome.runtime?.onStartup?.addListener(() => {
           const saved = await apiClient.saveFacts(message.payload);
           if (saved?.facts) {
             currentState.facts = saved.facts;
+            generatedAnswerCache.clear();
             chrome.storage?.local?.set({
               resii_cache: buildMinimalStorageCache(currentState),
             });
