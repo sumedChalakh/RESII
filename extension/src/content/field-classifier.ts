@@ -4,7 +4,7 @@ import { FormAdapter } from './adapters/base-adapter';
 
 export class FieldClassifier {
   private collectElements(root: ParentNode): HTMLElement[] {
-    const selector = 'input, textarea, select, [role="textbox"], [role="combobox"], [contenteditable="true"]';
+    const selector = 'input, textarea, select, [role="textbox"], [role="combobox"], [role="listbox"], [role="radiogroup"], [aria-haspopup="listbox"], [contenteditable="true"]';
     const results: HTMLElement[] = [];
     const seen = new Set<HTMLElement>();
 
