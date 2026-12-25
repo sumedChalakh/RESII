@@ -79,7 +79,25 @@ export class EvidenceMapper {
         }
 
         case 'phone': {
-          if (profile?.phone) {
+          const isSelectLike =
+            field.type === 'select' ||
+            field.type === 'select-one' ||
+            /\b(country\s*code|dial\s*code|calling\s*code|isd|phone\s*code)\b/i.test(updated.label || '');
+          if (isSelectLike) {
+            const derived = this.deriveCountryInfo(profile?.location, profile?.phone, facts);
+            const dialMatch = (profile?.phone || '').trim().match(/^(\+\d{1,4})/);
+            const dialCode = dialMatch ? dialMatch[1] : derived.dialCode;
+            if (dialCode) {
+              updated.proposedValue = dialCode;
+              updated.provenance = 'verified_profile';
+              updated.confidence = 0.96;
+              updated.requiresUserInput = false;
+              updated.approved = true;
+            } else {
+              updated.requiresUserInput = true;
+              updated.approved = false;
+            }
+          } else if (profile?.phone) {
             updated.proposedValue = profile.phone;
             updated.provenance = 'verified_profile';
             updated.confidence = 0.95;
@@ -90,7 +108,31 @@ export class EvidenceMapper {
         }
 
         case 'location': {
-          if (profile?.location) {
+          const labelLower = (updated.label || '').toLowerCase();
+          const derived = this.deriveCountryInfo(profile?.location, profile?.phone, facts);
+          if (/\b(country\s*code|dial\s*code|calling\s*code|isd|phone\s*code)\b/.test(labelLower)) {
+            if (derived.dialCode) {
+              updated.proposedValue = derived.dialCode;
+              updated.provenance = 'verified_profile';
+              updated.confidence = 0.94;
+              updated.requiresUserInput = false;
+              updated.approved = true;
+            } else {
+              updated.requiresUserInput = true;
+              updated.approved = false;
+            }
+          } else if (/\bcountry\b/.test(labelLower) && !/\bcode\b/.test(labelLower)) {
+            if (derived.countryName) {
+              updated.proposedValue = derived.countryName;
+              updated.provenance = 'verified_profile';
+              updated.confidence = 0.94;
+              updated.requiresUserInput = false;
+              updated.approved = true;
+            } else {
+              updated.requiresUserInput = true;
+              updated.approved = false;
+            }
+          } else if (profile?.location) {
             updated.proposedValue = profile.location;
             updated.provenance = 'verified_profile';
             updated.confidence = 0.90;
@@ -101,8 +143,12 @@ export class EvidenceMapper {
         }
 
         case 'linkedin_url': {
-          if (facts?.linkedin_url) {
-            updated.proposedValue = facts.linkedin_url;
+          const val =
+            facts?.linkedin_url ||
+            this.lookupCustomFact(updated.label, facts) ||
+            this.lookupFactByKeyword(['linkedin'], facts);
+          if (val) {
+            updated.proposedValue = val;
             updated.provenance = 'candidate_fact';
             updated.confidence = 0.98;
           } else {
@@ -116,8 +162,12 @@ export class EvidenceMapper {
         }
 
         case 'github_url': {
-          if (facts?.github_url) {
-            updated.proposedValue = facts.github_url;
+          const val =
+            facts?.github_url ||
+            this.lookupCustomFact(updated.label, facts) ||
+            this.lookupFactByKeyword(['github'], facts);
+          if (val) {
+            updated.proposedValue = val;
             updated.provenance = 'candidate_fact';
             updated.confidence = 0.98;
           } else {
@@ -132,7 +182,11 @@ export class EvidenceMapper {
 
         case 'portfolio_url':
         case 'website_url': {
-          const url = profile?.website || facts?.portfolio_url;
+          const url =
+            profile?.website ||
+            facts?.portfolio_url ||
+            this.lookupCustomFact(updated.label, facts) ||
+            this.lookupFactByKeyword(['portfolio', 'personal website', 'personal site'], facts);
           if (url) {
             updated.proposedValue = url;
             updated.provenance = 'verified_profile';
@@ -344,6 +398,24 @@ export class EvidenceMapper {
         }
 
         default: {
+          const labelLower = (updated.label || '').toLowerCase();
+          const derived = this.deriveCountryInfo(profile?.location, profile?.phone, facts);
+          if (/\b(country\s*code|dial\s*code|calling\s*code|isd|phone\s*code)\b/.test(labelLower) && derived.dialCode) {
+            updated.proposedValue = derived.dialCode;
+            updated.provenance = 'verified_profile';
+            updated.confidence = 0.93;
+            updated.requiresUserInput = false;
+            updated.approved = true;
+            break;
+          }
+          if (/\bcountry\b/.test(labelLower) && !/\bcode\b/.test(labelLower) && derived.countryName) {
+            updated.proposedValue = derived.countryName;
+            updated.provenance = 'verified_profile';
+            updated.confidence = 0.93;
+            updated.requiresUserInput = false;
+            updated.approved = true;
+            break;
+          }
           const learned = this.lookupCustomFact(field.label, facts);
           if (learned) {
             updated.proposedValue = learned;
@@ -382,6 +454,55 @@ export class EvidenceMapper {
       return exact.answer.trim();
     }
     return '';
+  }
+
+  private lookupFactByKeyword(keywords: string[], facts?: CandidateFacts): string {
+    const custom = facts?.custom_answers;
+    if (!custom || !keywords.length) return '';
+    for (const [k, entry] of Object.entries(custom)) {
+      if (!entry || typeof entry.answer !== 'string' || !entry.answer.trim()) continue;
+      if (keywords.some((kw) => k.includes(kw))) {
+        return entry.answer.trim();
+      }
+    }
+    return '';
+  }
+
+  private deriveCountryInfo(
+    location?: string,
+    phone?: string,
+    facts?: CandidateFacts
+  ): { countryName: string; dialCode: string; iso: string } {
+    const loc = (location || '').toLowerCase();
+    const ph = (phone || '').trim();
+    const known: Array<{ names: string[]; name: string; dial: string; iso: string }> = [
+      { names: ['india', 'maharashtra', 'bangalore', 'bengaluru', 'mumbai', 'delhi', 'hyderabad', 'pune', 'chennai', 'nagpur', 'kolkata', 'noida', 'gurgaon', 'gurugram'], name: 'India', dial: '+91', iso: 'IN' },
+      { names: ['united states', 'usa', 'u.s.', 'california', 'new york', 'texas', 'san francisco', 'seattle', 'boston'], name: 'United States', dial: '+1', iso: 'US' },
+      { names: ['united kingdom', 'uk', 'england', 'london', 'scotland', 'manchester'], name: 'United Kingdom', dial: '+44', iso: 'GB' },
+      { names: ['canada', 'toronto', 'vancouver', 'montreal', 'ontario'], name: 'Canada', dial: '+1', iso: 'CA' },
+      { names: ['australia', 'sydney', 'melbourne', 'brisbane'], name: 'Australia', dial: '+61', iso: 'AU' },
+      { names: ['germany', 'berlin', 'munich', 'frankfurt'], name: 'Germany', dial: '+49', iso: 'DE' },
+      { names: ['singapore'], name: 'Singapore', dial: '+65', iso: 'SG' },
+    ];
+    for (const c of known) {
+      if (ph.startsWith(c.dial)) {
+        return { countryName: c.name, dialCode: c.dial, iso: c.iso };
+      }
+      if (loc && c.names.some((n) => loc.includes(n))) {
+        return { countryName: c.name, dialCode: c.dial, iso: c.iso };
+      }
+    }
+    const factCountry = this.lookupFactByKeyword(['country'], facts);
+    if (factCountry) {
+      const fcLow = factCountry.toLowerCase();
+      for (const c of known) {
+        if (fcLow.includes(c.name.toLowerCase()) || fcLow === c.iso.toLowerCase()) {
+          return { countryName: c.name, dialCode: c.dial, iso: c.iso };
+        }
+      }
+      return { countryName: factCountry, dialCode: '', iso: '' };
+    }
+    return { countryName: '', dialCode: '', iso: '' };
   }
 
   private extractFirstName(fullName: string): string {
