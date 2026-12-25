@@ -155,7 +155,7 @@ export class ResiiApiClient {
     contentType: string;
     size: number;
   }> {
-    const res = await fetch(`${this.baseUrl}/api/v3/resumes/${resumeId}/export/pdf`, {
+    const res = await fetch(`${this.baseUrl}/api/v3/extension/resumes/${encodeURIComponent(resumeId)}/pdf`, {
       headers: this.getHeaders()
     });
     if (!res.ok) {
